@@ -1,0 +1,13 @@
+# 참고용 원본. 작업하는 PC에만 둠
+/bwc-lab-handoff/
+
+# 비밀값
+.env
+.env.*
+!.env.example
+
+# 만들어지는 것
+node_modules/
+dist/
+.astro/
+.vercel/
