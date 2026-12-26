@@ -1,0 +1,106 @@
+/* 메뉴 줄. 맨 위에서는 지금 탭이 아래 파란 카드와 한 덩어리이고, 내려가면(data-loose="yes") 파란 알약이 되어 읽는 부분(data-now)을 따라간다. */
+.bwc .top { position: sticky; z-index: 3; top: -16px; display: flex; align-items: center; gap: 24px; padding-top: 24px; }
+.bwc .top::before { content: ''; position: absolute; z-index: -1; inset: 0 -50vw 2px; background: var(--bwc-page); border-bottom: 1px solid transparent; transition: border-color .3s; }
+.bwc .top[data-loose="yes"]::before { bottom: 0; border-color: var(--bwc-line); }
+
+/* ---- 탭 ---- */
+/* --n: 메뉴의 수. 100% / 7로 바로 적으면 빌드가 14.2857%로 줄여서 끝의 탭에서 어긋난다 */
+.bwc .tabs { --n: 7; position: relative; flex: 1 1 0; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); }
+.bwc .tab {
+  position: relative; display: flex; align-items: center; justify-content: center; height: 62px;
+  font-size: 16px; font-weight: 500; text-decoration: none; white-space: nowrap; color: var(--bwc-sub); transition: color .25s;
+}
+.bwc .tab:hover { color: var(--bwc-ink); }
+.bwc .tab[aria-current="true"] { color: var(--bwc-white); font-weight: 600; }
+
+/* mark: 지금 부분의 파란 면. ghost: 마우스를 올린 탭의 옅은 면 */
+.bwc .mark, .bwc .ghost { position: absolute; left: 0; width: calc(100% / var(--n)); transition: transform .55s var(--ease); }
+.bwc .mark { top: 0; bottom: 0; }
+.bwc .ghost { top: 9px; bottom: 9px; }
+.bwc .ghost::before { content: ''; position: absolute; inset: 0 12px; border-radius: 22px; background: var(--bwc-pill); }
+.bwc .mark::before { content: ''; position: absolute; inset: 0; border-radius: 28px 28px 0 0; background: var(--bwc-fill); transition: inset .45s var(--ease), border-radius .45s var(--ease); }
+/* 탭의 양옆에서 카드로 이어지는 오목한 모서리 */
+.bwc .mark::after, .bwc .mark i::after { content: ''; position: absolute; bottom: 0; width: 29px; height: 30px; }
+.bwc .mark::after { left: calc(100% - 1px); background: radial-gradient(circle at 100% 0, transparent 27.5px, var(--bwc-fill) 28px); }
+.bwc .mark i::after { right: calc(100% - 1px); background: radial-gradient(circle at 0 0, transparent 27.5px, var(--bwc-fill) 28px); }
+.bwc .mark::after, .bwc .mark i { transition: opacity .15s; }
+.bwc [data-loose="yes"] .mark::before { inset: 9px 12px; border-radius: 22px; }
+.bwc [data-loose="yes"] .mark::after, .bwc [data-loose="yes"] .mark i, .bwc .tabs[data-now="0"] .mark i { opacity: 0; }
+
+.bwc .tabs[data-now="1"] :is(.mark, .ghost) { transform: translateX(100%); }
+.bwc .tabs[data-now="2"] :is(.mark, .ghost) { transform: translateX(200%); }
+.bwc .tabs[data-now="3"] :is(.mark, .ghost) { transform: translateX(300%); }
+.bwc .tabs[data-now="4"] :is(.mark, .ghost) { transform: translateX(400%); }
+.bwc .tabs[data-now="5"] :is(.mark, .ghost) { transform: translateX(500%); }
+.bwc .tabs[data-now="6"] :is(.mark, .ghost) { transform: translateX(600%); }
+.bwc .tabs:has(.tab:nth-of-type(1):is(:hover, :focus-visible)) .ghost { transform: translateX(0); }
+.bwc .tabs:has(.tab:nth-of-type(2):is(:hover, :focus-visible)) .ghost { transform: translateX(100%); }
+.bwc .tabs:has(.tab:nth-of-type(3):is(:hover, :focus-visible)) .ghost { transform: translateX(200%); }
+.bwc .tabs:has(.tab:nth-of-type(4):is(:hover, :focus-visible)) .ghost { transform: translateX(300%); }
+.bwc .tabs:has(.tab:nth-of-type(5):is(:hover, :focus-visible)) .ghost { transform: translateX(400%); }
+.bwc .tabs:has(.tab:nth-of-type(6):is(:hover, :focus-visible)) .ghost { transform: translateX(500%); }
+.bwc .tabs:has(.tab:nth-of-type(7):is(:hover, :focus-visible)) .ghost { transform: translateX(600%); }
+
+/* ---- 언어 버튼. 폭은 늘 두 낱말 중 긴 쪽에 맞춰서 옆의 것이 움직이지 않는다 ---- */
+.bwc .swap {
+  display: flex; flex-direction: column; justify-content: center; min-height: 44px; margin-left: auto; padding-right: 4px;
+  font-weight: 600; text-align: right; text-decoration: none; white-space: nowrap; color: var(--bwc-blue);
+}
+.bwc .swap::before { content: 'English\A 한국어'; display: block; height: 0; overflow: hidden; visibility: hidden; white-space: pre; }
+
+/* ---- 테마 토글 ---- */
+.bwc .lamp { flex: none; display: flex; align-items: center; min-height: 44px; margin: 0 0 0 -8px; padding: 0; border: 0; background: none; cursor: pointer; }
+.bwc .track { position: relative; display: block; width: 48px; height: 28px; border-radius: 14px; background: var(--bwc-track); transition: background-color .3s; }
+.bwc .knob { position: absolute; left: 3px; top: 3px; width: 22px; height: 22px; border-radius: 11px; background: var(--bwc-knob); color: var(--bwc-fill); }
+.bwc .knob svg { position: absolute; left: 3px; top: 3px; }
+.bwc .knob, .bwc .knob svg { transition: transform .4s var(--ease), opacity .2s; }
+.bwc .knob .moon, [data-theme="dark"] .bwc .knob .sun { opacity: 0; transform: rotate(-70deg) scale(.5); }
+[data-theme="dark"] .bwc .knob { transform: translateX(20px); }
+[data-theme="dark"] .bwc .knob .moon { opacity: 1; transform: none; }
+.bwc .lamp:focus-visible { outline: none; }
+.bwc .lamp:focus-visible .track { outline: 2px solid var(--bwc-blue); outline-offset: 3px; }
+
+/* ---- 좁은 화면의 메뉴 버튼과 펼친 메뉴 ---- */
+.bwc .menu { display: none; }
+.bwc button.menu { align-items: center; justify-content: center; width: 44px; height: 44px; margin: 0 -11px 0 -16px; padding: 0; border: 0; background: none; color: var(--bwc-ink); cursor: pointer; }
+.bwc .menu[aria-expanded="false"] .shut, .bwc .menu[aria-expanded="true"] .open { display: none; }
+.bwc nav.menu { position: absolute; z-index: 2; left: 0; right: 0; top: calc(100% + 8px); flex-direction: column; padding: 10px 0; border-radius: 20px; background: var(--bwc-raised); box-shadow: 0 16px 48px var(--bwc-shade); }
+.bwc .menu a { padding: 11px 24px; font-size: 17px; font-weight: 500; text-decoration: none; }
+.bwc .menu a[aria-current="true"] { font-weight: 700; }
+
+@container (max-width: 1039.98px) {
+  .bwc .menu:not([hidden]) { display: flex; }
+  /* 지금 부분의 탭 하나만 남는다 */
+  .bwc .tabs { flex: 0 0 auto; min-width: 148px; display: block; }
+  .bwc .tab { padding-inline: 36px; }
+  .bwc .tab:not([aria-current="true"]), .bwc .ghost, .bwc .mark i { display: none; }
+  .bwc .tabs[data-now] .mark { width: 100%; transform: none; }
+  .bwc [data-loose="yes"] .mark::before { inset-inline: 0; }
+}
+@container (max-width: 639.98px) {
+  .bwc .top { top: -10px; padding-top: 16px; }
+  .bwc .tabs { min-width: 116px; }
+  .bwc .tab { height: 56px; padding-inline: 26px; }
+  .bwc [data-loose="yes"] .mark::before { inset-block: 6px; }
+}
+@container (max-width: 339.98px) {
+  .bwc .top { gap: 14px; }
+}
+@container (max-width: 299.98px) {
+  .bwc .tab { padding-inline: 18px; }
+  .bwc .swap::before { display: none; }
+}
+@container (max-width: 279.98px) {
+  .bwc .top { gap: 12px; }
+  .bwc .tabs { min-width: 0; }
+  .bwc .tab { padding-inline: 12px; }
+  .bwc .tab, .bwc .swap { font-size: 14px; }
+}
+
+/* 동작이 없는 모습(자바스크립트가 없거나 시작하지 못했을 때, layouts/Page.astro의 data-plain): 메뉴 버튼 대신 메뉴가 펼쳐진 채로 맨 위에 놓이고, 누를 수 없는 테마 토글은 자리만 남는다 */
+[data-plain] .bwc .lamp { visibility: hidden; }
+@container (max-width: 1039.98px) {
+  [data-plain] .bwc .top { position: relative; top: 0; flex-wrap: wrap; }
+  [data-plain] .bwc button.menu { display: none; }
+  [data-plain] .bwc nav.menu { position: static; order: -1; display: flex; flex: 1 0 100%; box-shadow: none; }
+}

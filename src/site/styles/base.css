@@ -1,0 +1,56 @@
+/* 글꼴, 바탕, 모든 부분이 함께 쓰는 규칙 */
+@font-face {
+  font-family: 'BWC Sans';
+  src: url('/fonts/bwc-sans.woff2') format('woff2');
+  font-weight: 400 1000;
+  font-display: swap;
+}
+
+body { margin: 0; background: var(--bwc-page); }
+a { color: var(--bwc-ink); }
+a:hover { color: var(--bwc-blue); }
+
+.bwc {
+  --ease: cubic-bezier(.16, 1, .3, 1);
+  container-type: inline-size;
+  overflow-x: clip;
+  background: var(--bwc-page);
+  color: var(--bwc-ink);
+  font-family: 'BWC Sans', Pretendard, 'Apple SD Gothic Neo', 'Malgun Gothic', system-ui, sans-serif;
+  font-size: 16px;
+  line-height: 1.5;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  -webkit-font-smoothing: antialiased;
+}
+.bwc, .bwc * { box-sizing: border-box; }
+.bwc .margins { padding: 0 max(20px, min(40px, 3.2cqw)); }
+/* 안쪽의 기준 폭(@container)은 이 요소의 폭이다 */
+.bwc .floor { container-type: inline-size; max-width: 1360px; margin: 0 auto; }
+.bwc .whole { white-space: nowrap; }
+.bwc .arrow { flex: none; }
+.bwc :focus-visible { outline: 2px solid var(--bwc-blue); outline-offset: 3px; }
+
+/* 처음 보일 때 떠오르는 것 */
+.bwc .rise { animation: bwc-rise .9s var(--ease) backwards; }
+.bwc [data-still="yes"] .rise { animation: none; }
+@keyframes bwc-rise { from { opacity: 0; transform: translateY(20px); } }
+/* follow.js가 떠오르게 할 것은 그 준비가 될 때까지 보이지 않는다. 스크립트가 오지 않으면 2초 뒤에 그냥 보인다 */
+[data-wait] .bwc [data-in] { animation: bwc-wait 2s step-end; }
+/* 부분의 주소로 열면 그 부분으로 옮길 때까지 모두 가린다. 그러지 않으면 홈이 먼저 보인다. 초점을 줄 수 있어야 하므로 visibility로 가리지 않는다 */
+[data-wait="part"] .bwc { animation: bwc-wait 2s step-end; }
+@keyframes bwc-wait { from { opacity: 0; } }
+/* 동작이 없는 모습(layouts/Page.astro의 data-plain): 시작하다 멈춘 움직임이 글을 가리지 않는다 */
+[data-plain] .bwc [data-in] { opacity: 1 !important; transform: none !important; }
+/* 종이에는 떠오르기 전의 것도 다 나온다 */
+@media print { .bwc, .bwc [data-in], .bwc .rise { animation: none !important; opacity: 1 !important; transform: none !important; } }
+
+/* 시작하기 전에는 변하는 것이 없다: 스타일시트가 늦게 오면 브라우저 기본 모습(파란 링크, 투명한 바탕)에서부터 변하기 때문 */
+:is([data-wait], [data-plain]) .bwc *, :is([data-wait], [data-plain]) .bwc *::before, :is([data-wait], [data-plain]) .bwc *::after { transition: none !important; }
+
+/* 테마를 바꿀 때 토글만 움직이고 색은 바로 바뀐다 */
+[data-going="fade"] .bwc :not(.lamp *), [data-going="fade"] .bwc :not(.lamp *)::before, [data-going="fade"] .bwc :not(.lamp *)::after { transition: none !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  .bwc *, .bwc *::before, .bwc *::after { animation: none !important; transition: none !important; }
+}

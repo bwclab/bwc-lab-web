@@ -1,0 +1,251 @@
+// 내용의 타입. Raw로 시작하는 것은 content/*.json(나중에는 DB)에 적힌 그대로이고, 나머지는 prepare가 정리한 것.
+// 파일 8개와 그 가운데 site(객체), topics와 papers(목록)는 있어야 한다. 그 안의 항목은 비어 있을 수 있으므로 없을 수 있는 것으로 둔다.
+
+export type Lang = 'en' | 'ko';
+/** 두 언어의 글. [영어, 한국어] */
+export type Pair = [en: string, ko: string];
+/** 두 언어의 목록이나 문단. [영어, 한국어] */
+export type PairOfLists = [en: string[], ko: string[]];
+
+type Maybe<T> = T | null | undefined;
+/** 글 하나, 또는 두 언어로 나누어 적은 글 */
+export type RawText = Maybe<string | number | { en?: Maybe<string>; ko?: Maybe<string> }>;
+export type RawPicture = Maybe<string | { src?: Maybe<string>; alt?: RawText; w?: Maybe<number>; h?: Maybe<number>; dark?: Maybe<string> }>;
+type RawYear = Maybe<number | string>;
+
+export interface RawSite {
+  name?: RawText;
+  school?: RawText;
+  university?: RawText;
+  logo?: Maybe<{ en?: RawPicture; ko?: RawPicture }>;
+  areas?: Maybe<RawText[]>;
+}
+export interface RawLine {
+  year?: RawYear;
+  from?: RawYear;
+  to?: RawYear;
+  what?: RawText;
+  where?: RawText;
+  url?: Maybe<string>;
+  kind?: Maybe<string>;
+}
+export interface RawProfessor {
+  name?: RawText;
+  title?: RawText;
+  email?: Maybe<string>;
+  photo?: RawPicture;
+  interests?: Maybe<RawText[]>;
+  education?: Maybe<Maybe<RawLine>[]>;
+  career?: Maybe<Maybe<RawLine>[]>;
+  activities?: Maybe<Maybe<RawLine>[]>;
+}
+export interface RawTold {
+  what?: RawText;
+  text?: RawText;
+  topics?: Maybe<string[]>;
+}
+export interface RawAbout {
+  purpose?: RawText;
+  vision?: RawText;
+  goals?: Maybe<Maybe<RawTold>[]>;
+  directions?: Maybe<Maybe<RawTold>[]>;
+}
+export interface RawApply {
+  what?: RawText;
+  send?: RawText;
+  until?: RawText;
+  email?: Maybe<string>;
+  link?: RawText;
+  url?: RawText;
+}
+export interface RawRecruitment {
+  positions?: Maybe<Maybe<RawTold>[]>;
+  environment?: Maybe<Maybe<RawTold>[]>;
+  support?: Maybe<Maybe<RawTold>[]>;
+  apply?: Maybe<Maybe<RawApply>[]>;
+}
+export interface RawContact {
+  address?: RawText;
+  room?: RawText;
+  email?: Maybe<string>;
+  phone?: Maybe<string>;
+  map?: RawPicture;
+  links?: Maybe<Maybe<{ what?: RawText; url?: RawText }>[]>;
+}
+export interface RawTopic {
+  id: string;
+  name?: RawText;
+  full?: RawText;
+  line?: RawText;
+  parts?: Maybe<RawText[]>;
+  background?: RawText;
+  method?: RawText;
+  figure?: RawPicture;
+}
+export interface RawPaper {
+  id?: string;
+  kind?: string;
+  title?: RawText;
+  authors?: RawText;
+  venue?: RawText;
+  volume?: Maybe<string | number>;
+  issue?: Maybe<string | number>;
+  pages?: RawText;
+  year?: RawYear;
+  doi?: Maybe<string>;
+  url?: Maybe<string>;
+  code?: Maybe<string>;
+  topics?: Maybe<string[]>;
+}
+export interface RawMember {
+  id: string;
+  name?: RawText;
+  course?: Maybe<string>;
+  photo?: RawPicture;
+  department?: RawText;
+  email?: Maybe<string>;
+  links?: Maybe<unknown[]>;
+}
+export interface RawContent {
+  site: RawSite;
+  professor?: Maybe<RawProfessor>;
+  about?: Maybe<RawAbout>;
+  recruitment?: Maybe<RawRecruitment>;
+  contact?: Maybe<RawContact>;
+  topics: RawTopic[];
+  papers: RawPaper[];
+  members?: RawMember[];
+}
+
+/** 'wanted': 그림이 아직 없어 빈 자리만 표시 */
+export type Picture = 'wanted' | { src: string; alt: Pair };
+export interface Logo {
+  src: string;
+  /** 그림 파일의 크기. 모르면 0 */
+  w: number;
+  h: number;
+  /** 다크 테마에서 대신 나올 흰색 로고. 없으면 '' */
+  dark: string;
+}
+export interface Site {
+  name: Pair;
+  school: Pair;
+  university: Pair;
+  logo: 'wanted' | [en: Logo, ko: Logo] | null;
+  areas: Pair[];
+}
+/** i: 내용에서 몇 번째 줄인지. 수정 화면이 고칠 곳을 찾을 때 쓴다(아래의 i도 같음) */
+export interface Line {
+  i: number;
+  when: Pair;
+  what: Pair;
+  where: Pair | null;
+  link: string;
+  kind: Pair | undefined;
+}
+export interface Professor {
+  name: Pair | null;
+  title: Pair | null;
+  email: string;
+  photo: Picture | null;
+  interests: Pair[];
+  education: Line[];
+  career: Line[];
+  activities: Line[];
+}
+export interface Told {
+  i: number;
+  what: Pair;
+  text: Pair | null;
+  topics: { id: string; name: Pair }[];
+}
+export interface Position {
+  i: number;
+  what: Pair | undefined;
+  needs: PairOfLists | undefined;
+}
+export interface Link {
+  name: Pair;
+  to: Pair;
+}
+export interface Apply {
+  i: number;
+  what: Pair | undefined;
+  send: PairOfLists | undefined;
+  until: PairOfLists | undefined;
+  email: string;
+  link: Link | null;
+}
+export interface Contact {
+  address: Pair | undefined;
+  room: Pair | undefined;
+  email: string;
+  phone: { shown: Pair; to: string | null } | null;
+  map: Picture | null;
+  links: (Link & { i: number })[];
+}
+export interface Profile extends Link {
+  /** 사이트 아이콘의 이름. 아이콘이 없는 사이트는 '' */
+  mark: string;
+  /** 이름을 글자로도 적을지 */
+  spelled: boolean;
+}
+export interface Member {
+  id: string;
+  name: Pair;
+  /** 다른 언어의 이름. 같으면 없음 */
+  also: Pair | null;
+  /** 사진 대신 나오는 글자 */
+  letters: Pair;
+  photo: Picture | null;
+  course: Pair;
+  department: Pair | undefined;
+  email: string;
+  links: Profile[];
+}
+export interface MemberList {
+  id: string;
+  name: Pair;
+  people: Member[];
+}
+export interface Code {
+  id: string | undefined;
+  title: Pair;
+  link: string;
+  label: string;
+}
+export interface Topic {
+  id: string;
+  name: Pair;
+  full: Pair;
+  line: Pair | undefined;
+  parts: Pair[];
+  background: PairOfLists | null;
+  method: PairOfLists | null;
+  figure: Picture | null;
+  codes: Code[];
+}
+/** 논문 한 편. 비어 있는 항목은 아예 없다. 두 언어의 글이 다를 때만 Pair */
+export interface Paper {
+  id?: string;
+  kind?: string;
+  year: number;
+  topics: string[];
+  title: string | Pair;
+  authors?: string | Pair;
+  venue?: string | Pair;
+  place?: string;
+  link?: string;
+  label?: string;
+  code?: string;
+}
+export interface Lab {
+  site: Site;
+  professor: Professor;
+  about: { purpose: Pair | undefined; vision: Pair | undefined; goals: Told[]; directions: Told[] };
+  recruitment: { positions: Position[]; environment: Told[]; support: Told[]; apply: Apply[] };
+  contact: Contact;
+  members: MemberList[];
+  topics: Topic[];
+  papers: Paper[];
+}

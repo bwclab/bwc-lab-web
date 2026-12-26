@@ -1,0 +1,49 @@
+/* 색은 이 파일에만 적고 다른 곳에서는 이름만 쓴다. 이름마다 두 테마의 값이 있어서 <html data-theme>만 바꾸면 모든 색이 함께 바뀐다.
+   ink, sub, blue: 글자, 보조 글자, 링크. page: 바탕. card: 카드. pill: 둥근 링크. well: 마우스를 올린 카드, 그림이 들어갈 자리. tile: 카드 위의 사진 자리.
+   line: 얇은 선, rule: 카드 위의 선, edge: 부분이 시작되는 선. raised: 위에 뜨는 면(팝업, 휴대폰 메뉴), shade: 그 그림자, veil: 팝업 뒤를 덮는 색, under: 그때의 바탕색.
+   brand: 다른 사이트의 아이콘. track, knob: 테마 토글. fill, white, mist: 파란 면과 그 위의 글자. */
+:root {
+  color-scheme: light;
+  --bwc-ink: #0E1B33;
+  --bwc-sub: #5A6780;
+  --bwc-blue: #153974;
+  --bwc-page: #FFFFFF;
+  --bwc-card: #F3F5F9;
+  --bwc-pill: #EDF1F7;
+  --bwc-well: #E4E9F2;
+  --bwc-tile: #FFFFFF;
+  --bwc-line: #DCE2EC;
+  --bwc-rule: #D2DAE6;
+  --bwc-edge: #0E1B33;
+  --bwc-raised: #FFFFFF;
+  --bwc-shade: rgba(14, 27, 51, .18);
+  --bwc-veil: rgba(14, 27, 51, .5);
+  --bwc-under: #868D99;
+  --bwc-brand: #000000;
+  --bwc-track: #D2DAE6;
+  --bwc-knob: #FFFFFF;
+  --bwc-fill: #153974;
+  --bwc-white: #FFFFFF;
+  --bwc-mist: #C9D6EC;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bwc-ink: #E9EDF4;
+  --bwc-sub: #9EAABF;
+  --bwc-blue: #8FB8F4;
+  --bwc-page: #0B101B;
+  --bwc-card: #141B29;
+  --bwc-pill: #1A2231;
+  --bwc-well: #232E42;
+  --bwc-tile: #1C2536;
+  --bwc-line: #232C3C;
+  --bwc-rule: #2D3749;
+  --bwc-edge: #566278;
+  --bwc-raised: #171F2E;
+  --bwc-shade: rgba(0, 0, 0, .6);
+  --bwc-veil: rgba(3, 6, 12, .62);
+  --bwc-under: #060A12;
+  --bwc-brand: #FFFFFF;
+  --bwc-track: #3A4760;
+  --bwc-knob: #E9EDF4;
+}

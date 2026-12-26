@@ -1,0 +1,8 @@
+/* 화면의 CSS 전체. 방문자 화면은 layouts/Page.astro가 불러오고, 나중에 수정 화면의 iframe에도 이 파일 하나를 넣는다. */
+@import './colors.css';
+@import './base.css';
+@import './header.css';
+@import './cover.css';
+@import './parts.css';
+@import './research.css';
+@import './footer.css';

@@ -1,0 +1,17 @@
+{
+  "address": { "en": "Yeungnam University, 280 Daehak-ro, Gyeongsan, Gyeongbuk 38541, Korea", "ko": "38541 경상북도 경산시 대학로 280 영남대학교" },
+  "room": { "en": "IT Building (E21), Room 338", "ko": "IT관(E21) 338호" },
+  "email": "",
+  "phone": "053-810-3516",
+  "map": "wanted",
+  "links": [
+    {
+      "what": { "en": "Campus map", "ko": "캠퍼스 지도" },
+      "url": { "en": "https://www.yu.ac.kr/english/about/campus-map.do", "ko": "https://www.yu.ac.kr/main/intro/campus-map.do" }
+    },
+    {
+      "what": { "en": "Directions", "ko": "오시는 길" },
+      "url": { "en": "https://www.yu.ac.kr/english/about/getting-yu.do", "ko": "https://www.yu.ac.kr/main/intro/direction.do" }
+    }
+  ]
+}

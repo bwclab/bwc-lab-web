@@ -1,0 +1,226 @@
+[
+  {
+    "id": "deep-learning",
+    "name": {
+      "en": "Deep learning",
+      "ko": "딥러닝"
+    },
+    "full": {
+      "en": "Deep learning-aided signal processing",
+      "ko": "딥러닝 기반 신호처리"
+    },
+    "line": {
+      "en": "Signal processing with neural networks",
+      "ko": "신경망을 이용한 신호처리"
+    },
+    "parts": [
+      {
+        "en": "Transmit power control",
+        "ko": "송신 전력 제어"
+      },
+      {
+        "en": "Spectrum sensing and channel selection",
+        "ko": "스펙트럼 센싱 및 채널 선택"
+      },
+      {
+        "en": "Fast approximation of data rates",
+        "ko": "전송률의 고속 근사"
+      }
+    ],
+    "background": {
+      "en": "Channels and interference in a wireless network keep changing, so transmit power and channels have to be chosen again and again. Computing the optimum each time takes too long for real-time use.",
+      "ko": "무선망에서는 채널과 간섭이 지속적으로 변하므로 송신 전력과 사용 채널을 반복해서 최적화해야 합니다. 그러나 최적값 계산에 시간이 오래 걸려 실시간 적용이 어렵습니다."
+    },
+    "method": {
+      "en": "Neural networks are trained in advance to replace the repeated computation. They set the transmit power that lowers outage probability in networks with device-to-device links, select the channels a vehicle should sense, and approximate rate formulas that are slow to evaluate.",
+      "ko": "사전에 학습된 신경망으로 반복 연산을 대체합니다. 단말 간 직접 통신(D2D)을 포함한 망에서 통신 불능 확률을 낮추는 송신 전력을 결정하고, 차량 통신망에서 센싱 대상 채널을 선택하며, 연산 시간이 긴 전송률 식을 근사합니다."
+    },
+    "figure": "wanted"
+  },
+  {
+    "id": "spectrum-sharing",
+    "name": {
+      "en": "Spectrum sharing",
+      "ko": "주파수 공유"
+    },
+    "full": {
+      "en": "Spectrum sharing for cognitive radio",
+      "ko": "인지 무선 주파수 공유"
+    },
+    "line": {
+      "en": "Several systems in one frequency band",
+      "ko": "시스템 간 주파수 대역 공유"
+    },
+    "parts": [
+      {
+        "en": "Overlay sharing with non-contiguous OTFS",
+        "ko": "비연속 OTFS 기반 오버레이 공유"
+      },
+      {
+        "en": "Underlay sharing with sparse OTFS",
+        "ko": "희소 OTFS 기반 언더레이 공유"
+      },
+      {
+        "en": "Spectrum sensing under false reports",
+        "ko": "허위 보고 환경의 스펙트럼 센싱"
+      }
+    ],
+    "background": {
+      "en": "Most usable frequency bands are already assigned. Cognitive radio lets a secondary user share such a band, provided that the licensed primary user is not disturbed. Sharing methods based on OFDM lose performance at high speed because of Doppler spread.",
+      "ko": "가용 주파수 대역은 대부분 이미 할당되어 있습니다. 인지 무선은 대역을 할당받은 1차 사용자에게 간섭을 주지 않는 조건에서 2차 사용자가 같은 대역을 이용하는 기술입니다. OFDM 기반 공유 방식은 고속 이동 시 도플러 확산으로 성능이 저하됩니다."
+    },
+    "method": {
+      "en": "The waveform of the secondary user is designed on OTFS. Non-contiguous OTFS transmits only in the vacant parts of the band. Sparse OTFS places a small number of symbols across the delay-Doppler domain and transmits while the primary user is active. MMSE-type receivers reduce the remaining interference.",
+      "ko": "2차 사용자의 파형을 OTFS 기반으로 설계합니다. 비연속 OTFS는 대역 내 유휴 구간에만 전송합니다. 희소 OTFS는 지연-도플러 영역에 소수의 심볼을 분산 배치하여 1차 사용자의 통신 중에도 전송합니다. 잔여 간섭은 MMSE 계열 수신기로 저감합니다."
+    },
+    "figure": "wanted"
+  },
+  {
+    "id": "otfs",
+    "name": {
+      "en": "OTFS",
+      "ko": "OTFS"
+    },
+    "full": {
+      "en": "Orthogonal time frequency space",
+      "ko": "직교 시간 주파수 공간 변조"
+    },
+    "line": {
+      "en": "Modulation for fast-moving users",
+      "ko": "고속 이동 환경을 위한 변조 방식"
+    },
+    "parts": [
+      {
+        "en": "Peak-to-average power ratio reduction",
+        "ko": "첨두 전력 대 평균 전력비(PAPR) 저감"
+      },
+      {
+        "en": "Precoding for multi-user links",
+        "ko": "다중 사용자 프리코딩"
+      },
+      {
+        "en": "Visible light communication",
+        "ko": "가시광 통신"
+      }
+    ],
+    "background": {
+      "en": "When a terminal moves fast, its channel changes within a short time and OFDM loses performance. OTFS places data in the delay-Doppler domain, where the channel stays nearly constant. Its signal has a high peak-to-average power ratio (PAPR), which lowers amplifier efficiency, and users interfere with one another.",
+      "ko": "단말이 고속으로 이동하면 채널이 급격히 변하여 OFDM의 성능이 저하됩니다. OTFS는 채널이 거의 일정하게 유지되는 지연-도플러 영역에 데이터를 배치합니다. 다만 PAPR이 높아 증폭기 효율이 낮아지고, 사용자 간 간섭이 발생합니다."
+    },
+    "method": {
+      "en": "PAPR is lowered by dividing the frame into small blocks and interleaving them, or by replacing data sequences that cause high peaks. In multi-user links the transmitter precodes the signal, so that each receiver only has to scale what it receives.",
+      "ko": "프레임을 소블록으로 분할하여 인터리빙하거나, 높은 피크를 유발하는 데이터열을 다른 데이터열로 대체하여 PAPR을 저감합니다. 다중 사용자 링크에서는 송신기가 신호를 사전에 보상하므로 각 수신기는 수신 신호의 크기만 조정합니다."
+    },
+    "figure": "wanted"
+  },
+  {
+    "id": "irs",
+    "name": {
+      "en": "IRS (RIS)",
+      "ko": "IRS (RIS)"
+    },
+    "full": {
+      "en": "Intelligent reflecting surface",
+      "ko": "지능형 반사 표면"
+    },
+    "line": {
+      "en": "Surfaces that steer reflected signals",
+      "ko": "전파의 반사 방향을 제어하는 표면"
+    },
+    "parts": [
+      {
+        "en": "Cascaded channel estimation",
+        "ko": "캐스케이드 채널 추정"
+      },
+      {
+        "en": "Full-duplex two-way links",
+        "ko": "전이중 양방향 링크"
+      },
+      {
+        "en": "Wireless powered IoT networks",
+        "ko": "무선 전력 전송 기반 IoT 망"
+      }
+    ],
+    "background": {
+      "en": "An IRS is a surface of many small elements that adjust the phase of reflected signals and add a path around obstacles. The surface itself can hardly process signals, so the channel through it is hard to estimate. Existing methods need many pilot signals and costly matrix inversions.",
+      "ko": "IRS는 다수의 소자로 반사 신호의 위상을 제어하여 장애물을 우회하는 경로를 형성하는 표면입니다. 표면 자체에는 신호처리 기능이 거의 없어 표면을 경유하는 채널의 추정이 어렵습니다. 기존 방법은 많은 파일럿 신호가 필요하고 역행렬 연산의 부담이 큽니다."
+    },
+    "method": {
+      "en": "A millimeter-wave channel has only a few strong paths, so it is estimated as a sparse channel. Adaptive filters of the LMS family update the estimate each time a pilot arrives. For full-duplex two-way links, outage probability and capacity are derived under imperfect interference cancellation.",
+      "ko": "밀리미터파 채널은 강한 경로가 소수이므로 희소 채널로 모델링하여 추정합니다. LMS 계열의 적응 필터로 파일럿을 수신할 때마다 추정값을 갱신합니다. 전이중 양방향 링크에서는 간섭 제거가 불완전한 조건의 통신 불능 확률과 용량을 유도합니다."
+    },
+    "figure": "wanted"
+  },
+  {
+    "id": "noma",
+    "name": {
+      "en": "NOMA",
+      "ko": "NOMA"
+    },
+    "full": {
+      "en": "Non-orthogonal multiple access",
+      "ko": "비직교 다중접속"
+    },
+    "line": {
+      "en": "Several users on the same time and frequency",
+      "ko": "다중 사용자의 시간·주파수 자원 공유"
+    },
+    "parts": [
+      {
+        "en": "Performance analysis of heterogeneous networks",
+        "ko": "이종망 성능 분석"
+      },
+      {
+        "en": "Fairness-aware power allocation",
+        "ko": "공정성을 고려한 전력 할당"
+      },
+      {
+        "en": "Backscatter communication for IoT",
+        "ko": "IoT 백스캐터 통신"
+      }
+    ],
+    "background": {
+      "en": "NOMA gives each user a different power level so that several users share the same time and frequency. Receivers separate the signals by successive interference cancellation (SIC). In real systems, SIC errors, channel estimation errors and amplifier distortion lower the performance.",
+      "ko": "NOMA는 사용자별로 전력을 다르게 할당하여 다수의 사용자가 같은 시간·주파수 자원을 공유하는 방식입니다. 수신기는 연속 간섭 제거(SIC)로 신호를 분리합니다. 실제 시스템에서는 SIC 오차, 채널 추정 오차, 증폭기 왜곡으로 성능이 저하됩니다."
+    },
+    "method": {
+      "en": "Outage probability, throughput and energy efficiency of macro and pico cell networks are derived with stochastic geometry, with these errors included. A power allocation method with an adjustable weight narrows the SINR gap between users.",
+      "ko": "이러한 오차를 반영하여 매크로셀과 피코셀로 구성된 망의 통신 불능 확률, 처리량, 에너지 효율을 확률 기하로 유도합니다. 가중치를 조절할 수 있는 전력 할당 기법으로 사용자 간 SINR 격차를 줄입니다."
+    },
+    "figure": "wanted"
+  },
+  {
+    "id": "isac",
+    "name": {
+      "en": "ISAC",
+      "ko": "ISAC"
+    },
+    "full": {
+      "en": "Integrated sensing and communication",
+      "ko": "통신·센싱 통합"
+    },
+    "line": {
+      "en": "Communication and sensing with one signal",
+      "ko": "단일 신호로 통신과 센싱을 동시에 수행"
+    },
+    "parts": [
+      {
+        "en": "Low-complexity sensing with OTFS",
+        "ko": "OTFS 기반 저복잡도 센싱"
+      },
+      {
+        "en": "Beam recovery using sensing data",
+        "ko": "센싱 정보 기반 빔 복구"
+      }
+    ],
+    "background": {
+      "en": "ISAC uses one signal for both communication and sensing, so that a base station measures the distance and speed of objects while it sends data. With OTFS signals, the echo is compared with many delay and Doppler candidates, which takes a large amount of computation.",
+      "ko": "ISAC은 단일 신호로 통신과 센싱을 동시에 수행하는 기술로, 기지국이 데이터를 전송하면서 주변 물체의 거리와 속도를 측정합니다. OTFS 신호를 사용하면 반사 신호를 다수의 지연·도플러 후보와 비교해야 하므로 연산량이 많습니다."
+    },
+    "method": {
+      "en": "A two-phase method searches only near the predicted delay and Doppler values and correlates only part of the signal, which reduces computation. Sensing data is also used to recover the beam proactively in non-line-of-sight (NLoS) conditions.",
+      "ko": "예측한 지연·도플러 값 주변만 탐색하고 신호의 일부만 상관 연산에 사용하는 2단계 기법으로 연산량을 줄입니다. 센싱 정보를 활용하여 비가시선(NLoS) 환경에서 빔을 선제적으로 복구하는 기법도 연구합니다."
+    },
+    "figure": "wanted"
+  }
+]

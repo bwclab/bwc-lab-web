@@ -1,0 +1,35 @@
+# BWC Lab 홈페이지
+
+영남대학교 무선통신 연구실 홈페이지. Astro가 빌드할 때 모든 페이지를 HTML로 만들고, 방문자에게는 완성된 HTML과 작은 스크립트 하나가 갑니다.
+
+## 실행
+
+Node 24 이상이 필요합니다.
+
+```
+npm ci
+npm run dev       # 고치면서 보기. http://localhost:4321 (한국어는 /ko)
+npm run build     # dist/에 사이트를 만듦
+npm run preview   # 만든 사이트 보기
+npm run check     # 타입 검사와 테스트
+npm run compare   # 만든 사이트를 시안과 픽셀로 비교(아래)
+```
+
+`npm run compare`에는 크롬과 `bwc-lab-handoff/` 폴더(저장소에 없음)가 필요합니다. 고를 수 있는 것은 `npm run compare -- --help`로 봅니다.
+
+```
+npm run compare -- --scope "#home" --langs ko --themes light,dark --widths 390,1440
+```
+
+## 폴더
+
+| 위치 | 내용 |
+|---|---|
+| `content/` | 사이트의 내용(JSON 8개) |
+| `public/` | 글꼴(BWC Sans, OFL)과 그림 |
+| `src/lab/` | 내용의 타입, 읽기, 정리, 길이와 형식 확인 |
+| `src/site/` | 화면의 React 컴포넌트, 고정 문구(`copy.ts`), 주소(`paths.ts`) |
+| `src/site/styles/` | CSS. 색은 `colors.css`에만 적음 |
+| `src/site/behavior/` | 완성된 HTML에 붙는 동작(메뉴 표시, 테마) |
+| `src/layouts/`, `src/pages/` | 페이지의 틀과 주소 |
+| `tests/`, `tools/` | 테스트, 시안과 비교하는 도구 |

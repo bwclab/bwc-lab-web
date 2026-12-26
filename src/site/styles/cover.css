@@ -1,0 +1,61 @@
+/* 맨 위의 파란 카드 */
+.bwc .hero { margin-top: -2px; transition: border-radius .45s var(--ease); }
+.bwc #home .hero {
+  display: flex; flex-direction: column; justify-content: space-between; gap: 40px; min-height: 360px; padding: 44px 48px;
+  border-radius: 0 28px 28px 28px; background: var(--bwc-fill); color: var(--bwc-white);
+}
+.bwc [data-loose="yes"] #home .hero { border-top-left-radius: 28px; }
+.bwc #home .title { margin: 0; font-size: min(84px, 6.2cqw); font-weight: 600; line-height: 1.12; letter-spacing: -0.028em; text-wrap: balance; }
+.bwc #home .title:lang(ko) { font-size: min(112px, 8.24cqw); }
+
+.bwc #home .facts { display: flex; align-items: flex-end; justify-content: space-between; gap: 32px; font-size: 18px; line-height: 27px; }
+.bwc #home .facts p { text-wrap: balance; }
+.bwc #home .also { margin: 0; font-size: 24px; font-weight: 500; line-height: 27px; letter-spacing: -0.01em; animation-delay: .08s; }
+.bwc #home .school { margin: 0 0 0 auto; text-align: right; color: var(--bwc-mist); animation-delay: .08s; }
+
+/* 학교 로고. 카드의 오른쪽 아래를 바탕색으로 파낸 자리이고, 카드의 가장자리를 1px 넘어서 얇은 파란 선이 남지 않는다.
+   로고가 낮아도 왼쪽의 두 곡선이 들어갈 높이(57px)는 남는다 */
+.bwc #home .seal {
+  position: relative; display: flex; flex: none; align-items: flex-end; justify-content: flex-end; min-width: 64px; min-height: 57px;
+  margin: 0 -49px -45px 0; padding: 28px 1px 1px 32px; border-top-left-radius: 28px; background: var(--bwc-page); color: var(--bwc-ink);
+}
+.bwc #home .seal::before, .bwc #home .seal::after { content: ''; position: absolute; width: 29px; height: 29px; background: radial-gradient(circle at 0 0, transparent 27.65px, var(--bwc-page) 28.35px); }
+.bwc #home .seal::before { right: 0; bottom: calc(100% - 1px); }
+.bwc #home .seal::after { right: calc(100% - 1px); bottom: 0; }
+.bwc #home .seal img { display: block; flex: none; font-size: 15px; animation-delay: .16s; }
+.bwc #home .seal .slot { width: 208px; height: 52px; font-size: 15px; line-height: 22px; }
+.bwc #home .night { position: absolute; right: 1px; bottom: 1px; }
+.bwc #home .night, [data-theme="dark"] .bwc #home .day:has(+ .night) { visibility: hidden; }
+[data-theme="dark"] .bwc #home .night { visibility: visible; }
+/* 다크 테마에서 흰색 파일이 없는 로고 */
+[data-theme="dark"] .bwc #home .seal:has(.day:only-child) { padding: 20px 27px 21px 26px; background: var(--bwc-white); color: var(--bwc-fill); clip-path: inset(0 1px 1px 0 round 28px 0); }
+[data-theme="dark"] .bwc #home .seal:has(.day:only-child)::before, [data-theme="dark"] .bwc #home .seal:has(.day:only-child)::after { content: none; }
+
+@container (max-width: 1039.98px) {
+  .bwc #home .hero { min-height: 340px; padding: 36px; }
+  .bwc #home .title { font-size: 8cqw; }
+  .bwc #home .title:lang(ko) { font-size: 10.6cqw; }
+  .bwc #home .also { font-size: 20px; }
+  .bwc #home .seal { margin: 0 -37px -37px 0; }
+}
+/* 로고 옆에 두 글을 나란히 놓을 자리가 없는 폭 */
+@container (max-width: 879.98px) {
+  .bwc #home .facts:has(.seal) { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 32px; }
+  .bwc #home .facts:has(.seal) p { margin: 0; text-align: left; }
+  .bwc #home .facts:has(.seal) .also { grid-column: 1 / -1; }
+}
+@container (max-width: 639.98px) {
+  .bwc #home .hero { min-height: 300px; padding: 26px 24px; }
+  .bwc #home .title { font-size: 9cqw; }
+  .bwc #home .title:lang(ko) { font-size: 12.4cqw; }
+  .bwc #home .facts { flex-direction: column; align-items: flex-start; gap: 8px; font-size: 15px; line-height: 22px; }
+  .bwc #home .facts:has(.seal) { align-items: flex-end; gap: 10px 16px; }
+  .bwc #home .facts p { margin: 0; text-align: left; }
+  .bwc #home .also { font-size: 18px; }
+  .bwc #home .seal { --k: .67; margin: 0 -25px -27px 0; padding: 20px 1px 1px 22px; }
+  .bwc #home .seal .slot { width: 140px; height: 40px; font-size: 14px; }
+}
+@container (max-width: 339.98px) {
+  .bwc #home .facts:has(.seal) { grid-template-columns: minmax(0, 1fr); }
+  .bwc #home .seal { justify-self: end; }
+}

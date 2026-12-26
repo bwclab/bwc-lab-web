@@ -11,3 +11,6 @@ node_modules/
 dist/
 .astro/
 .vercel/
+
+# 시안과 비교한 그림
+/compare/

@@ -1,0 +1,73 @@
+{
+  "positions": [
+    {
+      "what": { "en": "Undergraduate researchers", "ko": "학부연구생" },
+      "text": { "en": "Second- and third-year students\nMale students must have completed military service", "ko": "학부 2~3학년 재학생\n남학생은 군필자에 한함" }
+    },
+    {
+      "what": { "en": "Master’s students", "ko": "석사과정" },
+      "text": { "en": "Bachelor’s degree, held or expected", "ko": "학사학위 취득자 또는 취득 예정자" }
+    },
+    {
+      "what": { "en": "PhD students", "ko": "박사과정" },
+      "text": { "en": "Master’s degree, held or expected", "ko": "석사학위 취득자 또는 취득 예정자" }
+    },
+    {
+      "what": { "en": "Postdoctoral researchers, research professors", "ko": "박사후연구원, 연구교수" },
+      "text": { "en": "Contact the professor by email", "ko": "지도교수 이메일로 문의" }
+    }
+  ],
+  "environment": [
+    {
+      "what": { "en": "Workspace", "ko": "연구 공간" },
+      "text": { "en": "Everyone has a workspace and a PC in the lab.", "ko": "개인 연구 공간 및 PC 제공" }
+    },
+    {
+      "what": { "en": "Equipment", "ko": "실험 장비" },
+      "text": { "en": "Communication theory is applied and tested on USRP radio equipment.", "ko": "무선통신 실험 장비(USRP)를 활용한 통신 이론 적용 및 실험" }
+    },
+    {
+      "what": { "en": "Projects", "ko": "연구과제" },
+      "text": {
+        "en": "Members can join ongoing projects under an agreement with ETRI.",
+        "ko": "한국전자통신연구원(ETRI) 협약 연구과제 참여"
+      }
+    }
+  ],
+  "support": [
+    {
+      "what": { "en": "Tuition waivers", "ko": "등록금 감면" },
+      "text": {
+        "en": "For graduate students. The English scores that are needed are in the admission guideline.",
+        "ko": "대학원생 대상, 영어 성적 기준은 대학원 모집요강 참조"
+      }
+    },
+    {
+      "what": { "en": "Tutor positions", "ko": "튜터 우선 배정" },
+      "text": {
+        "en": "Undergraduate researchers who want to tutor are assigned first: Communication Systems, Digital Communications, Deep Learning, Discrete Mathematics.",
+        "ko": "학부연구생 희망 시 통신시스템, 디지털통신, 딥러닝, 이산수학 교과목 튜터로 우선 배정"
+      }
+    }
+  ],
+  "apply": [
+    {
+      "what": { "en": "Undergraduate researchers", "ko": "학부연구생" },
+      "until": { "en": "December 31\nEarlier if all places are filled", "ko": "12월 31일까지\n모집 인원 충원 시 조기 마감" },
+      "email": "sanddt@yu.ac.kr",
+      "link": { "en": "Notice (in Korean)", "ko": "모집 공지" },
+      "url": { "en": "https://www.yu.ac.kr/ice/board/notice.do?mode=view&articleNo=233069632", "ko": "https://www.yu.ac.kr/ice/board/notice.do?mode=view&articleNo=233069632" }
+    },
+    {
+      "what": { "en": "Master’s and PhD students", "ko": "석사과정, 박사과정" },
+      "send": {
+        "en": "English test score (TOEFL, TOEIC or IELTS)\nBachelor’s transcript\nMaster’s transcript (PhD applicants)",
+        "ko": "공인영어성적(TOEFL, TOEIC, IELTS)\n학사과정 성적증명서\n석사과정 성적증명서(박사과정 지원자)"
+      },
+      "until": { "en": "End of April or September each year\nSend them well in advance", "ko": "매년 4월 말, 9월 말\n가급적 조기 제출" },
+      "email": "",
+      "link": { "en": "Admission guideline", "ko": "대학원 입학 안내" },
+      "url": { "en": "https://engraduate.yu.ac.kr/engraduate/admissions/admission-guideline.do", "ko": "https://graduate.yu.ac.kr/graduate/admission/freshman.do" }
+    }
+  ]
+}

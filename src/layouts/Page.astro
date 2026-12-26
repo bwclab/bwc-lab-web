@@ -1,0 +1,49 @@
+---
+import '../site/styles/index.css';
+import type { Lang } from '../lab/types.ts';
+
+interface Props {
+  lang: Lang;
+  title: string;
+}
+const { lang, title } = Astro.props;
+---
+
+<!doctype html>
+<html lang={lang} data-theme="light" data-plain>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    {/* 화면이 그려지기 전에: 동작이 없는 모습(data-plain)을 떼고, 떠오르며 나타날 것을 동작이 준비될 때까지 가려 두고(base.css의 data-wait), 고른 테마를 붙인다.
+        data-wait는 start가 할 일을 마치면 ready가 되고 다음 장면에서 떨어진다. 그 전에 오류가 나면 동작이 없는 모습으로 돌아간다.
+        #members처럼 부분의 주소로 새로 열면 part가 되어, 그 부분으로 옮긴 뒤에 그린다 */}
+    <script is:inline>
+      {
+        const root = document.documentElement, state = root.dataset;
+        delete state.plain;
+        state.wait = '';
+        addEventListener('error', ({ target }) => {
+          if (target !== window && target.localName !== 'script') return;
+          requestAnimationFrame(() => { // 바로 바꾸면 새로 고칠 때 브라우저가 되돌리는 자리가 펼친 메뉴만큼 밀린다
+            if (!('wait' in state) || state.wait === 'ready') return;
+            delete state.wait;
+            state.plain = '';
+          });
+        }, true);
+        try { if (localStorage.getItem('bwc-theme') === 'dark') state.theme = 'dark'; } catch {}
+        if (location.hash.length > 1 && performance.getEntriesByType('navigation')[0]?.type === 'navigate') state.wait = 'part';
+      }
+    </script>
+    <link rel="preload" href="/fonts/bwc-sans.woff2" as="font" type="font/woff2" crossorigin />
+  </head>
+  <body>
+    <slot />
+    {/* 고른 테마가 다크이면 토글도 처음부터 켜진 것으로 읽힌다 */}
+    <script is:inline>document.querySelector('.lamp')?.setAttribute('aria-checked', String(document.documentElement.dataset.theme === 'dark'));</script>
+    <script>
+      import { start } from '../site/behavior/start.ts';
+      start(document.querySelector<HTMLElement>('.bwc')!);
+    </script>
+  </body>
+</html>

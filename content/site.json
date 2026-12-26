@@ -1,0 +1,38 @@
+{
+  "name": {
+    "en": "Broadband Wireless Communication Lab.",
+    "ko": "무선통신 연구실"
+  },
+  "school": {
+    "en": "School of Computer Science and Engineering",
+    "ko": "디지털융합대학 컴퓨터학부"
+  },
+  "university": {
+    "en": "Yeungnam University",
+    "ko": "영남대학교"
+  },
+  "logo": {
+    "en": {
+      "src": "content/images/yu-logo-en.svg",
+      "w": 298.7,
+      "h": 63.9,
+      "dark": "content/images/yu-logo-en-white.svg"
+    },
+    "ko": {
+      "src": "content/images/yu-logo.svg",
+      "w": 297.4,
+      "h": 57.3,
+      "dark": "content/images/yu-logo-white.svg"
+    }
+  },
+  "areas": [
+    {
+      "en": "Wireless communications",
+      "ko": "무선통신"
+    },
+    {
+      "en": "Machine learning-aided communications",
+      "ko": "기계학습 기반 통신"
+    }
+  ]
+}

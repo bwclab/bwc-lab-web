@@ -1,0 +1,117 @@
+// 사이트의 고정된 낱말. 교수님과 학생이 고치는 글은 모두 내용(content/)에 있다.
+// 모든 짝은 [영어, 한국어].
+import type { Pair } from '../lab/types.ts';
+
+/** 메뉴. 스크롤 페이지의 부분도 이 순서로 놓인다. id는 그 부분의 주소(#professor)가 된다 */
+export const NAV: { id: string; name: Pair }[] = [
+  { id: 'home', name: ['Home', '홈'] },
+  { id: 'professor', name: ['Professor', '지도교수'] },
+  { id: 'about', name: ['About', '연구실 소개'] },
+  { id: 'publications', name: ['Publications', '연구 실적'] },
+  { id: 'members', name: ['Members', '구성원'] },
+  { id: 'recruitment', name: ['Recruitment', '연구원 모집'] },
+  { id: 'contact', name: ['Contact', '연락처'] },
+];
+
+const pairs = <K extends string>(all: Record<K, Pair>) => all;
+export const WORDS = {
+  ...pairs({
+    research: ['Research', '연구 분야'],
+    background: ['Background', '연구 배경'],
+    method: ['Method', '연구 방법'],
+    parts: ['Specific topics', '세부 연구 주제'],
+    figure: ['Concept figure', '개념도'],
+    papers: ['Related papers', '관련 논문'],
+    releases: ['Open code', '공개 코드'],
+    code: ['Code', '코드'],
+    topics: ['All topics', '전체 주제'],
+    photo: ['Photo', '사진'],
+    purpose: ['Purpose', '설립 목적'],
+    vision: ['Vision', '연구 비전'],
+    goals: ['Goals', '연구 목표'],
+    directions: ['Research directions', '주요 연구 방향'],
+    positions: ['Positions and requirements', '모집 대상 및 지원 자격'],
+    environment: ['Research environment', '연구 환경'],
+    support: ['Support', '지원 혜택'],
+    apply: ['How to apply', '지원 방법'],
+    send: ['Documents', '서류'],
+    until: ['Deadline', '기한'],
+    department: ['Department', '학과'],
+    email: ['Email', '이메일'],
+    links: ['Links', '링크'],
+    address: ['Address', '주소'],
+    room: ['Building and room', '건물 및 호실'],
+    phone: ['Phone', '전화번호'],
+    map: ['Map', '지도'],
+    logo: ['University logo', '학교 로고'],
+    education: ['Education', '학력'],
+    career: ['Experience', '경력'],
+    interests: ['Research interests', '연구 분야'],
+    activities: ['Activities', '주요 활동'],
+    now: ['present', '현재'],
+    later: ['To be added', '작성 예정'],
+    /** 언어 버튼에 나오는 것은 다른 언어의 이름 */
+    swap: ['한국어', 'English'],
+    dark: ['Dark theme', '다크 테마'],
+    openMenu: ['Open menu', '메뉴 열기'],
+    closeMenu: ['Close menu', '메뉴 닫기'],
+  }),
+  codes: (n: number): Pair => [`${n} code release${n === 1 ? '' : 's'}`, `공개 코드 ${n}건`],
+  whole: (n: number): Pair => [`All ${n} papers`, `논문 ${n}편 전체 보기`],
+  count: (n: number): Pair => [`${n} paper${n === 1 ? '' : 's'}`, `논문 ${n}편`],
+  people: (n: number): Pair => [`${n} member${n === 1 ? '' : 's'}`, `${n}명`],
+};
+
+/** 지도교수의 활동 종류. one은 그 줄의 오른쪽에 나오고, other는 아무것도 나오지 않는다 */
+export const DEEDS: { id: string; one: Pair }[] = [
+  { id: 'book', one: ['Book', '저서'] },
+  { id: 'award', one: ['Award', '수상'] },
+  { id: 'society', one: ['Society', '학회'] },
+  { id: 'talk', one: ['Talk', '강연'] },
+  { id: 'other', one: ['Other', '기타'] },
+];
+
+/**
+ * 구성원의 과정. many는 명단의 이름이고 명단은 이 순서로 놓인다. one은 한 사람 옆에 나온다.
+ * 명단이 따로 없는 과정의 사람은 다른 과정(in)의 명단에 들어간다.
+ */
+export const COURSES: { id: string; in?: string; many?: Pair; one: Pair }[] = [
+  { id: 'research-professor', many: ['Research assistant professors', '연구교수'], one: ['Research assistant professor', '연구교수'] },
+  { id: 'postdoc', many: ['Postdoctoral researchers', '박사후연구원'], one: ['Postdoctoral researcher', '박사후연구원'] },
+  { id: 'phd', many: ['PhD students', '박사과정'], one: ['PhD student', '박사과정'] },
+  { id: 'ms-phd', in: 'phd', one: ['Joint MS/PhD student', '석박사통합과정'] },
+  { id: 'ms', many: ['Master’s students', '석사과정'], one: ['Master’s student', '석사과정'] },
+  { id: 'bs-ms', in: 'ms', one: ['Joint BS/MS student', '학석사연계과정'] },
+  { id: 'undergraduate', many: ['Undergraduate researchers', '학부연구생'], one: ['Undergraduate researcher', '학부연구생'] },
+];
+
+/** 구성원의 링크가 가는 사이트. 링크도 이 순서로 놓인다. 맨 위는 여기에 없는 모든 주소. mark가 없는 사이트는 이름을 글자로 적는다 */
+export const SITES: { at: string; mark: string; one: Pair }[] = (
+  [
+    ['', 'home', 'Homepage', '홈페이지'],
+    ['scholar.google', 'scholar', 'Google Scholar'],
+    ['orcid.org', 'orcid', 'ORCID'],
+    ['researchgate.net', 'researchgate', 'ResearchGate'],
+    ['ieeexplore.ieee.org', '', 'IEEE Xplore'],
+    ['dblp.org', 'dblp', 'DBLP'],
+    ['linkedin.com', 'linkedin', 'LinkedIn'],
+    ['github.com', 'github', 'GitHub'],
+    ['velog.io', 'velog', 'Velog'],
+    ['tistory.com', 'tistory', 'Tistory', '티스토리'],
+    ['blog.naver.com', 'naver', 'Naver Blog', '네이버 블로그'],
+    ['medium.com', 'medium', 'Medium'],
+    ['youtube.com', 'youtube', 'YouTube'],
+    ['x.com', 'x', 'X'],
+    ['twitter.com', 'x', 'X'],
+    ['instagram.com', 'instagram', 'Instagram'],
+    ['facebook.com', 'facebook', 'Facebook'],
+  ] as [string, string, string, string?][]
+).map(([at, mark, en, ko = en]) => ({ at, mark, one: [en, ko] }));
+
+/** 논문의 종류. 연구 실적의 탭 순서. one은 논문 한 편 옆에 나온다 */
+export const KINDS: { id: string; many: Pair; one: Pair }[] = [
+  { id: 'intl-journal', many: ['International journals', '국제저널'], one: ['International journal', '국제저널'] },
+  { id: 'dom-journal', many: ['Korean journals', '국내저널'], one: ['Korean journal', '국내저널'] },
+  { id: 'intl-conf', many: ['International conferences', '국제학술대회'], one: ['International conference', '국제학술대회'] },
+  { id: 'dom-conf', many: ['Korean conferences', '국내학술대회'], one: ['Korean conference', '국내학술대회'] },
+];

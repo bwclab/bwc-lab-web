@@ -1,0 +1,4 @@
+.bwc .foot { display: flex; justify-content: space-between; gap: 32px; margin-top: 104px; padding: 22px 0 40px; border-top: 1px solid var(--bwc-line); font-size: 15px; color: var(--bwc-sub); }
+@container (max-width: 639.98px) {
+  .bwc .foot { flex-direction: column; gap: 4px; }
+}

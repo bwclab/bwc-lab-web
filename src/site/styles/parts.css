@@ -1,0 +1,44 @@
+/* 스크롤 페이지의 부분: 왼쪽에 제목, 오른쪽에 내용. 오른쪽 안의 기준 폭(@container)은 .right의 폭이다 */
+.bwc [data-part] { margin-top: 104px; scroll-margin-top: 69px; }
+.bwc #home { margin-top: 0; scroll-margin-top: 100px; }
+.bwc [data-part]:focus { outline: none; }
+.bwc .line { height: 1px; background: var(--bwc-edge); transform-origin: 0 50%; }
+.bwc .part { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 40px; padding-top: 32px; }
+.bwc .part.first { margin-top: 56px; padding-top: 0; }
+.bwc .left { position: sticky; top: 102px; align-self: start; }
+.bwc .left h2 { margin: 0; font-size: 34px; font-weight: 600; line-height: 1.25; letter-spacing: -0.026em; }
+.bwc .right { container-type: inline-size; min-width: 0; }
+.bwc .under { margin: 6px 0 0; color: var(--bwc-sub); }
+.bwc .none { margin: 0; }
+.bwc .later { color: var(--bwc-sub); }
+.bwc .slot { display: flex; align-items: center; justify-content: center; border-radius: 12px; background: var(--bwc-well); color: var(--bwc-sub); }
+
+/* 카드 전체를 누를 수 있게: 카드에 gate, 여는 링크에 into */
+.bwc .gate { position: relative; transition: background-color .25s; }
+.bwc .into { text-decoration: none; transition: color .25s; }
+.bwc .into::after { content: ''; position: absolute; inset: 0; border-radius: 20px; }
+.bwc .into:focus-visible { outline: none; }
+html:not([data-going]) .bwc .into:focus-visible::after { outline: 2px solid var(--bwc-blue); outline-offset: 3px; }
+.bwc .gate svg { transition: transform .35s var(--ease); }
+@media (hover: hover) {
+  .bwc .gate:hover { background: var(--bwc-well); }
+  .bwc .gate:hover .into { color: var(--bwc-blue); }
+  .bwc .gate:hover svg { transform: translateX(4px); }
+}
+
+@container (max-width: 1239.98px) {
+  .bwc .part { grid-template-columns: 208px minmax(0, 1fr); gap: 32px; }
+  .bwc .left h2 { font-size: 30px; }
+}
+@container (max-width: 1039.98px) {
+  .bwc .part { display: block; }
+  .bwc .left { position: static; margin-bottom: 24px; }
+  .bwc .left h2 { font-size: 34px; }
+}
+@container (max-width: 639.98px) {
+  .bwc [data-part] { margin-top: 64px; scroll-margin-top: 61px; }
+  .bwc #home { margin-top: 0; }
+  .bwc .part { padding-top: 24px; }
+  .bwc .part.first { margin-top: 36px; }
+  .bwc .left h2 { font-size: 30px; }
+}

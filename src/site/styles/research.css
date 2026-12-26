@@ -1,0 +1,23 @@
+/* 연구 분야의 카드. 한 줄에 놓인 카드들은 이름, 목록, 논문 수의 높이를 서로 맞춘다(subgrid) */
+.bwc .doors { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); column-gap: 14px; margin-bottom: -14px; }
+.bwc .door { position: relative; display: grid; grid-row: span 3; grid-template-rows: subgrid; margin-bottom: 14px; padding: 26px 28px 20px; border-radius: 20px; background: var(--bwc-card); }
+.bwc .door h3 { margin: 0; font-size: 25px; font-weight: 600; line-height: 1.3; letter-spacing: -0.02em; }
+.bwc .door .line-of { margin: 4px 0 0; line-height: 24px; color: var(--bwc-sub); }
+.bwc .door h3, .bwc .door li, .bwc .door .line-of { text-wrap: balance; }
+.bwc .points ul { margin: 22px 0 0; padding: 0; list-style: none; line-height: 24px; }
+.bwc .points li { padding: 9px 0; border-top: 1px solid var(--bwc-rule); }
+.bwc .points li > span { display: block; }
+.bwc .sum { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 14px 0 0; font-size: 15px; line-height: 24px; color: var(--bwc-sub); }
+.bwc .sum svg { color: var(--bwc-blue); }
+
+@container (max-width: 899.98px) {
+  .bwc .doors { grid-template-columns: repeat(var(--cols-narrow), minmax(0, 1fr)); }
+}
+@container (max-width: 559.98px) {
+  .bwc .doors { grid-template-columns: minmax(0, 1fr); margin-bottom: 0; row-gap: 8px; }
+  .bwc .door { grid-row: auto; grid-template: auto / minmax(0, 1fr) auto; align-items: center; column-gap: 16px; margin-bottom: 0; padding: 17px 20px 18px; }
+  .bwc .door h3 { font-size: 20px; }
+  .bwc .door .line-of { margin-top: 1px; font-size: 15px; line-height: 22px; }
+  .bwc .points, .bwc .sum span { display: none; }
+  .bwc .sum { margin: 0; }
+}

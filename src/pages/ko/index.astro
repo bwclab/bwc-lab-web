@@ -1,0 +1,11 @@
+---
+import { load } from '../../lab/load.ts';
+import Page from '../../layouts/Page.astro';
+import { ScrollPage } from '../../site/ScrollPage.tsx';
+
+const lab = load();
+---
+
+<Page lang="ko" title={lab.site.name[1]}>
+  <ScrollPage lab={lab} lang="ko" />
+</Page>

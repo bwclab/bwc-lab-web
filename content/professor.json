@@ -1,0 +1,179 @@
+{
+  "name": {
+    "en": "Kwonhue Choi",
+    "ko": "최권휴"
+  },
+  "title": {
+    "en": "Professor",
+    "ko": "교수"
+  },
+  "email": "gonew@yu.ac.kr",
+  "photo": "wanted",
+  "education": [
+    {
+      "year": 2000,
+      "what": {
+        "en": "Ph.D. in Electronic and Electrical Engineering",
+        "ko": "전자전기공학 박사"
+      },
+      "where": {
+        "en": "Pohang University of Science and Technology (POSTECH)",
+        "ko": "포항공과대학교(POSTECH)"
+      }
+    },
+    {
+      "year": 1996,
+      "what": {
+        "en": "M.S. in Electronic and Electrical Engineering",
+        "ko": "전자전기공학 석사"
+      },
+      "where": {
+        "en": "Pohang University of Science and Technology (POSTECH)",
+        "ko": "포항공과대학교(POSTECH)"
+      }
+    },
+    {
+      "year": 1994,
+      "what": {
+        "en": "B.S. in Electronic and Electrical Engineering",
+        "ko": "전자전기공학 학사"
+      },
+      "where": {
+        "en": "Pohang University of Science and Technology (POSTECH)",
+        "ko": "포항공과대학교(POSTECH)"
+      }
+    }
+  ],
+  "career": [
+    {
+      "from": 2003,
+      "to": null,
+      "what": {
+        "en": "Professor",
+        "ko": "교수"
+      },
+      "where": {
+        "en": "Yeungnam University",
+        "ko": "영남대학교"
+      }
+    },
+    {
+      "from": 2000,
+      "to": 2003,
+      "what": {
+        "en": "Senior Research Staff Member",
+        "ko": "선임연구원"
+      },
+      "where": {
+        "en": "Electronics and Telecommunications Research Institute (ETRI)",
+        "ko": "한국전자통신연구원(ETRI)"
+      }
+    }
+  ],
+  "interests": [
+    {
+      "en": "signal design for communication systems",
+      "ko": "통신 시스템 신호 설계"
+    },
+    {
+      "en": "multiple access schemes",
+      "ko": "다중 접속 기법"
+    },
+    {
+      "en": "diversity schemes for wireless fading channels",
+      "ko": "무선 페이딩 채널의 다이버시티 기법"
+    },
+    {
+      "en": "multiple antenna systems",
+      "ko": "다중 안테나 시스템"
+    },
+    {
+      "en": "in-band full duplex systems",
+      "ko": "동일 대역 전이중 통신"
+    }
+  ],
+  "activities": [
+    {
+      "kind": "book",
+      "year": 2022,
+      "what": {
+        "en": "Communication Systems and Digital Communications: MATLAB Problem-Based (in Korean)",
+        "ko": "통신시스템과 디지털통신(MATLAB 문제 기반)"
+      },
+      "where": {
+        "en": "Hongreung Science Publishing",
+        "ko": "홍릉과학출판사"
+      },
+      "url": "http://www.hongpub.co.kr/shop/item.php?it_id=1614644194"
+    },
+    {
+      "kind": "book",
+      "year": 2016,
+      "what": {
+        "en": "Problem-Based Learning in Communication Systems Using MATLAB and Simulink",
+        "ko": ""
+      },
+      "where": {
+        "en": "Wiley-IEEE Press, with Huaping Liu",
+        "ko": "Wiley-IEEE Press, Huaping Liu 공저"
+      },
+      "url": "https://doi.org/10.1002/9781119060239"
+    },
+    {
+      "kind": "book",
+      "year": 2015,
+      "what": {
+        "en": "Communication Systems and Digital Communications with MATLAB Exercises, revised edition (in Korean)",
+        "ko": "MATLAB 실습으로 배우는 통신시스템 및 디지털통신(개정판)"
+      },
+      "where": {
+        "en": "Hongreung Science Publishing",
+        "ko": "홍릉과학출판사"
+      }
+    },
+    {
+      "kind": "book",
+      "year": 2012,
+      "what": {
+        "en": "Exercises in Communication Systems and Digital Communications Using MATLAB and Simulink (in Korean)",
+        "ko": "MATLAB과 SIMULINK를 이용한 통신시스템 및 디지털 통신 실습"
+      },
+      "where": {
+        "en": "Hongreung Science Publishing",
+        "ko": "홍릉과학출판사"
+      }
+    },
+    {
+      "kind": "book",
+      "year": 2011,
+      "what": {
+        "en": "Exercises in Communications Engineering and Digital Communications Using MATLAB and Simulink (in Korean)",
+        "ko": "MATLAB과 SIMULINK를 이용한 통신공학 및 디지털 통신 실습"
+      },
+      "where": {
+        "en": "Hongreung Science Publishing",
+        "ko": "홍릉과학출판사"
+      }
+    },
+    {
+      "kind": "society",
+      "year": 2011,
+      "what": {
+        "en": "IEEE Senior Member",
+        "ko": "IEEE 시니어 멤버 선임"
+      }
+    },
+    {
+      "kind": "award",
+      "year": 2007,
+      "what": {
+        "en": "Best Paper Award (Chong Kwan Un Award), JCCI",
+        "ko": "JCCI 은종관상(최우수 논문상)"
+      },
+      "where": {
+        "en": "Korean Institute of Communications and Information Sciences (KICS)",
+        "ko": "한국통신학회"
+      }
+    }
+  ]
+}

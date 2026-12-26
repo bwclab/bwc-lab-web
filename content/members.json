@@ -1,0 +1,20 @@
+[
+  {"id":"m01","name":{"en":"Md Abdus Samad","ko":""},"course":"research-professor"},
+  {"id":"m02","name":{"en":"Pratik Goswami","ko":""},"course":"research-professor"},
+  {"id":"m03","name":{"en":"Dongjun Na","ko":"라동준"},"course":"phd"},
+  {"id":"m04","name":{"en":"Kagudde Abbas","ko":""},"course":"phd"},
+  {"id":"m05","name":{"en":"","ko":"양신루"},"course":"ms-phd"},
+  {"id":"m06","name":{"en":"Hyeongwon Lee","ko":"이형원"},"course":"ms"},
+  {"id":"m07","name":{"en":"Namanda Solomy Catherine","ko":""},"course":"ms"},
+  {"id":"m08","name":{"en":"Shadril Hassan Shifat","ko":""},"course":"ms"},
+  {"id":"m09","name":{"en":"Sumin Seol","ko":"설수민"},"course":"ms"},
+  {"id":"m10","name":{"en":"Suyeon Lee","ko":"이수연"},"course":"bs-ms"},
+  {"id":"m11","name":{"en":"","ko":"최인구"},"course":"undergraduate"},
+  {"id":"m12","name":{"en":"","ko":"최명준"},"course":"undergraduate"},
+  {"id":"m13","name":{"en":"","ko":"이수형"},"course":"undergraduate"},
+  {"id":"m14","name":{"en":"","ko":"전승환"},"course":"undergraduate"},
+  {"id":"m15","name":{"en":"","ko":"권영인"},"course":"undergraduate"},
+  {"id":"m16","name":{"en":"Seonwoo Park","ko":"박선우"},"course":"undergraduate"},
+  {"id":"m17","name":{"en":"Joohwan Kim","ko":"김주환"},"course":"undergraduate"},
+  {"id":"m18","name":{"en":"YongJun Son","ko":"손용준"},"course":"undergraduate"}
+]

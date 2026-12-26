@@ -1,0 +1,30 @@
+{
+  "name": "bwc-lab-web",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "check": "astro check && node --test \"tests/*.test.ts\"",
+    "compare": "node tools/compare.mjs"
+  },
+  "dependencies": {
+    "@astrojs/react": "^7.1.11",
+    "astro": "^7.5.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "@types/node": "^24.19.5",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "pngjs": "^7.0.0",
+    "puppeteer-core": "^26.3.0",
+    "typescript": "^6.0.3"
+  }
+}

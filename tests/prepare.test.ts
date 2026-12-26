@@ -1,0 +1,115 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { entries, listOf, newest, pair, prepare, profiles, when } from '../src/lab/prepare.ts';
+import type { RawContent } from '../src/lab/types.ts';
+
+const empty: RawContent = { site: {}, topics: [], papers: [], members: [] };
+const lab = (some: Partial<RawContent>) => prepare({ ...empty, ...some });
+
+test('한 언어만 있는 글은 두 언어에서 같이 쓴다', () => {
+  assert.deepEqual(pair({ en: 'Name', ko: '' }), ['Name', 'Name']);
+  assert.deepEqual(pair({ ko: ' 이름 ' }), ['이름', '이름']);
+  assert.deepEqual(pair('Both'), ['Both', 'Both']);
+  assert.deepEqual(pair({ en: 'a', ko: '가' }), ['a', '가']);
+});
+
+test('비운 항목은 빠진다', () => {
+  for (const v of [null, undefined, '', '  ', {}, { en: '', ko: ' ' }]) assert.equal(pair(v), null);
+  const { site, professor, about, recruitment, contact, members, topics, papers } = lab({});
+  assert.deepEqual([site.name, site.logo, site.areas], [['', ''], null, []]);
+  assert.deepEqual([professor.name, professor.email, professor.photo, professor.education], [null, '', null, []]);
+  assert.deepEqual(about, { purpose: undefined, vision: undefined, goals: [], directions: [] });
+  assert.deepEqual(recruitment, { positions: [], environment: [], support: [], apply: [] });
+  assert.deepEqual([contact.address, contact.phone, contact.map, contact.links], [undefined, null, null, []]);
+  assert.deepEqual([members, topics, papers], [[], [], []]);
+  const some = lab({ about: { goals: [null, {}, { text: '설명만' }, { what: '목표', text: '설명' }] }, topics: [{ id: 'x' }, { id: 'y', name: 'Y', parts: [null, 'a', ''] }] });
+  assert.deepEqual(some.about.goals.map(({ i, what, text }) => [i, what[1], text?.[1]]), [[2, '설명만', undefined], [3, '목표', '설명']]);
+  assert.deepEqual(some.topics.map((t) => [t.id, t.full[0], t.line, t.parts.length, t.background]), [['y', 'Y', undefined, 1, null]]);
+});
+
+test('로고와 그림', () => {
+  const file = { src: '/a.svg', w: 10, h: 5 };
+  assert.deepEqual(lab({ site: { logo: { ko: file } } }).site.logo, [{ ...file, dark: '' }, { ...file, dark: '' }]);
+  assert.equal(lab({ site: { logo: { ko: 'wanted' } } }).site.logo, 'wanted');
+  assert.deepEqual(lab({ contact: { map: { src: '/m.png' } } }).contact.map, { src: '/m.png', alt: ['', ''] });
+});
+
+test('빈 줄에서 문단이 나뉘고, 한 줄에 하나씩 적은 글은 목록이 된다', () => {
+  assert.deepEqual(lab({ topics: [{ id: 'a', name: 'A', background: 'one\nline\n\n\n two ' }] }).topics[0]?.background?.[0], ['one line', 'two']);
+  assert.deepEqual(lab({ recruitment: { positions: [{ text: 'a\n\n b \n' }] } }).recruitment.positions[0]?.needs, [['a', 'b'], ['a', 'b']]);
+});
+
+test('논문은 최신 연도부터, 같은 해에서는 나중에 적은 것이 먼저, 연도가 없으면 맨 앞', () => {
+  const list = entries([{ id: 'a', title: 'A', year: 2020 }, { id: 'b', title: 'B', year: 2024 }, { id: 'c', title: 'C', year: 2020 }, { id: 'd', title: 'D' }, { id: 'e', title: 'E', year: '2024' }]);
+  assert.deepEqual(list.map((p) => p.id), ['d', 'e', 'b', 'c', 'a']);
+});
+
+test('권, 호, 쪽의 표기', () => {
+  const place = (p: object) => entries([{ title: 'T', ...p }])[0]?.place?.replaceAll('\u00a0', ' ');
+  assert.equal(place({ volume: '25', issue: '2', pages: '617-621' }), 'vol. 25, no. 2, pp. 617–621');
+  assert.equal(place({ volume: 9, pages: '617 ~ 621' }), 'vol. 9, pp. 617–621');
+  assert.equal(place({ kind: 'intl-journal', pages: '1234' }), 'Art. no. 1234');
+  assert.equal(place({ kind: 'intl-conf', pages: '308' }), 'p. 308');
+  assert.equal(place({}), undefined);
+  assert.match(entries([{ title: 'T', volume: 1 }])[0]!.place!, /^vol\.\u00a01$/); // 줄이 바뀔 때 나뉘지 않는 공백
+});
+
+test('논문의 링크와 목록에 나오지 않는 것', () => {
+  const [a, b] = entries([{ title: 'T', url: 'http://www.example.org/x?a=가' }, { title: { en: 'Same', ko: 'Same' }, doi: '10.1/a b' }]).reverse();
+  assert.deepEqual([a?.link, a?.label], ['http://www.example.org/x?a=%EA%B0%80', 'example.org']);
+  assert.deepEqual([b?.link, b?.label, b?.title], ['https://doi.org/10.1/a%20b', '10.1/a b', 'Same']);
+  const { papers, topics } = lab({ topics: [{ id: 't', name: 'T' }], papers: [{ id: 'c', kind: 'code', title: 'Code', topics: ['t'] }, { id: 'n', title: '' }, { id: 'p', title: 'P' }] });
+  assert.deepEqual([papers.map((p) => p.id), topics[0]?.codes.map((c) => c.id)], [['p'], ['c']]);
+});
+
+test('전화번호는 한국어 화면에 국내, 영어 화면에 해외에서 거는 번호로 나온다', () => {
+  const phone = (v: string) => lab({ contact: { phone: v } }).contact.phone;
+  for (const v of ['053-810-3516', '(053) 810 3516', '0538103516', '+82 53 810 3516']) assert.deepEqual(phone(v), { shown: ['+82-53-810-3516', '053-810-3516'], to: 'tel:+82538103516' });
+  assert.deepEqual(phone('02-123-4567')?.shown, ['+82-2-123-4567', '02-123-4567']);
+  assert.deepEqual(phone('내선 12'), { shown: ['내선 12', '내선 12'], to: null });
+});
+
+test('길 이름과 번호, 이메일', () => {
+  const { contact, recruitment } = lab({ professor: { email: 'a@example.org' }, contact: { address: { en: '280 Daehak-ro, X', ko: '대학로 280 X' } }, recruitment: { apply: [{ what: 'x' }, { email: 'c@example.org' }] } });
+  assert.deepEqual(contact.address, ['280\u00a0Daehak-ro, X', '대학로\u00a0280 X']);
+  assert.deepEqual([contact.email, ...recruitment.apply.map((a) => a.email)], ['a@example.org', 'a@example.org', 'c@example.org']);
+});
+
+test('사진 대신 나오는 이름의 글자', () => {
+  const person = (name: object) => lab({ members: [{ id: 'a', course: 'ms', name }] }).members[0]?.people[0];
+  assert.deepEqual(person({ en: 'Gildong Hong', ko: '홍길동' })?.letters, ['G', '길동']);
+  assert.deepEqual(person({ en: 'sample Person', ko: '' })?.letters, ['S', 'S']);
+  assert.deepEqual(person({ en: '', ko: '김보기' })?.letters, ['보기', '보기']);
+  assert.deepEqual([person({ en: 'A', ko: '가' })?.also, person({ en: 'A' })?.also], [['가', 'A'], null]);
+});
+
+test('구성원은 과정의 순서대로, 사람이 있는 명단만', () => {
+  const member = (id: string, course: string) => ({ id, course, name: id });
+  const { members } = lab({ members: [member('a', 'undergraduate'), member('b', 'ms-phd'), member('c', 'phd'), member('d', 'gone'), { id: 'e', course: 'ms' }] });
+  assert.deepEqual(members.map((l) => [l.id, l.people.map((m) => m.id)]), [['phd', ['b', 'c']], ['undergraduate', ['a', 'd']]]);
+  assert.equal(members[0]?.people[0]?.course[1], '석박사통합과정');
+  assert.equal(listOf({ id: 'x', course: 'bs-ms' }), 'ms');
+});
+
+test('구성원의 링크는 사이트를 알아보고 정해진 순서로 놓인다', () => {
+  const its = (list: unknown[]) => profiles(list).map((l) => [l.mark, l.name[0], l.spelled]);
+  assert.deepEqual(its(['github.com/a', 'https://scholar.google.co.kr/citations?user=x', 'https://a.example.org', 'https://b.tistory.com/']), [
+    ['home', 'Homepage', false], ['scholar', 'Google Scholar', false], ['github', 'GitHub', false], ['tistory', 'Tistory', false],
+  ]);
+  assert.deepEqual(its(['https://a.org', 'https://www.b.org/x', 'https://ieeexplore.ieee.org/author/1']), [['home', 'a.org', true], ['home', 'b.org', true], ['', 'IEEE Xplore', true]]);
+  assert.deepEqual(its(['https://notgithub.com', null, 5, 'javascript:alert(1)', 'not an address']), [['home', 'Homepage', false]]);
+  assert.equal(profiles(['github.com/a', 'https://github.com/a']).length, 1);
+});
+
+test('지도교수의 연도: 최근 것부터, 끝이 없으면 지금까지, 연도가 없으면 맨 뒤', () => {
+  assert.deepEqual(newest([{ year: 2001 }, {}, { from: 1999, to: 2003 }, { from: 2003 }, { from: 2005 }, { year: 2001 }]), [4, 3, 2, 5, 0, 1]);
+  assert.deepEqual([when({ from: 2000, to: 2003 }), when({ from: 2003 }), when({ year: 2016 }), when({})], [['2000–2003', '2000–2003'], ['2003–present', '2003–현재'], ['2016', '2016'], ['', '']]);
+});
+
+test('위험한 글자는 글자 그대로 두고, 웹 주소가 아닌 링크는 버린다', () => {
+  const raw = '<script>x</script> & "q" {{ lang }}';
+  const { site, professor, contact } = lab({ site: { name: raw }, professor: { career: [{ what: raw, url: 'javascript:alert(1)' }] }, contact: { links: [{ what: 'x', url: 'javascript:alert(1)' }, { url: 'https://example.org/"><b>' }] } });
+  assert.deepEqual(site.name, [raw, raw]); // HTML로 바꾸는 것은 React가 한다
+  assert.deepEqual([professor.career[0]?.what[0], professor.career[0]?.link], [raw, '']);
+  assert.deepEqual(contact.links, [{ i: 1, name: ['example.org', 'example.org'], to: ['https://example.org/%22%3E%3Cb%3E', 'https://example.org/%22%3E%3Cb%3E'] }]);
+});

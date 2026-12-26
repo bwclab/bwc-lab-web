@@ -1,0 +1,67 @@
+{
+  "purpose": {
+    "en": "The lab studies signal design and multiple access for wireless communication systems, and trains researchers in this field.",
+    "ko": "무선통신 시스템의 신호 설계와 다중 접속 기술을 연구하고, 해당 분야의 연구 인력을 양성합니다."
+  },
+  "vision": {
+    "en": "The lab works towards wireless systems that stay reliable when terminals move fast and spectrum is scarce.",
+    "ko": "고속 이동 환경과 제한된 주파수 자원에서도 안정적으로 동작하는 무선통신 시스템을 지향합니다."
+  },
+  "goals": [
+    {
+      "what": { "en": "Performance at high speed", "ko": "고속 이동 환경의 성능 유지" },
+      "text": {
+        "en": "Design modulation and equalization that keep their performance while the channel changes within a short time.",
+        "ko": "채널이 급격히 변하는 환경에서도 성능 저하가 적은 변조 및 등화 기법을 설계합니다."
+      }
+    },
+    {
+      "what": { "en": "Better use of spectrum", "ko": "주파수 이용 효율 향상" },
+      "text": {
+        "en": "Design ways to share a band without disturbing its licensed users, and to serve several users on the same time and frequency.",
+        "ko": "기존 사용자에 대한 간섭을 억제하는 대역 공유 기법과 다중 사용자의 시간·주파수 자원 공유 기법을 설계합니다."
+      }
+    },
+    {
+      "what": { "en": "Less computation and power", "ko": "송수신기의 연산량 및 전력 저감" },
+      "text": {
+        "en": "Reduce the computation that channel estimation and sensing need, and lower the peak power of the transmitted signal.",
+        "ko": "채널 추정과 센싱의 연산량을 줄이고, 송신 신호의 첨두 전력을 저감합니다."
+      }
+    }
+  ],
+  "directions": [
+    {
+      "what": { "en": "Signal design", "ko": "신호 설계" },
+      "text": {
+        "en": "Modulation in the delay-Doppler domain, and one signal for communication and sensing",
+        "ko": "지연-도플러 영역 변조, 통신·센싱 통합 신호"
+      },
+      "topics": ["otfs", "isac"]
+    },
+    {
+      "what": { "en": "Multiple access and spectrum sharing", "ko": "다중 접속 및 주파수 공유" },
+      "text": {
+        "en": "Ways for several users and systems to use the same time and frequency",
+        "ko": "사용자 간 및 시스템 간 시간·주파수 자원 공유"
+      },
+      "topics": ["spectrum-sharing", "noma"]
+    },
+    {
+      "what": { "en": "Control of propagation paths", "ko": "전파 경로 제어" },
+      "text": {
+        "en": "Estimation and performance of the paths that reflecting surfaces add",
+        "ko": "반사 표면을 경유하는 채널의 추정 및 성능 분석"
+      },
+      "topics": ["irs"]
+    },
+    {
+      "what": { "en": "Machine learning-aided communications", "ko": "기계학습 기반 통신" },
+      "text": {
+        "en": "Neural networks that replace repeated computation in power control and sensing",
+        "ko": "전력 제어와 센싱의 반복 연산을 대체하는 신경망"
+      },
+      "topics": ["deep-learning"]
+    }
+  ]
+}
