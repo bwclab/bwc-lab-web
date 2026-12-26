@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { WORDS } from '../src/site/copy.ts';
 import { paths } from '../src/site/paths.ts';
 import { pieces } from '../src/site/words.ts';
 
@@ -24,4 +25,12 @@ test('나눈 조각을 이으면 원래 글이다', () => {
 
 test('페이지의 주소', () => {
   assert.deepEqual([paths.home('en'), paths.home('ko'), paths.professor('en'), paths.publications('ko'), paths.topic('ko', 'otfs'), paths.member('en', 'm01')], ['/', '/ko', '/professor', '/ko/publications', '/ko/research/otfs', '/members/m01']);
+  assert.deepEqual([paths.publications('en'), paths.publications('en', 'intl-conf'), paths.publications('ko', 'dom-journal')], ['/publications', '/publications?kind=intl-conf', '/ko/publications?kind=dom-journal']);
+});
+
+test('지도교수 카드의 링크는 있는 것만 이어 적는다', () => {
+  const { education, career, activities } = WORDS;
+  assert.deepEqual(WORDS.see([education, career, activities]), ['Education, experience and activities', '학력, 경력, 주요 활동 보기']);
+  assert.deepEqual(WORDS.see([career, activities]), ['Experience and activities', '경력, 주요 활동 보기']);
+  assert.deepEqual(WORDS.see([activities]), ['Activities', '주요 활동 보기']);
 });

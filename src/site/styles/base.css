@@ -37,8 +37,9 @@ a:hover { color: var(--bwc-blue); }
 @keyframes bwc-rise { from { opacity: 0; transform: translateY(20px); } }
 /* follow.js가 떠오르게 할 것은 그 준비가 될 때까지 보이지 않는다. 스크립트가 오지 않으면 2초 뒤에 그냥 보인다 */
 [data-wait] .bwc [data-in] { animation: bwc-wait 2s step-end; }
-/* 부분의 주소로 열면 그 부분으로 옮길 때까지 모두 가린다. 그러지 않으면 홈이 먼저 보인다. 초점을 줄 수 있어야 하므로 visibility로 가리지 않는다 */
-[data-wait="part"] .bwc { animation: bwc-wait 2s step-end; }
+/* 부분의 주소로 열면 그 부분으로 옮길 때까지 모두 가린다. 그러지 않으면 홈이 먼저 보인다. 늦어도 3초 뒤에는 layouts/Page.astro가 data-wait를 떼어 온 것을 보여 주고, 그 부분이 와 있으면 그리로 옮긴다.
+   초점을 줄 수 있어야 하므로 visibility로 가리지 않는다 */
+[data-wait="part"] .bwc { animation: bwc-wait 4s step-end; }
 @keyframes bwc-wait { from { opacity: 0; } }
 /* 동작이 없는 모습(layouts/Page.astro의 data-plain): 시작하다 멈춘 움직임이 글을 가리지 않는다 */
 [data-plain] .bwc [data-in] { opacity: 1 !important; transform: none !important; }

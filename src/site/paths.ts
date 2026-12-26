@@ -5,7 +5,8 @@ const at = (lang: Lang, path: string) => (lang === 'ko' ? '/ko' + path : path ||
 export const paths = {
   home: (lang: Lang) => at(lang, ''),
   professor: (lang: Lang) => at(lang, '/professor'),
-  publications: (lang: Lang) => at(lang, '/publications'),
+  /** kind: 그 종류의 논문만 고른 채로 연다 */
+  publications: (lang: Lang, kind = '') => at(lang, '/publications') + (kind && '?kind=' + kind),
   topic: (lang: Lang, id: string) => at(lang, '/research/' + id),
   member: (lang: Lang, id: string) => at(lang, '/members/' + id),
 };

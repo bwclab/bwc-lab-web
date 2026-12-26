@@ -1,0 +1,26 @@
+/* 연구원 모집 */
+.bwc .offers, .bwc .applies { margin: 0; padding: 0; list-style: none; }
+/* 대상의 폭은 아래에 나란히 놓이는 세 칸 가운데 하나와 같다. 3으로 바로 나누면 빌드가 33.3333%로 줄인다 */
+.bwc .offer { --n: 3; display: grid; grid-template-columns: calc((100% - 64px) / var(--n)) minmax(0, 1fr); align-items: baseline; gap: 4px 32px; padding: 16px 0; border-top: 1px solid var(--bwc-line); }
+.bwc .offer:first-child { padding-top: 0; border-top: 0; }
+.bwc .offer:last-child { padding-bottom: 0; }
+.bwc .needs { margin: 0; font-size: 17px; line-height: 28px; }
+.bwc .needs:first-child { grid-column: 1 / -1; }
+
+.bwc .applies { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: 32px; }
+.bwc .apply { display: flex; flex-direction: column; padding: 24px 28px 26px; border-radius: 20px; background: var(--bwc-card); }
+.bwc .apply .what { padding-bottom: 16px; }
+.bwc .apply .table { --wide: 92px; --gap: 16px; }
+.bwc .apply > .table:first-child .fact:first-child { padding-top: 2px; border-top: 0; }
+.bwc .further { margin: auto 0 0; padding-top: 10px; }
+
+@container (max-width: 879.98px) {
+  .bwc .offer { grid-template-columns: 200px minmax(0, 1fr); column-gap: 24px; }
+  .bwc .applies { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+}
+@container (max-width: 639.98px) {
+  .bwc .offer { grid-template-columns: minmax(0, 1fr); row-gap: 2px; }
+  .bwc .needs { font-size: 16px; line-height: 26px; }
+  .bwc .applies { padding-top: 4px; }
+  .bwc .apply { padding: 20px 20px 22px; }
+}

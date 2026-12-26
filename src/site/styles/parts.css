@@ -1,4 +1,4 @@
-/* 스크롤 페이지의 부분: 왼쪽에 제목, 오른쪽에 내용. 오른쪽 안의 기준 폭(@container)은 .right의 폭이다 */
+/* 여러 부분이 함께 쓰는 조각. 스크롤 페이지의 부분: 왼쪽에 제목, 오른쪽에 내용. 오른쪽 안의 기준 폭(@container)은 .right의 폭이다 */
 .bwc [data-part] { margin-top: 104px; scroll-margin-top: 69px; }
 .bwc #home { margin-top: 0; scroll-margin-top: 100px; }
 .bwc [data-part]:focus { outline: none; }
@@ -11,7 +11,7 @@
 .bwc .under { margin: 6px 0 0; color: var(--bwc-sub); }
 .bwc .none { margin: 0; }
 .bwc .later { color: var(--bwc-sub); }
-.bwc .slot { display: flex; align-items: center; justify-content: center; border-radius: 12px; background: var(--bwc-well); color: var(--bwc-sub); }
+.bwc .slot { display: flex; align-items: center; justify-content: center; border-radius: 12px; background: var(--bwc-well); color: var(--bwc-sub); transition: background-color .25s; }
 
 /* 카드 전체를 누를 수 있게: 카드에 gate, 여는 링크에 into */
 .bwc .gate { position: relative; transition: background-color .25s; }
@@ -26,6 +26,46 @@ html:not([data-going]) .bwc .into:focus-visible::after { outline: 2px solid var(
   .bwc .gate:hover svg { transform: translateX(4px); }
 }
 
+/* 이름이 왼쪽에 있는 줄 */
+.bwc .entry-of { display: grid; grid-template-columns: 152px minmax(0, 1fr); align-items: baseline; gap: 24px; padding: 32px 0 34px; border-top: 1px solid var(--bwc-line); }
+.bwc .entry-of:first-child { padding-top: 7px; border-top: 0; }
+.bwc .entry-of:last-child { padding-bottom: 0; }
+.bwc .entry-of h3 { margin: 0; padding-right: 12px; font-size: 17px; font-weight: 500; line-height: 26px; }
+.bwc .entry-of :is(h3, .what) { text-wrap: balance; }
+
+/* 이름과 값의 표. --wide: 이름의 자리, --gap: 이름과 값의 사이 */
+.bwc .table { --wide: 152px; --gap: 24px; margin: 0; }
+.bwc .fact { display: grid; grid-template-columns: var(--wide) minmax(0, 1fr); gap: var(--gap); padding: 15px 0; border-top: 1px solid var(--bwc-line); font-size: 17px; line-height: 26px; }
+.bwc .table:not(.inside) .fact:first-child { padding-top: 8px; border-top: 0; }
+.bwc .table.inside .fact { border-color: var(--bwc-rule); }
+.bwc .fact dt { font-weight: 500; }
+.bwc .fact dd { margin: 0; }
+
+/* 제목과 설명. goals: 여러 개를 나란히 */
+.bwc .what { margin: 0; font-size: 19px; font-weight: 600; line-height: 28px; letter-spacing: -0.012em; }
+.bwc .more { margin: 4px 0 0; line-height: 26px; color: var(--bwc-sub); text-wrap: pretty; }
+.bwc .goals { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: 32px; margin: 0; padding: 0; list-style: none; }
+.bwc .one-of { display: block; text-wrap: balance; }
+.bwc .one-of + .one-of { margin-top: 3px; }
+
+/* plain: 글처럼 보이는 링크(이메일, 전화번호). out: 다른 사이트로 가는 링크. to: 주제의 세부 페이지로 가는 링크 */
+.bwc .plain { text-decoration: none; }
+.bwc .plain:hover { text-decoration: underline; text-underline-offset: 3px; }
+.bwc .out { display: inline-flex; align-items: center; gap: 10px; font-size: 17px; font-weight: 600; text-decoration: none; color: var(--bwc-blue); }
+.bwc .out svg { transition: transform .35s var(--ease); }
+.bwc .tos { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin: 0; }
+.bwc .to {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 6px 14px 6px 18px; border-radius: 20px; background: var(--bwc-pill);
+  font-weight: 500; line-height: 24px; text-decoration: none; color: var(--bwc-ink); transition: background-color .2s, color .2s;
+}
+.bwc span.to { padding-right: 18px; }
+.bwc .to svg { width: 18px; height: 18px; color: var(--bwc-blue); transition: transform .35s var(--ease); }
+@media (hover: hover) {
+  .bwc .out:hover svg { transform: translate(2px, -2px); }
+  .bwc a.to:hover { background: var(--bwc-well); color: var(--bwc-blue); }
+  .bwc a.to:hover svg { transform: translateX(3px); }
+}
+
 @container (max-width: 1239.98px) {
   .bwc .part { grid-template-columns: 208px minmax(0, 1fr); gap: 32px; }
   .bwc .left h2 { font-size: 30px; }
@@ -35,10 +75,18 @@ html:not([data-going]) .bwc .into:focus-visible::after { outline: 2px solid var(
   .bwc .left { position: static; margin-bottom: 24px; }
   .bwc .left h2 { font-size: 34px; }
 }
+@container (max-width: 879.98px) {
+  .bwc .goals { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .bwc .goal + .goal { margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--bwc-line); }
+}
 @container (max-width: 639.98px) {
   .bwc [data-part] { margin-top: 64px; scroll-margin-top: 61px; }
   .bwc #home { margin-top: 0; }
   .bwc .part { padding-top: 24px; }
   .bwc .part.first { margin-top: 36px; }
   .bwc .left h2 { font-size: 30px; }
+  .bwc .entry-of { display: block; padding-block: 22px 24px; }
+  .bwc .entry-of:first-child { padding-top: 0; }
+  .bwc .entry-of h3 { margin-bottom: 8px; font-size: 16px; line-height: 24px; color: var(--bwc-sub); }
+  .bwc .fact { grid-template-columns: minmax(0, 1fr); gap: 0; }
 }

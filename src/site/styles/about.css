@@ -1,0 +1,15 @@
+/* 연구실 소개 */
+.bwc .say { margin: 0; font-size: 24px; font-weight: 500; line-height: 37px; letter-spacing: -0.016em; text-wrap: balance; }
+.bwc .directions { margin: 0; padding: 0; list-style: none; }
+.bwc .topic-of { display: grid; grid-template-columns: minmax(0, 1fr) fit-content(50%); align-items: center; gap: 12px 32px; padding: 18px 0; border-top: 1px solid var(--bwc-line); }
+.bwc .topic-of:first-child { padding-top: 0; border-top: 0; }
+.bwc .topic-of:last-child { padding-bottom: 0; }
+
+@container (min-width: 640px) {
+  .bwc .entry-of:first-child:has(> .say) { padding-top: 2px; } /* 이 글은 줄이 높아서 위를 덜 띄운다 */
+}
+@container (max-width: 639.98px) {
+  .bwc .say { font-size: 21px; line-height: 33px; }
+  .bwc .topic-of { grid-template-columns: minmax(0, 1fr); }
+  .bwc .topic-of .tos { justify-content: flex-start; }
+}

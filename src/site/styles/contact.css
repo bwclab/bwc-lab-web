@@ -1,0 +1,11 @@
+/* 연락처. 지도의 자리는 왼쪽 표만큼 높고, 그림의 비율이 다르면 넘치는 부분이 잘린다 */
+.bwc .halves { display: grid; grid-template-columns: minmax(0, 1fr); gap: 40px; }
+.bwc .halves.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.bwc .maps { display: flex; flex-wrap: wrap; gap: 4px 28px; }
+.bwc .halves .slot, .bwc .map { min-height: 260px; border-radius: 20px; }
+.bwc .map { position: relative; overflow: hidden; }
+.bwc .map img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+
+@container (max-width: 759.98px) {
+  .bwc .halves.two { grid-template-columns: minmax(0, 1fr); }
+}

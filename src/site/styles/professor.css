@@ -1,0 +1,25 @@
+/* 지도교수의 카드. 이메일 말고는 카드 전체가 세부 페이지로 가는 링크다 */
+.bwc .who { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 40px; padding: 40px; border-radius: 20px; background: var(--bwc-card); }
+.bwc .who.pictured { grid-template-columns: 220px minmax(0, 1fr); }
+.bwc .who p { text-wrap: balance; }
+.bwc .who .slot { aspect-ratio: 4 / 5; }
+.bwc .photo > div { border-radius: 12px; }
+.bwc .photo img { display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover; object-position: 50% 25%; border-radius: 12px; }
+.bwc .words { display: flex; flex-direction: column; }
+.bwc .called:has(+ .table) { margin-bottom: 20px; }
+.bwc .called h3 { margin: 0; font-size: 30px; font-weight: 600; line-height: 1.25; letter-spacing: -0.024em; }
+.bwc .called p { margin: 4px 0 0; font-size: 18px; line-height: 26px; color: var(--bwc-sub); }
+.bwc .bit { display: inline-block; }
+.bwc .who .plain { position: relative; z-index: 1; }
+.bwc .enter { margin: auto 0 0; padding-top: 14px; }
+.bwc .enter .into { display: inline-flex; align-items: center; gap: 12px; font-size: 17px; font-weight: 600; color: var(--bwc-blue); }
+.bwc .gate:hover .slot { background: var(--bwc-rule); }
+
+@container (max-width: 759.98px) {
+  .bwc .who { gap: 28px; }
+}
+@container (max-width: 639.98px) {
+  .bwc .who, .bwc .who.pictured { grid-template-columns: minmax(0, 1fr); padding: 20px; }
+  .bwc .photo { width: 160px; }
+  .bwc .bit { display: inline; }
+}

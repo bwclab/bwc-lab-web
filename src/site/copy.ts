@@ -25,6 +25,8 @@ export const WORDS = {
     releases: ['Open code', '공개 코드'],
     code: ['Code', '코드'],
     topics: ['All topics', '전체 주제'],
+    kinds: ['Kinds of papers', '논문 종류'],
+    press: ['In press', '게재 예정'],
     photo: ['Photo', '사진'],
     purpose: ['Purpose', '설립 목적'],
     vision: ['Vision', '연구 비전'],
@@ -60,6 +62,15 @@ export const WORDS = {
   whole: (n: number): Pair => [`All ${n} papers`, `논문 ${n}편 전체 보기`],
   count: (n: number): Pair => [`${n} paper${n === 1 ? '' : 's'}`, `논문 ${n}편`],
   people: (n: number): Pair => [`${n} member${n === 1 ? '' : 's'}`, `${n}명`],
+  /** 연도 아래에 나오는 그 해의 논문 수 */
+  inYear: (n: number): Pair => [`${n} paper${n === 1 ? '' : 's'}`, `${n}편`],
+  /** 논문의 "코드" 링크를 읽어 주는 이름 */
+  codeOf: (title: string): Pair => [`Code of ${title}`, `${title} 코드`],
+  /** 있는 것만 이어 적는다: "Education, experience and activities", "학력, 경력, 주요 활동 보기" */
+  see: (names: Pair[]): Pair => [
+    names.map(([en], i) => (i ? (i === names.length - 1 ? ' and ' : ', ') + en.toLowerCase() : en)).join(''),
+    names.map(([, ko]) => ko).join(', ') + ' 보기',
+  ],
 };
 
 /** 지도교수의 활동 종류. one은 그 줄의 오른쪽에 나오고, other는 아무것도 나오지 않는다 */

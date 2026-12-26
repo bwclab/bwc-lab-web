@@ -1,6 +1,6 @@
 // 화면의 컴포넌트가 함께 쓰는 것. 모든 컴포넌트는 내용(lab), 언어(lang), 수정 화면인지(edit)만 받아 그린다.
 import { Fragment, type ReactNode } from 'react';
-import type { Lab, Lang } from '../lab/types.ts';
+import type { Lab, Lang, Site } from '../lab/types.ts';
 import { pieces } from './words.ts';
 
 export interface View {
@@ -28,6 +28,13 @@ export const joined = (...parts: ReactNode[]): ReactNode =>
     const last = all.at(-1);
     return typeof last === 'string' && typeof part === 'string' ? [...all.slice(0, -1), last + part] : [...all, part];
   }, []).map((part, i) => <Fragment key={i}>{part}</Fragment>);
+
+/** 연구실이 있는 곳을 한 줄로: 학부, 대학(영어) 또는 대학 학부(한국어) */
+export const home = (site: Site, lang: Lang, edit?: boolean): ReactNode => {
+  const school = pick(lang, site.school), name = pick(lang, site.university);
+  const university = edit && name ? <span {...marks(edit)('site/university')}>{name}</span> : name;
+  return school && name ? (lang === 'ko' ? joined(university, ' ', school) : joined(school, ', ', university)) : school || university;
+};
 
 const ARROWS = { left: 'M16 10H4M9 5l-5 5 5 5', right: 'M4 10h12M11 5l5 5-5 5', out: 'M6 14l8-8M7.5 6H14v6.5' };
 /** out: 다른 사이트로 가는 링크 */

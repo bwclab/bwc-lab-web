@@ -1,0 +1,32 @@
+/* 논문 목록. 놓인 자리의 폭에 맞춰 배치된다. 놓인 곳마다 다른 값은 그곳의 파일에 있다(publications.css) */
+.bwc .year { display: grid; grid-template-columns: 200px minmax(0, 1fr); margin-top: 40px; border-top: 1px solid var(--bwc-edge); }
+.bwc .when { position: sticky; top: 0; align-self: start; padding: 18px 0 24px; }
+.bwc .when :is(h2, h3) { margin: 0; font-size: 36px; font-weight: 600; line-height: 1.2; letter-spacing: -0.024em; }
+.bwc .when p { margin: 2px 0 0; font-size: 15px; color: var(--bwc-sub); }
+.bwc .year ul { margin: 0; padding: 0; list-style: none; }
+
+.bwc .entry { display: grid; grid-template-columns: minmax(0, 1fr) 264px; gap: 40px; padding: 21px 0 23px; border-top: 1px solid var(--bwc-line); line-height: 25px; color: var(--bwc-sub); }
+.bwc .entry:first-of-type { border-top: 0; }
+.bwc .entry p { margin: 1px 0 0; text-wrap: pretty; }
+.bwc .entry .authors { margin-top: 4px; }
+.bwc .entry .where span { color: var(--bwc-ink); }
+.bwc .name { display: block; width: fit-content; font-size: 18px; font-weight: 500; line-height: 27px; text-decoration: none; text-wrap: pretty; color: var(--bwc-ink); }
+.bwc .side { display: flex; flex-direction: column; font-size: 15px; line-height: 25px; text-align: right; }
+.bwc .side a { text-decoration: none; }
+.bwc .side .doi { color: var(--bwc-sub); }
+.bwc .side .code { font-weight: 500; color: var(--bwc-blue); }
+.bwc .entry a { transition: color .2s; }
+.bwc .entry a:hover, .bwc .entry:has(.name:hover) .doi { color: var(--bwc-blue); }
+.bwc .side a:hover, .bwc .entry:has(.name:hover) .doi { text-decoration: underline; text-underline-offset: 3px; }
+
+@container (max-width: 1039.98px) {
+  .bwc .year { grid-template-columns: 128px minmax(0, 1fr); }
+  .bwc .entry { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  .bwc .side { flex-flow: row wrap; align-items: baseline; gap: 2px 16px; text-align: left; }
+}
+@container (max-width: 639.98px) {
+  .bwc .year { grid-template-columns: minmax(0, 1fr); margin-top: 28px; }
+  .bwc .when { position: static; display: flex; align-items: baseline; justify-content: space-between; padding: 14px 0 4px; }
+  .bwc .entry { padding: 16px 0 18px; }
+  .bwc .name { font-size: 17px; line-height: 25px; }
+}
