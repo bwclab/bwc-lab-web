@@ -1,0 +1,58 @@
+/* 연구 실적의 전체 목록. 종류의 탭은 놓인 자리의 폭이 820px보다 좁으면 전체가 한 줄, 나머지가 두 개씩 두 줄이고, 820px부터는 버튼 다섯 개가 한 줄, 1200px부터는 아래의 목록과 이어진 탭이 한 줄이다 */
+.bwc button.sub { border: 0; font-family: inherit; cursor: pointer; }
+.bwc .kinds .sum-of { font-weight: 400; }
+.bwc .kinds .sub[aria-selected="true"] .sum-of { color: var(--bwc-sub); }
+@container (max-width: 1199.98px) {
+  .bwc .kinds .hero { --across: var(--cols); --low: 28px; --gap: 8px; --high: 48px; --round: 14px; --face: var(--bwc-glass); --chosen: var(--bwc-page); --sheet: none; }
+}
+@container (min-width: 640px) and (max-width: 1199.98px) {
+  .bwc .kinds .sub { padding-inline: 14px; }
+}
+@container (max-width: 819.98px) {
+  .bwc .kinds .hero { --across: 2; }
+  .bwc .kinds .sub:first-of-type { grid-column: 1 / -1; }
+}
+
+/* 주제의 버튼과 찾는 칸 */
+.bwc .tools { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px 32px; margin-top: 36px; }
+.bwc .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.bwc .chip {
+  min-height: 44px; padding: 8px 18px; border: 0; border-radius: 22px; background: var(--bwc-card);
+  font: inherit; font-weight: 500; line-height: 1.25; color: var(--bwc-ink); cursor: pointer; transition: background-color .2s, color .2s;
+}
+.bwc .chip:hover { background: var(--bwc-well); }
+.bwc .chip[aria-pressed="true"] { background: var(--bwc-fill); color: var(--bwc-white); }
+.bwc .find { flex: none; display: flex; align-items: center; gap: 10px; width: 320px; height: 44px; padding: 0 16px; border-radius: 22px; background: var(--bwc-card); color: var(--bwc-sub); }
+.bwc .find:focus-within { outline: 2px solid var(--bwc-blue); outline-offset: 0; }
+.bwc .find svg { flex: none; }
+.bwc .find input { flex: 1 1 auto; min-width: 0; height: 100%; padding: 0; border: 0; outline: none; background: none; font: inherit; color: var(--bwc-ink); }
+.bwc .find input::placeholder { color: var(--bwc-sub); opacity: 1; }
+/* 화면에는 없고 읽어 주기만 하는 결과의 수 */
+.bwc .result { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.bwc .kinds .list { margin-top: 40px; }
+/* 고를 때마다 a와 b가 번갈아 와서 이름이 다른 같은 움직임이 처음부터 다시 시작된다(a는 papers.css) */
+.bwc [data-turn="b"] .in { animation: bwc-in-b .6s var(--ease) backwards; }
+@keyframes bwc-in-b { from { opacity: 0; transform: translateY(12px); } }
+.bwc .nothing { padding: 52px 24px 44px; border-radius: 20px; background: var(--bwc-card); text-align: center; }
+.bwc .nothing p { margin: 0; font-size: 18px; font-weight: 500; }
+.bwc .nothing button { min-height: 44px; margin-top: 6px; padding: 0 12px; border: 0; background: none; font: inherit; font-weight: 600; color: var(--bwc-blue); cursor: pointer; }
+.bwc button.wide { display: block; width: 100%; padding: 1px 6px; border: 0; font-family: inherit; line-height: inherit; cursor: pointer; }
+.bwc button.wide[hidden] { display: none; }
+
+@container (max-width: 1039.98px) {
+  .bwc .tools { flex-direction: column-reverse; align-items: stretch; }
+  .bwc .find { width: auto; }
+}
+@container (max-width: 639.98px) {
+  .bwc .tools { margin-top: 24px; }
+  .bwc .kinds .list { margin-top: 32px; }
+}
+
+/* 자바스크립트가 있으면 처음부터 앞의 몇 해만 보인다. 나머지는 choose.ts가 문서에서 빼 두고 "더 보기"로 넣는다 */
+:root:not([data-plain]) .bwc .year[data-rest] { display: none; }
+/* 동작이 없는 모습(layouts/Page.astro의 data-plain): 논문이 모두 보이고, 눌러도 듣지 않는 것은 나오지 않는다 */
+[data-plain] .bwc .kinds :is(.subs, .tools, .wide) { display: none; }
+@container (min-width: 1200px) {
+  [data-plain] .bwc .kinds .hero { --low: 48px; }
+}

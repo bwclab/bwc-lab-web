@@ -51,7 +51,7 @@
 }
 @container (max-width: 639.98px) {
   .bwc .fields .hero { --across: 2; }
-  .bwc .sub:last-child:nth-of-type(odd) { grid-column: 1 / -1; }
+  .bwc .fields .sub:last-child:nth-of-type(odd) { grid-column: 1 / -1; }
   .bwc .fields .full { font-size: 15px; line-height: 22px; } /* 옆의 논문 수와 같은 크기 */
   .bwc .whole-topic { gap: 32px; margin-top: 36px; }
   .bwc .whole-topic > div:not(.picture) { gap: 32px; }

@@ -1,5 +1,6 @@
-// 완성된 HTML에 동작을 붙인다: 스크롤을 따라가는 메뉴 표시, 메뉴를 누르면 그 부분으로 가는 것, 휴대폰의 메뉴 버튼, 테마, 구성원의 팝업.
+// 완성된 HTML에 동작을 붙인다: 스크롤을 따라가는 메뉴 표시, 메뉴를 누르면 그 부분으로 가는 것, 휴대폰의 메뉴 버튼, 테마, 구성원의 팝업, 논문 고르기.
 // 상태는 속성으로만 바꾸고 모양은 styles/가 정한다. 자바스크립트가 없으면 링크는 브라우저가 하는 대로 움직인다.
+import { choose } from './choose.ts';
 import { follow } from './follow.js';
 import { members } from './members.ts';
 import { themes } from './theme.ts';
@@ -84,7 +85,11 @@ export const start = (page: HTMLElement) => {
     page.addEventListener('click', press);
     view.navigation?.addEventListener('navigate', turn); // 없는 브라우저에서는 브라우저가 하는 대로 둔다
     ends.push(members(page, walk)); // 팝업이 열린 채로 시작하면 자리와 초점이 정해진다. 아래에서 그것을 읽으므로 먼저 한다
-    const state = doc.documentElement.dataset, to = asked(view.location.href), mark = state.wait ?? state.plain, active = doc.activeElement as HTMLElement, at = 'plain' in state && walk.reading();
+    const state = doc.documentElement.dataset, to = asked(view.location.href), mark = state.wait ?? state.plain, active = doc.activeElement as HTMLElement;
+    // 늦게 시작할 때 제자리에 둘 것: 내용에서 초점을 두고 온전히 보고 있던 것, 없으면 읽던 곳. 팝업은 창에 붙어 있어 기준이 되지 못한다
+    const { top, bottom } = active.getBoundingClientRect(), held = page.querySelector('main')!.contains(active) && !active.closest('.pop') && top >= Math.max(0, page.querySelector('.top')!.getBoundingClientRect().bottom) && bottom <= view.innerHeight;
+    const at = 'plain' in state && (held ? { e: active, y: top } : walk.reading());
+    ends.push(choose(page, walk.read)); // 연구 실적의 전체 목록
     state.wait = 'ready'; // 여기까지 와야 시작한 것이다. 동작이 없는 모습은 이제 뗀다. 메뉴가 접혀도 읽던 글은 제자리에 둔다
     delete state.plain;
     if (at) walk.put(at.e, at.y);

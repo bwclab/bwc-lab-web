@@ -12,7 +12,8 @@
 
 /* ---- 둘째 탭 줄 ----
    한 줄에 다 놓이면 지금 탭이 아래의 바탕과 한 덩어리로 이어지고(sheet), 가리킨 탭에 옅은 면이 온다(veil).
-   다 놓이지 않으면 탭마다 버튼이 되어 한 줄에 --cols개씩 놓인다. 그 폭은 max(1040, 96 + 157 * 탭의 수)px이고, 세부 페이지는 1360px까지라서 9개부터는 늘 그렇다.
+   다 놓이지 않으면 탭마다 버튼이 되어 한 줄에 --cols개씩 놓인다. 주제의 탭은 그 폭이 max(1040, 96 + 157 * 탭의 수)px이고, 세부 페이지는 1360px까지라서 9개부터는 늘 그렇다.
+   연구 실적의 탭은 kinds.css에서 따로 정한다: 1200px보다 좁으면 버튼이고, --cols개씩 놓이는 것은 820px부터다.
    지금 탭: 주소가 있는 링크는 aria-current="page", 페이지 안에서 목록을 고르는 버튼은 aria-selected="true" */
 .bwc .hero[data-tabs] { --across: var(--n); --low: 0px; --gap: 0px; --high: 62px; --round: 0px; --face: none; --chosen: none; --sheet: block; padding-bottom: var(--low); }
 .bwc .hero[data-tabs="9"] { --across: var(--cols); --low: 28px; --gap: 8px; --high: 48px; --round: 14px; --face: var(--bwc-glass); --chosen: var(--bwc-page); --sheet: none; }

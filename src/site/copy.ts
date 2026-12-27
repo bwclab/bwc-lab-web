@@ -24,7 +24,10 @@ export const WORDS = {
     papers: ['Related papers', '관련 논문'],
     releases: ['Open code', '공개 코드'],
     code: ['Code', '코드'],
+    all: ['All', '전체'],
     topics: ['All topics', '전체 주제'],
+    noneFound: ['No papers found', '검색 결과가 없습니다'],
+    showAll: ['Show all papers', '전체 논문 보기'],
     /** 주제의 세부 페이지에서 다른 주제로 가는 탭과 링크를 읽어 주는 이름 */
     others: ['Research topics', '연구 주제'],
     kinds: ['Kinds of papers', '논문 종류'],

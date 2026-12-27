@@ -3,7 +3,7 @@ import { hasPage } from './topics.ts';
 import type { Lab, Professor } from './types.ts';
 
 /** member: 그 사람의 팝업이 열린 스크롤 페이지 */
-export type Page = { view: 'home' | 'professor' } | { view: 'topic' | 'member'; id: string };
+export type Page = { view: 'home' | 'professor' | 'publications' } | { view: 'topic' | 'member'; id: string };
 
 /** 지도교수의 이력 가운데 내용이 있는 것. 세부 페이지에만 나오고, 하나도 없으면 그 페이지도 없다 */
 export const historyOf = (p: Professor) => (['education', 'career', 'activities'] as const).filter((k) => p[k].length);
@@ -13,6 +13,7 @@ export const peopleOf = (lab: Lab) => lab.members.flatMap((l) => l.people);
 export const pagesOf = (lab: Lab): Page[] => [
   { view: 'home' },
   ...(historyOf(lab.professor).length ? [{ view: 'professor' } as const] : []),
+  ...(lab.papers.length ? [{ view: 'publications' } as const] : []),
   ...lab.topics.filter((t) => hasPage(lab, t)).map(({ id }) => ({ view: 'topic', id }) as const),
   ...peopleOf(lab).map(({ id }) => ({ view: 'member', id }) as const),
 ];

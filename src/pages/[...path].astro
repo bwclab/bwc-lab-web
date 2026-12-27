@@ -20,6 +20,6 @@ const popup = page.view === 'member';
 const parts = popup || page.view === 'home' ? [...NAV.slice(1).map((n) => n.id), ...lab.topics.map((t) => 'topic-' + t.id)] : [];
 ---
 
-<Page lang={lang} title={lab.site.name[lang === 'ko' ? 1 : 0]} parts={parts} popup={popup}>
+<Page lang={lang} title={lab.site.name[lang === 'ko' ? 1 : 0]} parts={parts} asks={page.view === 'publications'} popup={popup}>
   <SitePage lab={lab} lang={lang} page={page} />
 </Page>
