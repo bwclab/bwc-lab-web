@@ -1,5 +1,5 @@
 // 사이트 안의 링크를 누르면 일어나는 일. 그 주소의 HTML(pages.ts)로 <main>의 안을 바꾸고 주소를 고친다. 움직임과 방문 기록은 travel.js가 맡고, 여기서는 그 앞뒤를 맞춘다.
-// 무엇을 보여 줄지는 늘 주소에서 읽는다. 기록의 상태(history.state.bwc)에서 읽는 것은 주소로 알 수 없는 것뿐이다: 누를 때 보던 자리(left), 연 부분(from), 간 부분(part), 눌러서 연 팝업인지(who).
+// 무엇을 보여 줄지는 늘 주소에서 읽는다. 기록의 상태(history.state.bwc)에서 읽는 것은 주소로 알 수 없는 것뿐이다: 누를 때 보던 자리(left), 연 부분(from), 간 부분(part), 눌러서 연 팝업인지(who). 보던 자리와 목록에서 고른 것은 place.ts가 따로 적는다.
 import type { Page } from '../../lab/pages.ts';
 import { kindIn, pageAt, paths } from '../paths.ts';
 import { choose } from './choose.ts';
@@ -7,13 +7,14 @@ import type { follow } from './follow.js';
 import type { Chosen } from './library.js';
 import { members } from './members.ts';
 import { pages } from './pages.ts';
+import type { places } from './place.ts';
 import { travel } from './travel.js';
 import { words } from './words.ts';
 
 const PATIENCE = 1000; // HTML이 이보다 늦으면 브라우저에 맡긴다
 
-/** 보여 줄 것. view: 세부 페이지, 스크롤 페이지는 ''. door: 스크롤 페이지에서 그 페이지로 가는 것의 id. from: 주제를 연 부분의 id. who: 팝업에 나온 사람의 id */
-interface Sight { view: string; door: string; id?: string; kind?: string; from?: string; who?: string }
+/** 보여 줄 것. view: 세부 페이지, 스크롤 페이지는 ''. door: 스크롤 페이지에서 그 페이지로 가는 것의 id. from: 주제를 연 부분의 id. left: 이 페이지를 열 때 누른 것의 id와 그 창의 높이. who: 팝업에 나온 사람의 id */
+interface Sight { view: string; door: string; id?: string; kind?: string; from?: string; left?: { id: string; y: number }; who?: string }
 
 /** 주소가 가리키는 것. 이 사이트의 페이지가 아니면 null */
 const sightOf = ({ pathname, search }: { pathname: string; search: string }) => {
@@ -29,27 +30,30 @@ const sightOf = ({ pathname, search }: { pathname: string; search: string }) => 
 export const keep = (page: HTMLElement) => pages(page, sightOf(page.ownerDocument.defaultView!.location)?.path ?? '');
 /**
  * page: 가장 바깥 요소(.bwc). walk: follow가 돌려준 것. store: keep이 돌려준 것. menu(): 펼친 메뉴를 닫는다. mark(): 스크롤 페이지의 메뉴에 지금 부분을 표시한다.
- * 본문의 동작은 부르는 쪽이 body로 붙인다. 돌려준 것의 stop은 모두 뗀다
+ * spots: places가 돌려준 것. stand(): 지금 항목의 자리에 선다. 본문의 동작은 부르는 쪽이 body로 붙인다. 돌려준 것의 stop은 모두 뗀다
  */
-export const ways = (page: HTMLElement, walk: ReturnType<typeof follow>, store: ReturnType<typeof keep>, menu: () => void, mark: () => void) => {
+export const ways = (page: HTMLElement, walk: ReturnType<typeof follow>, store: ReturnType<typeof keep>, menu: () => void, mark: () => void, spots: ReturnType<typeof places>, stand: (popup?: boolean) => void) => {
   const doc = page.ownerDocument, view = doc.defaultView!, { history, location } = view, lang = () => (page.lang === 'ko' ? 'ko' : 'en');
   const main = page.querySelector<HTMLElement>('main')!, all = (q: string) => [...page.querySelectorAll<HTMLElement>(q)];
 
   // ---- 지금 보이는 것 ----
   let here: Sight = sightOf(location)?.sight ?? { view: 'other', door: '' };
-  let crew: ReturnType<typeof members> = null, unchoose: ReturnType<typeof choose> = () => undefined;
+  let crew: ReturnType<typeof members> = null, list: ReturnType<typeof choose> = null;
   const who = () => crew?.who() ?? '';
   // 연구 실적의 종류는 목록에서 바꿀 수 있으므로 표시된 탭에서 읽는다
   const door = () => (here.view === 'publications' && page.querySelector('.sub[aria-selected="true"]')?.id.replace('kind-', 'to-')) || here.door;
 
   // ---- 본문 ----
+  // 종류는 주소에 바꿔 적기만 해서 뒤로 가기 한 번이면 앞의 페이지다
+  const say = (kind: string) => { if (!spots.behind() && kindIn(location.search) !== kind) address(paths.publications(lang(), kind)); };
   /** 본문에 붙는 동작. 메뉴 줄의 것과 달리 본문을 바꿀 때마다 떼고 새로 붙인다 */
   const body = {
     /** 구성원의 팝업. 돌려주는 것은 팝업이 없으면 null */
-    meet() { return (crew = members(page, walk, away)); },
-    /** 연구 실적의 전체 목록. kind: 처음에 고른 종류. kept: off가 돌려준 것 */
-    choose(kind = '', kept?: Chosen) { unchoose = choose(page, walk.read, kind, kept); },
-    off() { const kept = unchoose(); crew?.stop(); crew = null; unchoose = () => undefined; return kept; },
+    meet() { return (crew = members(page, away)); },
+    /** 연구 실적의 전체 목록. kind: 처음에 고른 종류. kept: off나 picked가 돌려준 것 */
+    choose(kind = '', kept?: Partial<Chosen>) { list = choose(page, walk.read, say, kind, kept); },
+    picked: () => list?.picked(),
+    off() { const kept = list?.stop(); crew?.stop(); crew = list = null; return kept; },
   };
   const copy = (to: Element, from: Element, ...names: string[]) => names.forEach((n) => { const v = from.getAttribute(n); if (v === null) to.removeAttribute(n); else to.setAttribute(n, v); });
   /** 메뉴 줄을 그 페이지의 HTML에 맞춘다 */
@@ -92,24 +96,25 @@ export const ways = (page: HTMLElement, walk: ReturnType<typeof follow>, store: 
     else {
       const path = next.view ? pathOf(next as Sight) : paths.home(lang());
       draw({ door: '', ...next } as Sight, store.at(path)!);
-      if (also) { crew?.stand(); crew?.show(also); also = ''; }
+      if (also) { stand(true); crew?.show(also); also = ''; }
     }
     page.querySelector('#home')?.setAttribute('data-still', 'yes'); // 다시 떠오르지 않는다
     walk.read();
     done();
     busy = leaving = false; turned = true;
+    spots.here(!late);
     if (late) view.setTimeout(() => arrived());
   };
   const pathOf = (s: Sight) => paths.of(lang(), !s.view ? { view: 'home' } : s.view === 'topic' ? { view: 'topic', id: s.id! } : { view: s.view } as Page);
 
   // ---- 주소. travel.js가 기록에 상태를 적은 바로 뒤에 부른다 ----
   let written = Boolean(history.state?.bwc); // 지금 항목의 상태를 travel.js가 적었다
-  /** more: 상태에 더 적을 것 */
-  const address = (url: string, more?: { top: number }) => {
-    const { state } = history;
-    try { history.replaceState(more ? { ...state, bwc: { ...state?.bwc, ...more } } : state, '', url); } catch { /* 짧은 동안 너무 자주 바꾸면 거절하는 브라우저. 페이지는 바뀐다 */ }
+  const address = (url: string) => {
+    try { history.replaceState(history.state, '', url); } catch { /* 짧은 동안 너무 자주 바꾸면 거절하는 브라우저. 페이지는 바뀐다 */ }
     written = Boolean(history.state?.bwc);
   };
+  // unseen: 기다리는 동안 누른 것이라 아직 나오지 않았다(나오면 place.ts의 here가 뗀다). 이어 누르면 쌓지 않고 갈아 쓴다: 마지막에 누른 것만 남는다
+  const push = (bwc: object, unseen = false) => { try { history[history.state?.unseen ? 'replaceState' : 'pushState']({ bwc, unseen }, ''); } catch { /* 같다 */ } };
   /** 지금 항목의 주소를 보이는 언어의 것으로 고친다 */
   const localize = () => {
     const to = sightOf(location);
@@ -117,7 +122,7 @@ export const ways = (page: HTMLElement, walk: ReturnType<typeof follow>, store: 
   };
 
   // ---- 받을 때까지 기다리기. 그동안 페이지는 그대로 쓸 수 있고, 다른 것을 누르거나 뒤로 가면 앞의 것은 잊는다 ----
-  let round = 0, waiting: unknown = null, handed = false; // handed: 늦어서 브라우저가 열고 있다
+  let round = 0, waiting: unknown = null, handed = false; // handed: 브라우저가 열고 있다
   const forget = () => {
     round++; waiting = null;
     if (handed) { handed = false; view.stop(); }
@@ -136,29 +141,48 @@ export const ways = (page: HTMLElement, walk: ReturnType<typeof follow>, store: 
 
   // ---- 누르기. 보통의 누름과 Enter만 받고, 새 탭으로 여는 것과 이 사이트의 페이지가 아닌 것은 브라우저에 맡긴다 ----
   const linkOf = (e: Event) => {
-    const link = (e.target as Element).closest?.<HTMLAnchorElement>('a[href]'), to = link?.origin === location.origin ? sightOf(link) : null;
-    return { link, to: to?.lang === lang() || (link?.matches('.swap') && here.view !== 'other') ? to : null };
+    // 주소가 아니라 화면에 보이는 페이지를 기준으로 푼다: 뒤로 가서 기다리는 동안에는 둘이 다르다
+    const link = (e.target as Element).closest?.<HTMLAnchorElement>('a[href]'), url = link && new URL(link.getAttribute('href')!, here.view === 'other' ? location.href : location.origin + pathOf(here)), to = url?.origin === location.origin ? sightOf(url) : null;
+    return { link, url, to: to?.lang === lang() || (link?.matches('.swap') && here.view !== 'other') ? to : null };
   };
   const press = (e: MouseEvent) => {
     if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
-    const { link, to } = linkOf(e);
-    if (!link) return;
+    const { link, url, to } = linkOf(e);
+    if (!link || !url) return;
+    const part = link.closest('.top') ? link.hash.slice(1) || 'home' : undefined;
+    // 스크롤 페이지로 돌아가는 항목을 쌓는다. trip.close와 같지만, 새로 고친 뒤에도 이 페이지를 열 때 누른 것으로 돌아간다
+    const close = (unseen = false) => { const at = { view: '', left: here.left ?? null, part }; push(at, unseen); return at; };
+    if (!busy && spots.behind()) { // 뒤로 가서 기다리는 동안에는 브라우저가 연다. 팝업은 화면에서만 닫는다
+      if (!to) return;
+      e.preventDefault();
+      if (link.matches('.away')) return away();
+      // 기다리는 페이지의 링크이면 그 항목을 그대로 기다린다: 브라우저는 같은 주소를 열 때 항목을 갈아 써서 적어 둔 것이 없어진다.
+      // 스크롤 페이지로 가는 것도 우리가 한다: 주소가 이미 스크롤 페이지이면 브라우저는 # 뒤만 바꾸고 새로 열지 않는다. 쌓은 항목으로 온 것처럼 기다린다
+      if (to.sight.view ? url.href === location.href : here.view && !to.sight.who) {
+        if (waiting === link) return;
+        if (!to.sight.view) { close(true); address(url.href); }
+        slid = false;
+        return arrived(false, link);
+      }
+      forget();
+      handed = true;
+      return location[history.state?.unseen ? 'replace' : 'assign'](url);
+    }
     if (!to || (to.sight.who && !crew)) return forget();
     e.preventDefault();
     if (link.matches('.swap')) return swap(link, to.path);
     if (busy || waiting === link) return;
-    const { href } = link; // 움직임이 없으면 누른 자리에서 페이지가 바뀌고, 메뉴의 링크는 그때 새 페이지의 주소가 된다
+    const { href } = url; // 움직임이 없으면 누른 자리에서 페이지가 바뀌고, 메뉴의 링크는 그때 새 페이지의 주소가 된다
     const { sight, path } = to, act = { preventDefault() {}, currentTarget: link }, topic = here.view === 'topic' && sight.view === 'topic';
-    const go = (move: () => void, more?: { top: number }) => { busy = true; move(); address(href, more); };
+    const go = (move: () => void) => { spots.save(); busy = true; move(); address(href); };
     if (link.matches('.away')) return away();
-    if (sight.who) { const id = sight.who; forget(); if (id !== who()) go(() => trip.meet(act, id), { top: crew!.top() }); return; }
-    const part = link.closest('.top') ? link.hash.slice(1) || 'home' : undefined;
+    if (sight.who) { const id = sight.who; forget(); if (id !== who()) go(() => trip.meet(act, id)); return; }
     if (!sight.view && !here.view) { forget(); menu(); return walk.go(part ?? 'home'); }
     if (topic && sight.id === here.id) return forget();
     reach(path, link, () => {
-      if (!sight.view) return go(() => trip.close(act, part));
-      if (!here.view) return go(() => trip.open(act, { ...sight, from: link.closest('[data-part]')?.id }));
-      const next = { ...sight, from: here.from };
+      if (!sight.view) return go(() => hand(close()));
+      if (!here.view) { const door = link.closest('[id]')!; return go(() => trip.open(act, { ...sight, from: link.closest('[data-part]')?.id, left: { id: door.id, y: door.getBoundingClientRect().top - spots.lift(door) } })); }
+      const next = { ...sight, from: here.from, left: here.left };
       go(() => { if (link.matches('.sub')) trip.swap(next); else trip.beside(act, next); });
     }, () => location.assign(href));
   };
@@ -180,6 +204,7 @@ export const ways = (page: HTMLElement, walk: ReturnType<typeof follow>, store: 
   let leaving = false; // 뒤로 가서 닫는 중에 또 닫으면 더 뒤로 가 버린다
   const away = () => {
     if (!who() || leaving) return;
+    if (spots.behind()) return crew!.show('');
     const pressed = history.state?.bwc?.who === who(); // 아니면 구성원의 주소로 바로 연 것이라 앞의 항목이 없다
     leaving = true;
     view.setTimeout(() => { leaving = false; }, PATIENCE);
@@ -193,29 +218,38 @@ export const ways = (page: HTMLElement, walk: ReturnType<typeof follow>, store: 
   const soon = (e: Event) => { const { to } = linkOf(e); if (to) store.load(to.path); };
 
   // ---- 뒤로, 앞으로 가기. travel.js보다 먼저 받아서 주소에서 읽은 것으로 바꿔 넘긴다 ----
-  let handing = false;
-  /** revived: 다른 사이트에 갔다가 되살아났다. 보이는 것이 주소와 같으면 그대로 둔다 */
-  const arrived = (revived = false) => {
+  let handing = false, slid = false; // slid: 화면 가장자리를 밀어 뒤로 가서 브라우저가 이미 움직여 보여 주었다. 우리 움직임까지 나오면 두 번 움직인다
+  /** still: 움직임 없이 바로 바꾼다. travel.js가 시작하는 전환을 그 자리에서 건너뛴다. 돌고 있던 전환은 새 전환이 끝낸다 */
+  const hand = (bwc: object, still = false) => {
+    if (still && doc.startViewTransition) doc.startViewTransition = (make) => { const move = Document.prototype.startViewTransition.call(doc, make); move.skipTransition(); return move; };
+    handing = true;
+    view.dispatchEvent(new view.PopStateEvent('popstate', { state: { bwc } }));
+    handing = false;
+    if (still) Reflect.deleteProperty(doc, 'startViewTransition');
+  };
+  /** revived: 다른 사이트에 갔다가 되살아났다. 보이는 것이 주소와 같으면 그대로 둔다. what: 기다리는 동안 또 눌러도 지나칠 링크 */
+  const arrived = (revived = false, what: unknown = null) => {
     late = busy;
     if (busy) return; // 새 페이지가 나온 뒤에 다시 부른다
     forget();
+    spots.save(); // 화면은 아직 떠나는 항목의 것이다
     const state = history.state?.bwc, was = written, to = sightOf(location);
     written = Boolean(state);
     if (!to) return location.reload();
     localize();
     const { sight } = to, same = sight.view === here.view && sight.door === door() && (sight.who ?? '') === who();
-    if (same && (revived || sight.who || !was || !state)) return; // 주소의 # 뒤만 바뀌었다(start.ts의 turn)
-    reach(pathOf(sight), null, () => {
-      if (sight.who && state && crew) address(location.href, { top: crew.top() }); // 새로 고치면 처음 열 때가 아니라 지금 보던 자리다
+    if (same && (revived || !sight.view || !was || !state)) { // 주소의 # 뒤만 바뀌었다
+      if (!revived && !sight.who) stand();
+      return spots.here();
+    }
+    reach(pathOf(sight), what, () => {
       also = here.view ? sight.who ?? '' : '';
       busy = !same || Boolean(sight.view);
-      handing = true;
-      view.dispatchEvent(new view.PopStateEvent('popstate', { state: { bwc: { ...sight, who: sight.who ?? '', from: state?.from, left: state?.left ?? null, part: state?.part } } }));
-      handing = false;
+      hand({ ...sight, who: sight.who ?? '', from: state?.from, left: (!also && state?.left) || null, part: also ? undefined : state?.part }, slid);
     }, () => location.reload());
   };
-  const back = (e: Event) => { if (!handing) { e.stopImmediatePropagation(); arrived(); } };
-  const revive = (e: PageTransitionEvent) => { if (e.persisted) arrived(true); }; // 떠날 때와 다른 항목으로 되살아날 수 있다
+  const back = (e: PopStateEvent) => { if (!handing) { e.stopImmediatePropagation(); slid = e.hasUAVisualTransition; arrived(); } };
+  const revive = (e: PageTransitionEvent) => { if (e.persisted) { slid = false; arrived(true); } }; // 떠날 때와 다른 항목으로 되살아날 수 있다
 
   const ear = new view.AbortController(), { signal } = ear;
   view.addEventListener('popstate', back, { signal });
@@ -227,12 +261,12 @@ export const ways = (page: HTMLElement, walk: ReturnType<typeof follow>, store: 
     for (const kind of ['pointerover', 'pointerdown', 'focusin']) page.addEventListener(kind, soon, { passive: true, signal });
     view.addEventListener('pageshow', revive, { signal });
   } catch (e) { stop(); throw e; }
-  /** 처음 연 페이지: 돌아가는 링크를 기록에 맞추고, 구성원의 주소이면 팝업을 띄운다 */
-  const begin = () => {
-    here.from = history.state?.bwc?.from;
+  /** 처음 연 페이지: 돌아가는 링크를 기록에 맞추고, 구성원의 주소이면 팝업을 띄운다. inner: 팝업 안에서 내려가 있던 만큼 */
+  const begin = (inner?: number) => {
+    ({ from: here.from, left: here.left } = history.state?.bwc ?? {});
     backs();
     const id = sightOf(location)?.sight.who, crew = body.meet();
-    if (id) crew?.begin(id, history.state?.bwc?.top);
+    if (id) crew?.begin(id, inner);
   };
-  return { trip, body, bar, address, begin, stop };
+  return { trip, body, begin, stop };
 };

@@ -13,7 +13,7 @@ export class Node {
   readonly nodeType = 1; childNodes: (Node | Text)[] = [];
   /** <template>의 내용. 브라우저처럼 자식으로 세지 않는다 */
   readonly content?: Node;
-  readonly tag: string; readonly at: Record<string, string>; readonly parent: Node | null;
+  readonly tag: string; readonly at: Record<string, string>; parent: Node | null;
   readonly ownerDocument = { importNode: (n: Node) => n.clone(null) };
   constructor(tag: string, at: Record<string, string>, parent: Node | null) { this.tag = tag; this.at = at; this.parent = parent; if (tag === 'template') this.content = new Node('', {}, null); }
   get nodeName() { return this.tag.toUpperCase(); }
@@ -26,7 +26,7 @@ export class Node {
   getAttribute(k: string) { return this.at[k] ?? null; }
   setAttribute(k: string, v: string) { this.at[k] = v; }
   removeAttribute(k: string) { delete this.at[k]; }
-  replaceChildren(...its: (Node | Text)[]) { this.childNodes = its; }
+  replaceChildren(...its: (Node | Text)[]) { this.childNodes = its; for (const c of its) if (c instanceof Node) c.parent = this; }
   isEqualNode(o: Node | Text): boolean {
     return o instanceof Node && o.tag === this.tag && Object.keys({ ...this.at, ...o.at }).every((k) => this.at[k] === o.at[k])
       && o.childNodes.length === this.childNodes.length && this.childNodes.every((c, i) => c.isEqualNode(o.childNodes[i]!));

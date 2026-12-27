@@ -1,7 +1,8 @@
 // 연구 실적의 전체 목록에서 종류, 주제, 찾는 말로 논문을 고른다. 무엇이 어떤 글로 보일지는 library.js가 정하고, 여기서는 이미 있는 요소를 그대로 맞춘다.
 // 고르지 않은 논문은 가리지 않고 문서에서 빼 둔다: 첫 줄에 선이 없는 것 같은 규칙이 보이는 줄만으로 맞는다.
-import { kindIn, publications } from '../paths.ts';
+import { publications } from '../paths.ts';
 import { library, START, type Chosen, type Look } from './library.js';
+import type { Picked } from './place.ts';
 
 const text = (e: Element | null) => e?.textContent ?? '';
 /** 논문을 HTML의 줄에서 읽는다. id는 HTML에 놓인 순서. 다른 언어의 글은 이 언어와 다를 때만 줄에 적혀 있다(data-also) */
@@ -26,19 +27,20 @@ const arrange = (e: Element, inside: Element[]) => {
   inside.forEach((c, i) => { if (e.children[i] !== c) e.insertBefore(c, e.children[i] ?? null); });
 };
 
-/** changed: 목록이 달라질 때마다 부른다. kind: 처음에 고른 종류. kept: 떼기 전에 고른 것 그대로 다시 붙인다. 돌려주는 함수는 붙인 것을 떼고 논문과 언어 버튼을 되돌려 놓고, 고른 것을 돌려준다 */
-export const choose = (page: HTMLElement, changed: () => void, kind: string, kept?: Chosen): (() => Chosen | undefined) => {
+/** changed: 목록이 달라질 때마다 부른다. say(kind): 고른 종류를 주소에 적는다. kind: 처음에 고른 종류. kept: 떼거나 떠나기 전에 고른 것 그대로 다시 붙인다. picked(): 종류 말고 고른 것이 있으면 그것. stop()은 붙인 것을 떼고 논문과 언어 버튼을 되돌려 놓고, 고른 것을 돌려준다 */
+export const choose = (page: HTMLElement, changed: () => void, say: (kind: string) => void, kind: string, kept?: Partial<Chosen>) => {
   const root = page.querySelector<HTMLElement>('.kinds');
-  if (!root) return () => undefined;
+  if (!root) return null;
   const doc = page.ownerDocument, view = doc.defaultView!, lang = page.lang === 'ko' ? 'ko' : 'en', swap = page.querySelector<HTMLAnchorElement>('.swap')!;
   const { rows, tabs, chips, signs, papers, kinds, topics } = read(root), look = library(papers, kinds, topics);
   const one = (q: string) => root.querySelector<HTMLElement>(q)!;
   const [bar, panel, list, nothing, more, result] = ['.subs', '#papers', '.list', '.nothing', 'button.wide', '[role="status"]'].map(one) as [HTMLElement, HTMLElement, HTMLElement, HTMLElement, HTMLElement, HTMLElement];
   const input = root.querySelector('input')!, years = rows.map((e) => e.closest<HTMLElement>('.year')!);
   // 늦게 시작해서 논문이 모두 보이는 동안(data-plain) 이미 읽고 있었으면 전체를 펼친 채로 둔다
-  const late = 'plain' in doc.documentElement.dataset, reading = late && (doc.scrollingElement!.scrollTop > 0 || list.contains(doc.activeElement));
+  const late = 'plain' in doc.documentElement.dataset, reading = late && !kept && (doc.scrollingElement!.scrollTop > 0 || list.contains(doc.activeElement));
   const wanted = reading ? '' : kind;
-  let now: Chosen = kept ?? { ...START, kind: kinds.some((k) => k.id === wanted) ? wanted : '', query: input.value, all: reading }, at: Look<(typeof papers)[number]>;
+  let now: Chosen = { ...START, kind: kinds.some((k) => k.id === wanted) ? wanted : '', query: input.value, all: reading, ...kept }, at: Look<(typeof papers)[number]>;
+  if (!topics.includes(now.topic)) now.topic = ''; // 그사이에 없어진 주제
   if (late || kept || now.query) now.turn = ''; // 이미 보이는 글은 떠오르게 하지 않는다
 
   const draw = () => {
@@ -67,11 +69,7 @@ export const choose = (page: HTMLElement, changed: () => void, kind: string, kep
   };
   // 언어 버튼은 고른 종류를 갖고 간다
   const lead = () => { swap.href = publications(swap.hreflang === 'ko' ? 'ko' : 'en', now.kind); };
-  // 주소는 바꿔 적기만 해서 뒤로 가기 한 번이면 앞의 페이지다
-  const tell = () => {
-    lead();
-    try { if (kindIn(view.location.search) !== now.kind) view.history.replaceState(view.history.state, '', publications(lang, now.kind)); } catch { /* 짧은 동안 너무 자주 바꾸면 거절하는 브라우저 */ }
-  };
+  const tell = () => { lead(); say(now.kind); };
   const set = (next: Partial<Chosen>) => {
     now = { ...now, ...next };
     draw();
@@ -104,5 +102,5 @@ export const choose = (page: HTMLElement, changed: () => void, kind: string, kep
     draw();
     if (reading) tell(); else lead();
   } catch (e) { stop(); throw e; }
-  return stop;
+  return { stop, picked: (): Picked | undefined => (now.topic || now.query || now.all ? { topic: now.topic, query: now.query, all: now.all } : undefined) };
 };

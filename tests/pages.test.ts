@@ -62,8 +62,8 @@ test('돌아가는 링크: 지도교수는 그 부분으로. 주제는 그 카�
 });
 
 test('주소에서 읽은 페이지가 그 주소를 만든 페이지와 같다. 끝의 /는 있어도 되고, 이 사이트에 없는 모양의 주소는 null이다', () => {
-  for (const lang of LANGS) for (const p of pagesOf(load('content'))) for (const end of ['', '/']) assert.deepEqual(pageAt(paths.of(lang, p).replace(/\/$/, '') + end), { lang, page: p });
-  for (const path of ['/korea', '/ko/ko', '/research', '/ko/research/', '/members', '/research/a/b', '/professor/a', '/publications/x', '/index.html', '/ko//professor', '/files/a.zip', '/admin']) assert.equal(pageAt(path), null, path);
+  for (const lang of LANGS) for (const p of pagesOf(load('content'))) for (const end of ['', '/']) assert.deepEqual(pageAt(paths.of(lang, p).replace(/\/$/, '') + end || '/'), { lang, page: p });
+  for (const path of ['/korea', '/ko/ko', '/research', '/ko/research/', '/members', '/research/a/b', '/professor/a', '/publications/x', '/index.html', '/ko//professor', '//', '/ko//', '/professor//', '', 'professor', 'ko/professor', '/files/a.zip', '/admin']) assert.equal(pageAt(path), null, path);
 });
 
 test('주제의 탭은 세부 페이지가 있는 주제들이고, 옆 주제로 가는 링크는 처음과 끝이 이어진다', () => {
