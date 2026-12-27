@@ -44,7 +44,7 @@ export const TopicPage = ({ lab, lang, edit, id }: View & { id: string }) => {
           <div className={texts.length && t.figure ? 'whole-topic' : 'whole-topic lone'} data-stay="">
             {texts.length > 0 && <div>{texts.map(({ k, body }, i) => <section className="rise" key={k} {...mark(k)} style={wait(i)}><h2>{pick(lang, WORDS[k])}</h2>{body}</section>)}</div>}
             {t.figure && (
-              <div className="picture rise" {...mark('figure')} style={wait(1)}>
+              <div className="picture rise" {...mark('figure')} data-picture-slot={t.figure === 'wanted' ? '' : undefined} style={wait(1)}>
                 {t.figure === 'wanted' ? pick(lang, WORDS.figure) : <img src={t.figure.src} alt={pick(lang, t.figure.alt)} />}
               </div>
             )}

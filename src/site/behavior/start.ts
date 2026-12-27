@@ -79,13 +79,14 @@ export const start = (page: HTMLElement) => {
     walk.stop(); seen?.disconnect();
     button.removeEventListener('click', toggle); page.removeEventListener('click', press); view.navigation?.removeEventListener('navigate', turn);
   };
+  const state = doc.documentElement.dataset, mark = state.wait ?? state.plain;
   try {
     ends.push(themes(page));
     button.addEventListener('click', toggle);
     page.addEventListener('click', press);
     view.navigation?.addEventListener('navigate', turn); // 없는 브라우저에서는 브라우저가 하는 대로 둔다
     ends.push(members(page, walk)); // 팝업이 열린 채로 시작하면 자리와 초점이 정해진다. 아래에서 그것을 읽으므로 먼저 한다
-    const state = doc.documentElement.dataset, to = asked(view.location.href), mark = state.wait ?? state.plain, active = doc.activeElement as HTMLElement;
+    const to = asked(view.location.href), active = doc.activeElement as HTMLElement;
     // 늦게 시작할 때 제자리에 둘 것: 내용에서 초점을 두고 온전히 보고 있던 것, 없으면 읽던 곳. 팝업은 창에 붙어 있어 기준이 되지 못한다
     const { top, bottom } = active.getBoundingClientRect(), held = page.querySelector('main')!.contains(active) && !active.closest('.pop') && top >= Math.max(0, page.querySelector('.top')!.getBoundingClientRect().bottom) && bottom <= view.innerHeight;
     const at = 'plain' in state && (held ? { e: active, y: top } : walk.reading());
@@ -113,6 +114,7 @@ export const start = (page: HTMLElement) => {
   } catch (e) { // 시작하지 못했으면 걸어 둔 것을 떼고 메뉴 표시를 처음대로 둔다. 나머지는 layouts/Page.astro가 동작이 없는 모습으로 돌린다
     off();
     tell(fresh);
+    if (state.wait === 'ready') state.wait = mark ?? ''; // 시작했다고 표시한 뒤이면 되돌린다. 그대로 두면 Page.astro가 지나친다
     throw e;
   }
 };

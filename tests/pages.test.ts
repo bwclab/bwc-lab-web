@@ -88,6 +88,8 @@ test('주제 페이지: 빈 것은 빠지고, 글과 개념도 가운데 하나�
   assert.deepEqual(its({ background: 'Why', full: 'X' }), [['Background'], 'class="whole-topic lone"', false, '']);
   assert.deepEqual(its({ figure }), [[], 'class="whole-topic lone"', false, '']);
   assert.deepEqual(its({}, codes), [['Open code'], undefined, false, '1 code release']);
+  // 비어 있는 개념도 자리에만 표시가 붙는다
+  assert.deepEqual([figure, { src: '/x.png', alt: 'X' }].map((f) => page('en', { topics: [{ id: 'x', name: 'X', figure: f }] }, topic('x')).includes(' data-picture-slot=""')), [true, false]);
 });
 
 test('지도교수 페이지: 비어 있는 장과 항목은 빠진다', () => {

@@ -29,11 +29,12 @@ const Lamp = ({ lang }: { lang: Lang }) => (
 );
 
 // 세부 페이지가 속한 메뉴
-const PART = { home: 'home', topic: 'home', member: 'home', professor: 'professor', publications: 'publications' };
+const PART = { home: 'home', topic: 'home', professor: 'professor', publications: 'publications' };
 
 export const Header = ({ lang, page }: { lang: Lang; page: Page }) => {
-  const part = NAV.findIndex((n) => n.id === PART[page.view]), current = (i: number) => (i === part ? 'true' : 'false');
-  const to = (id: string) => (page.view === 'home' ? '#' + id : paths.part(lang, id));
+  const at = page.view === 'member' ? { view: 'home' as const } : page; // 메뉴와 언어 버튼은 팝업을 닫은 뒤에 쓰므로 구성원의 주소에서도 스크롤 페이지의 것이다
+  const part = NAV.findIndex((n) => n.id === PART[at.view]), current = (i: number) => (i === part ? 'true' : 'false');
+  const to = (id: string) => (at.view === 'home' ? '#' + id : paths.part(lang, id));
   return (
     <header className="top" data-loose="no">
       <nav className="tabs" data-now={part} aria-label="Main">
@@ -41,7 +42,7 @@ export const Header = ({ lang, page }: { lang: Lang; page: Page }) => {
         <span className="mark" aria-hidden="true"><i /></span>
         {NAV.map(({ id, name }, i) => <a className="tab" key={id} href={to(id)} aria-current={current(i)}>{pick(lang, name)}</a>)}
       </nav>
-      <a className="swap" href={paths.of(other(lang), page)} hrefLang={other(lang)} lang={other(lang)}>{pick(lang, WORDS.swap)}</a>
+      <a className="swap" href={paths.of(other(lang), at)} hrefLang={other(lang)} lang={other(lang)}>{pick(lang, WORDS.swap)}</a>
       <Lamp lang={lang} />
       <button className="menu" type="button" aria-expanded="false" aria-label={pick(lang, WORDS.openMenu)} data-open-label={pick(lang, WORDS.openMenu)} data-close-label={pick(lang, WORDS.closeMenu)}>
         <Icon name="shut" d="M4 4l14 14M18 4L4 18" />

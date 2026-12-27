@@ -1,4 +1,4 @@
-/* 논문 목록. 놓인 자리의 폭에 맞춰 배치된다. 놓인 곳마다 다른 값은 그곳의 파일에 있다(publications.css) */
+/* 논문 목록. 놓인 자리의 폭에 맞춰 배치된다. 놓인 곳마다 다른 값은 그곳의 파일에 있다(publications.css, topic.css) */
 .bwc .year { display: grid; grid-template-columns: 200px minmax(0, 1fr); margin-top: 40px; border-top: 1px solid var(--bwc-edge); }
 .bwc .when { position: sticky; top: 70px; align-self: start; padding: 18px 0 24px; }
 .bwc .when :is(h2, h3) { margin: 0; font-size: 36px; font-weight: 600; line-height: 1.2; letter-spacing: -0.024em; }

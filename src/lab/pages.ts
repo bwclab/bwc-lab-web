@@ -3,7 +3,7 @@ import { hasPage } from './topics.ts';
 import type { Lab, Professor } from './types.ts';
 
 /** member: 그 사람의 팝업이 열린 스크롤 페이지 */
-export type Page = { view: 'home' | 'professor' | 'publications' } | { view: 'topic' | 'member'; id: string };
+export type Page = { view: 'home' | 'professor' | 'publications' } | { view: 'topic'; id: string } | { view: 'member'; id: string };
 
 /** 지도교수의 이력 가운데 내용이 있는 것. 세부 페이지에만 나오고, 하나도 없으면 그 페이지도 없다 */
 export const historyOf = (p: Professor) => (['education', 'career', 'activities'] as const).filter((k) => p[k].length);
