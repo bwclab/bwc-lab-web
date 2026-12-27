@@ -25,6 +25,8 @@ export const WORDS = {
     releases: ['Open code', '공개 코드'],
     code: ['Code', '코드'],
     topics: ['All topics', '전체 주제'],
+    /** 주제의 세부 페이지에서 다른 주제로 가는 탭과 링크를 읽어 주는 이름 */
+    others: ['Research topics', '연구 주제'],
     kinds: ['Kinds of papers', '논문 종류'],
     press: ['In press', '게재 예정'],
     photo: ['Photo', '사진'],
@@ -57,6 +59,8 @@ export const WORDS = {
     dark: ['Dark theme', '다크 테마'],
     openMenu: ['Open menu', '메뉴 열기'],
     closeMenu: ['Close menu', '메뉴 닫기'],
+    backHome: ['Back to Home', '홈으로 돌아가기'],
+    backToResearch: ['Back to Research', '연구 분야로 돌아가기'],
   }),
   codes: (n: number): Pair => [`${n} code release${n === 1 ? '' : 's'}`, `공개 코드 ${n}건`],
   whole: (n: number): Pair => [`All ${n} papers`, `논문 ${n}편 전체 보기`],

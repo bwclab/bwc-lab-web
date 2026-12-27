@@ -22,8 +22,12 @@ export const themes = (page: HTMLElement) => {
   // 뒤로 가기로 되살아난 페이지는 떠날 때의 테마를 갖고 있다
   const back = (e: PageTransitionEvent) => { const theme = e.persisted && remembered(); if (theme) show(theme); };
 
+  const stop = () => { lamp.removeEventListener('click', press); view.removeEventListener('pageshow', back); };
+
   say();
-  lamp.addEventListener('click', press);
-  view.addEventListener('pageshow', back);
-  return () => { lamp.removeEventListener('click', press); view.removeEventListener('pageshow', back); };
+  try {
+    lamp.addEventListener('click', press);
+    view.addEventListener('pageshow', back);
+  } catch (e) { stop(); throw e; }
+  return stop;
 };

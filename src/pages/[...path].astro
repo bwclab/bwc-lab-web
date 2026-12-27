@@ -1,0 +1,24 @@
+---
+// 있는 페이지(lab/pages.ts)마다 두 언어의 HTML을 만든다. 주소는 site/paths.ts가 정한다.
+import type { InferGetStaticPropsType } from 'astro';
+import { load } from '../lab/load.ts';
+import { pagesOf } from '../lab/pages.ts';
+import Page from '../layouts/Page.astro';
+import { NAV } from '../site/copy.ts';
+import { paths } from '../site/paths.ts';
+import { SitePage } from '../site/SitePage.tsx';
+
+export const getStaticPaths = () => {
+  const lab = load();
+  return (['en', 'ko'] as const).flatMap((lang) => pagesOf(lab).map((page) => ({ params: { path: paths.of(lang, page).slice(1) || undefined }, props: { lab, lang, page } })));
+};
+type Props = InferGetStaticPropsType<typeof getStaticPaths>;
+
+const { lab, lang, page } = Astro.props;
+// 주소의 # 뒤로 바로 갈 수 있는 곳: 메뉴의 부분과 주제의 카드
+const parts = page.view === 'home' ? [...NAV.slice(1).map((n) => n.id), ...lab.topics.map((t) => 'topic-' + t.id)] : [];
+---
+
+<Page lang={lang} title={lab.site.name[lang === 'ko' ? 1 : 0]} parts={parts}>
+  <SitePage lab={lab} lang={lang} page={page} />
+</Page>

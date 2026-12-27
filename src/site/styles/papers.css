@@ -1,6 +1,6 @@
 /* 논문 목록. 놓인 자리의 폭에 맞춰 배치된다. 놓인 곳마다 다른 값은 그곳의 파일에 있다(publications.css) */
 .bwc .year { display: grid; grid-template-columns: 200px minmax(0, 1fr); margin-top: 40px; border-top: 1px solid var(--bwc-edge); }
-.bwc .when { position: sticky; top: 0; align-self: start; padding: 18px 0 24px; }
+.bwc .when { position: sticky; top: 70px; align-self: start; padding: 18px 0 24px; }
 .bwc .when :is(h2, h3) { margin: 0; font-size: 36px; font-weight: 600; line-height: 1.2; letter-spacing: -0.024em; }
 .bwc .when p { margin: 2px 0 0; font-size: 15px; color: var(--bwc-sub); }
 .bwc .year ul { margin: 0; padding: 0; list-style: none; }
@@ -19,6 +19,9 @@
 .bwc .entry a:hover, .bwc .entry:has(.name:hover) .doi { color: var(--bwc-blue); }
 .bwc .side a:hover, .bwc .entry:has(.name:hover) .doi { text-decoration: underline; text-underline-offset: 3px; }
 
+.bwc [data-turn="a"] .in { animation: bwc-in-a .6s var(--ease) backwards; }
+@keyframes bwc-in-a { from { opacity: 0; transform: translateY(12px); } }
+
 @container (max-width: 1039.98px) {
   .bwc .year { grid-template-columns: 128px minmax(0, 1fr); }
   .bwc .entry { grid-template-columns: minmax(0, 1fr); gap: 6px; }
@@ -27,6 +30,7 @@
 @container (max-width: 639.98px) {
   .bwc .year { grid-template-columns: minmax(0, 1fr); margin-top: 28px; }
   .bwc .when { position: static; display: flex; align-items: baseline; justify-content: space-between; padding: 14px 0 4px; }
+  .bwc .when :is(h2, h3) { font-size: 28px; }
   .bwc .entry { padding: 16px 0 18px; }
   .bwc .name { font-size: 17px; line-height: 25px; }
 }

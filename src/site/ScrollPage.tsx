@@ -7,11 +7,10 @@ import { Professor } from './Professor.tsx';
 import { Publications } from './Publications.tsx';
 import { Recruitment } from './Recruitment.tsx';
 import { Research } from './Research.tsx';
-import { Shell } from './Shell.tsx';
 import type { View } from './view.tsx';
 
 export const ScrollPage = (view: View) => (
-  <Shell {...view}>
+  <>
     <div id="home" data-part="" data-still="no" tabIndex={-1}>
       <Cover {...view} />
       <Research {...view} />
@@ -22,5 +21,5 @@ export const ScrollPage = (view: View) => (
     <Members {...view} />
     <Recruitment {...view} />
     <Contact {...view} />
-  </Shell>
+  </>
 );

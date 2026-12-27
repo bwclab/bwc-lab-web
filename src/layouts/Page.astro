@@ -5,7 +5,7 @@ import type { Lang } from '../lab/types.ts';
 interface Props {
   lang: Lang;
   title: string;
-  /** 주소의 # 뒤로 바로 갈 수 있는 부분의 id. 맨 위의 홈과, 부분이 없는 세부 페이지는 넘기지 않는다 */
+  /** 주소의 # 뒤로 바로 갈 수 있는 곳(메뉴의 부분, 주제의 카드)의 id. 맨 위의 홈과, 그런 곳이 없는 세부 페이지는 넘기지 않는다 */
   parts?: string[];
 }
 const { lang, title, parts = [] } = Astro.props;
@@ -21,7 +21,8 @@ const { lang, title, parts = [] } = Astro.props;
         data-wait는 start가 할 일을 마치면 ready가 되고, 떠오르게 할 것이 정해지면 떨어진다. 그 전에 오류가 나거나 3초가 지나면(HTML이 끊기면 아무 일도 오지 않는다) 동작이 없는 모습으로 돌아간다.
         3초는 첫 장면(CSS와 본문이 온 뒤)부터 센다. 오류가 나도 바로 바꾸지 않고 다음 장면에서 바꾼다: 새로 고칠 때 브라우저가 되돌리는 자리가 펼친 메뉴만큼 밀리기 때문이다.
         #members처럼 부분의 주소로 새로 열면 part가 되어, 그 부분으로 옮긴 뒤에 그린다. 가려진 동안의 휠과 키는 무시한다: 앞 페이지에서 이어진 것일 수 있고, 크롬도 그렇게 한다. 3초가 지나도 그 부분이 오지 않았으면 온 것까지 보여 준다.
-        글이 보이는 동안 방문자가 화면을 쓰면 used, 부분의 링크를 누르면 link가 된다(아직 오지 않은 부분일 수 있다. 지금 주소와 같은 링크이면 크롬이 hashChange를 false로 보내므로 sameDocument를 본다). 늦게라도 start가 오면 이것을 보고 쓰던 자리를 지키거나 그 부분으로 간다 */}
+        글이 보이는 동안 방문자가 화면을 쓰면 used, 부분의 링크를 누르면 link가 된다(아직 오지 않은 부분일 수 있다. 지금 주소와 같은 링크이면 크롬이 hashChange를 false로 보내므로 sameDocument를 본다.
+        스크립트가 기록에 상태만 저장하는 것은 방문자가 한 일이 아니므로 userInitiated도 본다). 늦게라도 start가 오면 이것을 보고 쓰던 자리를 지키거나 그 부분으로 간다 */}
     <script define:vars={{ parts }}>
       const state = document.documentElement.dataset, waiting = () => 'wait' in state && state.wait !== 'ready';
       const plain = () => waiting() && requestAnimationFrame(() => {
@@ -43,7 +44,7 @@ const { lang, title, parts = [] } = Astro.props;
         if ('plain' in state) state.plain = what;
       };
       for (const kind of ['wheel', 'pointerdown', 'keydown']) addEventListener(kind, () => mark('used'), { capture: true, passive: true });
-      window.navigation?.addEventListener('navigate', (e) => { if (e.destination.sameDocument) mark(e.navigationType === 'traverse' ? 'used' : 'link'); });
+      window.navigation?.addEventListener('navigate', (e) => { if (e.destination.sameDocument && (e.userInitiated || e.navigationType === 'traverse')) mark(e.navigationType === 'traverse' ? 'used' : 'link'); });
       try { if (localStorage.getItem('bwc-theme') === 'dark') state.theme = 'dark'; } catch {}
     </script>
     <link rel="preload" href="/fonts/bwc-sans.woff2" as="font" type="font/woff2" crossorigin />

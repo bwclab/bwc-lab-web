@@ -11,5 +11,5 @@ test('주제의 논문 수와, 세부 페이지가 있는 주제', () => {
     members: [],
   });
   // 코드는 논문으로 세지 않지만 세부 페이지에 보여 줄 것이다
-  assert.deepEqual(lab.topics.map((t) => [t.id, papersOf(lab, t.id), hasPage(lab, t)]), [['paper', 2, true], ['code', 0, true], ['none', 0, false]]);
+  assert.deepEqual(lab.topics.map((t) => [t.id, papersOf(lab, t.id).length, hasPage(lab, t)]), [['paper', 2, true], ['code', 0, true], ['none', 0, false]]);
 });

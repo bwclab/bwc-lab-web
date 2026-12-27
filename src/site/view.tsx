@@ -16,6 +16,7 @@ export const other = (lang: Lang): Lang => (lang === 'ko' ? 'en' : 'ko');
 /** 화면의 이 자리가 내용의 어느 항목에서 왔는지: <h1 {...mark('site/name')}> */
 export const marks = (edit = false) => (path: string) => (edit ? { 'data-edit': path } : {});
 
+export const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 /** 짧은 낱말이 줄 가운데서 나뉘지 않게 그린다 */
 export const whole = (s: string): ReactNode => pieces(s).map((p, i) => (p.whole ? <span className="whole" key={i}>{p.text}</span> : p.text));
 

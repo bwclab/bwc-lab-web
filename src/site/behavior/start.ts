@@ -12,6 +12,7 @@ export const start = (page: HTMLElement) => {
 
   const tell = ({ part, loose }: { part: number; loose: boolean }) => {
     all('.top, main').forEach((e) => { e.dataset.loose = loose ? 'yes' : 'no'; });
+    if (!parts.length) return; // 세부 페이지에는 부분이 없고, 그 페이지가 속한 메뉴가 HTML에 표시되어 있다
     all('.tabs').forEach((e) => { e.dataset.now = String(part); });
     all('.tab, nav.menu a').forEach((e) => e.setAttribute('aria-current', String(e.getAttribute('href') === '#' + parts[part])));
   };
@@ -22,27 +23,34 @@ export const start = (page: HTMLElement) => {
   };
   const toggle = () => open(Boolean(menu.hidden));
   const press = (e: MouseEvent) => {
-    const link = (e.target as Element).closest<HTMLElement>('.tab, nav.menu a'), id = link?.getAttribute('href')?.slice(1);
-    if (!id || !parts.includes(id) || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return; // 새 탭으로 여는 것은 브라우저에 맡긴다
-    e.preventDefault();
+    const link = (e.target as Element).closest<HTMLElement>('.tab, nav.menu a'), id = link?.getAttribute('href')?.slice(1) ?? '';
+    if (!link || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return; // 새 탭으로 여는 것은 브라우저에 맡긴다
     open(false);
+    if (!parts.includes(id)) return; // 세부 페이지에서는 스크롤 페이지의 그 부분으로 간다
+    e.preventDefault();
     walk.go(id);
   };
   let on = true; // 떼고 나면 예약해 둔 것도 하지 않는다
   const next = (act: () => void) => { view.requestAnimationFrame(() => { if (on) act(); }); };
-  const asked = (url: string) => { const id = new URL(url).hash.slice(1); return parts.includes(id) ? doc.getElementById(id) : null; };
+  // 주소의 # 뒤가 가리키는 곳: 메뉴의 부분이나 주제의 카드
+  const asked = (url: string) => { const e = doc.getElementById(new URL(url).hash.slice(1)); return e?.matches('[data-part], .door') ? e : null; };
   const whole = doc.scrollingElement!, end = () => whole.scrollHeight - whole.clientHeight;
-  // 그 부분으로 갔을 때의 자리에 있는지: 제목이 메뉴 줄 아래에 있거나, 거기까지 갈 수 없어 페이지의 맨 위나 맨 끝이다
+  // 그곳으로 갔을 때 창의 위에서 떨어질 거리. 떠오르기 전의 카드는 제자리보다 아래에 있어서 그만큼을 더한다
+  const room = (e: HTMLElement) => {
+    const { scrollMarginTop, transform } = view.getComputedStyle(e);
+    return parseFloat(scrollMarginTop) + new view.DOMMatrixReadOnly(transform).m42;
+  };
+  // 그곳으로 갔을 때의 자리에 있는지: 메뉴 줄 아래의 제자리(scroll-margin-top)에 있거나, 거기까지 갈 수 없어 페이지의 맨 위나 맨 끝이다
   const placed = (e: HTMLElement) => {
-    const y = whole.scrollTop + e.getBoundingClientRect().top - parseFloat(view.getComputedStyle(e).scrollMarginTop);
+    const y = whole.scrollTop + e.getBoundingClientRect().top - room(e);
     return Math.abs(whole.scrollTop - Math.max(0, Math.min(y, end()))) < 2;
   };
-  // #members처럼 부분의 주소로 간다. 다음 장면과, 글꼴이 와서 글의 높이가 달라진 뒤에, 방문자가 움직이지 않았으면(초점과 자리가 그대로) 다시 맞춘다.
+  // #members나 #topic-otfs처럼 그곳의 주소로 간다. 카드는 메뉴의 부분이 아니므로 자리만 옮긴다. 다음 장면과, 글꼴이 와서 글의 높이가 달라진 뒤에, 방문자가 움직이지 않았으면(초점과 자리가 그대로) 다시 맞춘다.
   // 스크롤은 다음 장면에서야 알려지는데 처음에는 그 장면이 늦어 follow가 읽는 사람의 스크롤로 본다. follow가 메뉴를 읽기 전이도록 먼저 걸어 둔다
   const enter = (e: HTMLElement) => next(() => {
-    let y = 0;
-    const go = () => { walk.go(e.id, true); y = whole.scrollTop; };
-    const again = () => { if (doc.activeElement === e && (placed(e) || Math.abs(whole.scrollTop - Math.min(y, end())) < 2)) go(); };
+    let y = 0, held: Element | null = null;
+    const go = () => { if (parts.includes(e.id)) walk.go(e.id, true); else walk.put(e, room(e)); y = whole.scrollTop; held = doc.activeElement; };
+    const again = () => { if (doc.activeElement === held && (placed(e) || Math.abs(whole.scrollTop - Math.min(y, end())) < 2)) go(); };
     next(again);
     go();
     doc.fonts.ready.then(() => next(again));
@@ -58,11 +66,13 @@ export const start = (page: HTMLElement) => {
 
   // 이미 보이는 글은 떠오르게 하지 않는다: 늦게 시작하면 보이던 것이 다시 사라진다
   all('[data-in]').filter((e) => view.getComputedStyle(e).opacity !== '0').forEach((e) => e.removeAttribute('data-in'));
+  const fresh = { part: 0, loose: false };
+  tell(fresh); // follow는 메뉴가 처음 모습이라고 본다. 뗐다가 다시 붙일 때는 아닐 수 있다
   const walk = follow(page, tell);
-  let stop = () => {};
+  let stop = () => {}, seen: IntersectionObserver | undefined;
   const off = () => {
     on = false;
-    walk.stop(); stop();
+    walk.stop(); stop(); seen?.disconnect();
     button.removeEventListener('click', toggle); page.removeEventListener('click', press); view.navigation?.removeEventListener('navigate', turn);
   };
   try {
@@ -86,14 +96,14 @@ export const start = (page: HTMLElement) => {
     next(() => {
       walk.read();
       try { // 이 관찰자는 follow의 것과 같은 때에 그다음으로 불린다
-        const seen = new view.IntersectionObserver(() => { seen.disconnect(); delete state.wait; });
+        seen = new view.IntersectionObserver(() => { seen!.disconnect(); if (on) delete state.wait; });
         seen.observe(page);
       } catch { delete state.wait; } // 관찰자가 없는 브라우저
     });
-    return () => { off(); delete state.wait; };
+    return () => { if (on) { off(); delete state.wait; } };
   } catch (e) { // 시작하지 못했으면 걸어 둔 것을 떼고 메뉴 표시를 처음대로 둔다. 나머지는 layouts/Page.astro가 동작이 없는 모습으로 돌린다
     off();
-    tell({ part: 0, loose: false });
+    tell(fresh);
     throw e;
   }
 };

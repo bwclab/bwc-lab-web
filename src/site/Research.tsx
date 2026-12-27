@@ -8,7 +8,7 @@ import { paths } from './paths.ts';
 import { Arrow, marks, pick, whole, type View } from './view.tsx';
 
 const Door = ({ topic: t, lab, lang, edit }: View & { topic: Topic }) => {
-  const mark = marks(edit), open = hasPage(lab, t), papers = papersOf(lab, t.id), name = pick(lang, t.name);
+  const mark = marks(edit), open = hasPage(lab, t), papers = papersOf(lab, t.id).length, name = pick(lang, t.name);
   const sum = papers ? WORDS.count(papers) : t.codes.length ? WORDS.codes(t.codes.length) : null;
   return (
     <article className={open ? 'door gate' : 'door'} id={'topic-' + t.id} data-in="" data-stay="">

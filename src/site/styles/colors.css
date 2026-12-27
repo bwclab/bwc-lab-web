@@ -1,7 +1,7 @@
 /* 색은 이 파일에만 적고 다른 곳에서는 이름만 쓴다. 이름마다 두 테마의 값이 있어서 <html data-theme>만 바꾸면 모든 색이 함께 바뀐다.
    ink, sub, blue: 글자, 보조 글자, 링크. page: 바탕. card: 카드. pill: 둥근 링크. well: 마우스를 올린 카드, 그림이 들어갈 자리. tile: 카드 위의 사진 자리.
    line: 얇은 선, rule: 카드 위의 선, edge: 부분이 시작되는 선. raised: 위에 뜨는 면(팝업, 휴대폰 메뉴), shade: 그 그림자, veil: 팝업 뒤를 덮는 색, under: 그때의 바탕색.
-   brand: 다른 사이트의 아이콘. track, knob: 테마 토글. fill, white, mist: 파란 면과 그 위의 글자. */
+   brand: 다른 사이트의 아이콘. track, knob: 테마 토글. fill, white, mist: 파란 면과 그 위의 글자, glass: 파란 면 위의 옅은 면. */
 :root {
   color-scheme: light;
   --bwc-ink: #0E1B33;
@@ -25,6 +25,7 @@
   --bwc-fill: #153974;
   --bwc-white: #FFFFFF;
   --bwc-mist: #C9D6EC;
+  --bwc-glass: rgba(255, 255, 255, .1);
 }
 :root[data-theme="dark"] {
   color-scheme: dark;

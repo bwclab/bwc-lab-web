@@ -1,6 +1,7 @@
 /* 연구 분야의 카드. 한 줄에 놓인 카드들은 이름, 목록, 논문 수의 높이를 서로 맞춘다(subgrid) */
 .bwc .doors { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); column-gap: 14px; margin-bottom: -14px; }
-.bwc .door { position: relative; display: grid; grid-row: span 3; grid-template-rows: subgrid; margin-bottom: 14px; padding: 26px 28px 20px; border-radius: 20px; background: var(--bwc-card); }
+/* scroll-margin-top: 카드의 주소(#topic-otfs)로 열었을 때 창의 맨 위에서 카드까지 */
+.bwc .door { scroll-margin-top: 110px; position: relative; display: grid; grid-row: span 3; grid-template-rows: subgrid; margin-bottom: 14px; padding: 26px 28px 20px; border-radius: 20px; background: var(--bwc-card); }
 .bwc .door h3 { margin: 0; font-size: 25px; font-weight: 600; line-height: 1.3; letter-spacing: -0.02em; }
 .bwc .door .line-of { margin: 4px 0 0; line-height: 24px; color: var(--bwc-sub); }
 .bwc .door h3, .bwc .door li, .bwc .door .line-of { text-wrap: balance; }

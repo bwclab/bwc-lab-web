@@ -9,8 +9,7 @@
 .bwc .wide svg { transition: transform .35s var(--ease); }
 .bwc .wide:hover { background: var(--bwc-well); }
 
-/* 목록: 연도가 메뉴 줄 아래에 붙어 있고, 첫 해는 왼쪽의 제목과 나란히 선 없이 시작한다 */
-.bwc #publications .when { top: 70px; }
+/* 목록: 첫 해는 왼쪽의 제목과 나란히 선 없이 시작한다 */
 .bwc #publications .when h3 { font-size: 26px; }
 .bwc #publications .when p { display: none; }
 .bwc #publications .year:first-of-type { margin-top: 0; border-top: 0; }

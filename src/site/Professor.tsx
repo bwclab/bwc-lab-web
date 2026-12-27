@@ -1,15 +1,19 @@
 // 지도교수: 사진, 이메일, 연구 분야가 있는 카드. 학력, 경력, 주요 활동은 카드를 누르면 가는 세부 페이지에 있고, 셋 다 비면 카드가 눌리지 않는다.
+import { historyOf } from '../lab/pages.ts';
 import { WORDS } from './copy.ts';
 import { Mail, Part, Slot, Table } from './parts.tsx';
 import { paths } from './paths.ts';
-import { Arrow, home, joined, marks, pick, whole, type View } from './view.tsx';
+import { Arrow, capital, home, joined, marks, pick, whole, type View } from './view.tsx';
 
-const LISTS = ['education', 'career', 'activities'] as const;
-const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+/** 직위와 연구실이 있는 곳을 한 줄로. 둘 다 없으면 null */
+export const role = ({ lab: { professor: p, site }, lang, edit }: View) => {
+  const mark = marks(edit), title = p.title && <span {...mark('professor/title')}>{pick(lang, p.title)}</span>, place = home(site, lang, edit);
+  const lives = place && <span {...mark('site/school')}>{place}</span>;
+  return title || lives ? joined(title, title && lives ? ', ' : '', lives) : null;
+};
 
-export const Professor = ({ lab: { professor: p, site }, lang, edit }: View) => {
-  const mark = marks(edit), at = (k: string) => mark('professor/' + k), behind = LISTS.filter((k) => p[k].length);
-  const title = p.title && <span {...at('title')}>{pick(lang, p.title)}</span>, place = home(site, lang, edit), lives = place && <span {...mark('site/school')}>{place}</span>;
+export const Professor = (view: View) => {
+  const { lab: { professor: p }, lang, edit } = view, at = (k: string) => marks(edit)('professor/' + k), behind = historyOf(p), its = role(view);
   // 연구 분야를 한 문장으로. 줄은 두 분야 사이에서 바뀐다
   const interests = p.interests.map((both, i) => {
     const s = pick(lang, both), last = i === p.interests.length - 1;
@@ -30,7 +34,7 @@ export const Professor = ({ lab: { professor: p, site }, lang, edit }: View) => 
         <div className="words">
           <div className="called">
             {p.name && <h3 {...at('name')}>{pick(lang, p.name)}</h3>}
-            {(title || lives) && <p>{joined(title, title && lives ? ', ' : '', lives)}</p>}
+            {its && <p>{its}</p>}
           </div>
           {facts.length > 0 && <Table inside lang={lang} rows={facts} />}
           {behind.length > 0 && <p className="enter"><a className="into" href={paths.professor(lang)}>{pick(lang, WORDS.see(behind.map((k) => WORDS[k])))}<Arrow way="right" /></a></p>}

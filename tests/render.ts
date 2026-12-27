@@ -5,8 +5,9 @@ import { fileURLToPath } from 'node:url';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import ts from 'typescript';
+import type { Page } from '../src/lab/pages.ts';
 import { prepare } from '../src/lab/prepare.ts';
-import type { Lang, RawContent } from '../src/lab/types.ts';
+import type { Lab, Lang, RawContent } from '../src/lab/types.ts';
 
 registerHooks({
   load: (url, context, next) => (url.endsWith('.tsx') ? {
@@ -14,8 +15,11 @@ registerHooks({
     source: ts.transpileModule(fs.readFileSync(fileURLToPath(url), 'utf8'), { compilerOptions: { jsx: ts.JsxEmit.ReactJSX, module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ESNext } }).outputText,
   } : next(url, context)),
 });
-const { ScrollPage } = await import('../src/site/ScrollPage.tsx');
+const { SitePage } = await import('../src/site/SitePage.tsx');
 
-/** 이 내용으로 그린 스크롤 페이지의 HTML. 주지 않은 항목은 비어 있다 */
-export const page = (lang: Lang, some: Partial<RawContent>) =>
-  renderToStaticMarkup(createElement(ScrollPage, { lang, lab: prepare({ site: {}, topics: [], papers: [], members: [], ...some }) }));
+/** 이 내용을 정리한 것. 주지 않은 항목은 비어 있다 */
+export const labOf = (some: Partial<RawContent>) => prepare({ site: {}, topics: [], papers: [], members: [], ...some });
+/** 한 페이지의 HTML */
+export const draw = (lab: Lab, lang: Lang, page: Page, edit = false) => renderToStaticMarkup(createElement(SitePage, { lab, lang, page, edit }));
+/** 이 내용으로 그린 HTML. page를 주지 않으면 스크롤 페이지 */
+export const page = (lang: Lang, some: Partial<RawContent>, page: Page = { view: 'home' }, edit = false) => draw(labOf(some), lang, page, edit);

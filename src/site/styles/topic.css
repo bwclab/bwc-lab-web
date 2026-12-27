@@ -1,0 +1,63 @@
+/* 연구 주제의 세부 페이지. 이 페이지가 속한 홈은 메뉴의 맨 왼쪽 탭이라서 카드의 왼쪽 위 모서리가 그 탭과 이어진다 */
+.bwc .fields .hero { border-top-left-radius: 0; }
+.bwc [data-loose="yes"] .page .hero { border-top-left-radius: 28px; }
+.bwc .fields h2 { margin: 0; font-size: 22px; font-weight: 600; line-height: 1.35; letter-spacing: -0.016em; }
+
+/* 왼쪽에 글, 오른쪽에 개념도. lone: 둘 가운데 하나만 있다 */
+.bwc .whole-topic { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 40px 64px; margin-top: 56px; }
+.bwc .whole-topic.lone { grid-template-columns: minmax(0, 760px); }
+.bwc .whole-topic > div:not(.picture) { display: flex; flex-direction: column; gap: 40px; min-width: 0; }
+.bwc .whole-topic p { margin: 12px 0 0; font-size: 18px; line-height: 31px; text-wrap: pretty; }
+.bwc .whole-topic ul { margin: 12px 0 0; padding: 0; list-style: none; font-size: 18px; line-height: 27px; }
+.bwc .whole-topic li { padding: 11px 0; border-top: 1px solid var(--bwc-line); text-wrap: balance; }
+.bwc .whole-topic li > span { display: block; }
+/* 개념도는 비율과 상관없이 상자 안에 전부 보인다. 검은 선만 있는 그림일 수 있어서 바탕은 다크 테마에서도 희다 */
+.bwc .picture { position: relative; aspect-ratio: 4 / 3; border-radius: 20px; }
+.bwc .picture:not(:has(img)) { display: flex; align-items: center; justify-content: center; background: var(--bwc-well); color: var(--bwc-sub); }
+.bwc .picture:has(img) { border: 1px solid var(--bwc-line); background: var(--bwc-white); }
+.bwc .picture img { position: absolute; inset: 20px; width: calc(100% - 40px); height: calc(100% - 40px); object-fit: contain; }
+
+/* 공개 코드. 논문 목록(papers.css)의 줄과 같은 모양이고 글의 높이와 굵기만 다르다 */
+.bwc .codes, .bwc .related, .bwc .ways { margin-top: 72px; }
+.bwc .codes ul { margin: 16px 0 0; padding: 0; list-style: none; border-top: 1px solid var(--bwc-edge); }
+.bwc .codes .entry { font-size: 18px; line-height: 27px; }
+.bwc .codes .name { width: auto; font-weight: 400; }
+.bwc .codes .name a { font-weight: 500; text-decoration: none; }
+.bwc .codes .side { display: block; line-height: 27px; }
+.bwc .related .list { margin-top: 16px; }
+.bwc .related .year:first-of-type { margin-top: 0; }
+
+/* 옆 주제로 가는 두 링크 */
+.bwc .ways { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.bwc .way {
+  display: flex; align-items: center; gap: 14px; min-height: 76px; padding: 14px 28px; border-radius: 20px; background: var(--bwc-card);
+  font-size: 18px; font-weight: 600; line-height: 1.35; text-decoration: none; transition: background-color .2s;
+}
+.bwc .way.next { justify-content: flex-end; text-align: right; }
+.bwc .way span { text-wrap: balance; }
+.bwc .way svg { color: var(--bwc-blue); transition: transform .35s var(--ease); }
+@media (hover: hover) {
+  .bwc .way:hover { background: var(--bwc-well); }
+  .bwc .way.prev:hover svg { transform: translateX(-4px); }
+  .bwc .way.next:hover svg { transform: translateX(4px); }
+}
+
+@container (max-width: 1039.98px) {
+  .bwc .whole-topic { column-gap: 40px; }
+}
+@container (max-width: 819.98px) {
+  .bwc .whole-topic, .bwc .whole-topic.lone { grid-template-columns: minmax(0, 1fr); }
+  .bwc .picture { aspect-ratio: 2 / 1; }
+}
+@container (max-width: 639.98px) {
+  .bwc .fields .hero { --across: 2; }
+  .bwc .sub:last-child:nth-of-type(odd) { grid-column: 1 / -1; }
+  .bwc .fields .full { font-size: 15px; line-height: 22px; } /* 옆의 논문 수와 같은 크기 */
+  .bwc .whole-topic { gap: 32px; margin-top: 36px; }
+  .bwc .whole-topic > div:not(.picture) { gap: 32px; }
+  .bwc .whole-topic p { font-size: 16px; line-height: 27px; }
+  .bwc .whole-topic ul { font-size: 16px; line-height: 25px; }
+  .bwc .picture { aspect-ratio: 3 / 2; border-radius: 16px; }
+  .bwc .codes, .bwc .related, .bwc .ways { margin-top: 48px; }
+  .bwc .way { gap: 10px; min-height: 64px; padding: 12px 16px; border-radius: 16px; font-size: 16px; }
+}

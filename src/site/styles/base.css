@@ -44,7 +44,7 @@ a:hover { color: var(--bwc-blue); }
 /* 동작이 없는 모습(layouts/Page.astro의 data-plain): 시작하다 멈춘 움직임이 글을 가리지 않는다 */
 [data-plain] .bwc [data-in] { opacity: 1 !important; transform: none !important; }
 /* 종이에는 떠오르기 전의 것도 다 나온다 */
-@media print { .bwc, .bwc [data-in], .bwc .rise { animation: none !important; opacity: 1 !important; transform: none !important; } }
+@media print { .bwc, .bwc [data-in], .bwc .rise, .bwc .in { animation: none !important; opacity: 1 !important; transform: none !important; } }
 
 /* 시작하기 전에는 변하는 것이 없다: 스타일시트가 늦게 오면 브라우저 기본 모습(파란 링크, 투명한 바탕)에서부터 변하기 때문 */
 :is([data-wait], [data-plain]) .bwc *, :is([data-wait], [data-plain]) .bwc *::before, :is([data-wait], [data-plain]) .bwc *::after { transition: none !important; }

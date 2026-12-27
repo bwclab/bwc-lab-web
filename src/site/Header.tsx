@@ -1,5 +1,6 @@
 // 메뉴 줄: 탭 7개, 언어 버튼, 테마 토글, 좁은 화면의 메뉴 버튼과 펼친 메뉴.
 // 상태는 속성에만 있고(data-loose, data-now, aria-current, aria-checked, aria-expanded) behavior/가 바꾼다. 여기서는 처음 모습을 그린다.
+import type { Page } from '../lab/pages.ts';
 import type { Lang } from '../lab/types.ts';
 import { NAV, WORDS } from './copy.ts';
 import { paths } from './paths.ts';
@@ -27,23 +28,27 @@ const Lamp = ({ lang }: { lang: Lang }) => (
   </button>
 );
 
-export const Header = ({ lang }: { lang: Lang }) => {
-  const current = (i: number) => (i === 0 ? 'true' : 'false');
+// 세부 페이지가 속한 메뉴
+const PART = { home: 'home', topic: 'home', professor: 'professor' };
+
+export const Header = ({ lang, page }: { lang: Lang; page: Page }) => {
+  const part = NAV.findIndex((n) => n.id === PART[page.view]), current = (i: number) => (i === part ? 'true' : 'false');
+  const to = (id: string) => (page.view === 'home' ? '#' + id : paths.part(lang, id));
   return (
     <header className="top" data-loose="no">
-      <nav className="tabs" data-now="0" aria-label="Main">
+      <nav className="tabs" data-now={part} aria-label="Main">
         <span className="ghost" aria-hidden="true" />
         <span className="mark" aria-hidden="true"><i /></span>
-        {NAV.map(({ id, name }, i) => <a className="tab" key={id} href={'#' + id} aria-current={current(i)}>{pick(lang, name)}</a>)}
+        {NAV.map(({ id, name }, i) => <a className="tab" key={id} href={to(id)} aria-current={current(i)}>{pick(lang, name)}</a>)}
       </nav>
-      <a className="swap" href={paths.home(other(lang))} hrefLang={other(lang)} lang={other(lang)}>{pick(lang, WORDS.swap)}</a>
+      <a className="swap" href={paths.of(other(lang), page)} hrefLang={other(lang)} lang={other(lang)}>{pick(lang, WORDS.swap)}</a>
       <Lamp lang={lang} />
       <button className="menu" type="button" aria-expanded="false" aria-label={pick(lang, WORDS.openMenu)} data-open-label={pick(lang, WORDS.openMenu)} data-close-label={pick(lang, WORDS.closeMenu)}>
         <Icon name="shut" d="M4 4l14 14M18 4L4 18" />
         <Icon name="open" d="M2 7h18M2 15h18" />
       </button>
       <nav className="menu" aria-label="Main" hidden>
-        {NAV.map(({ id, name }, i) => <a key={id} href={'#' + id} aria-current={current(i)}>{pick(lang, name)}</a>)}
+        {NAV.map(({ id, name }, i) => <a key={id} href={to(id)} aria-current={current(i)}>{pick(lang, name)}</a>)}
       </nav>
     </header>
   );

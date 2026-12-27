@@ -3,6 +3,7 @@
 @import './base.css';
 @import './header.css';
 @import './cover.css';
+@import './page.css';
 @import './parts.css';
 @import './research.css';
 @import './professor.css';
@@ -12,4 +13,6 @@
 @import './members.css';
 @import './recruitment.css';
 @import './contact.css';
+@import './person.css';
+@import './topic.css';
 @import './footer.css';
