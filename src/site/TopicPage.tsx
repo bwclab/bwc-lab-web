@@ -3,12 +3,14 @@
 import { range } from '../lab/papers.ts';
 import { hasPage, papersOf } from '../lab/topics.ts';
 import type { Topic } from '../lab/types.ts';
-import { WORDS } from './copy.ts';
+import { NAV, WORDS } from './copy.ts';
 import { Back, TabbedHero, wait } from './detail.tsx';
 import { Papers } from './Papers.tsx';
 import { paths } from './paths.ts';
 import { Arrow, marks, pick, whole, type View } from './view.tsx';
 
+/** 주제는 연구실 소개의 링크로도 열린다 */
+const about = NAV.find((n) => n.id === 'about')!;
 /** 탭이 한 줄에 다 놓이지 않는 폭에서 한 줄에 놓이는 수 */
 const colsOf = (n: number) => (n <= 3 ? n : n % 4 === 0 || n === 7 ? 4 : 3);
 
@@ -30,7 +32,8 @@ export const TopicPage = ({ lab, lang, edit, id }: View & { id: string }) => {
         label={pick(lang, WORDS.others)} cols={colsOf(n)}
         tabs={topics.map((o) => <a className="sub" key={o.id} id={'tab-' + o.id} href={paths.topic(lang, o.id)} aria-current={o === t ? 'page' : undefined}>{pick(lang, o.name)}</a>)}
       >
-        <Back lang={lang} to={paths.part(lang, 'topic-' + id)} name={WORDS.research} say={WORDS.backToResearch} />
+        <Back lang={lang} to={paths.part(lang, 'topic-' + id)} name={WORDS.research} say={WORDS.backToResearch} from="home" />
+        <Back lang={lang} to={paths.part(lang, about.id)} name={about.name} say={WORDS.backToAbout} from={about.id} hidden />
         <div className="head rise">
           <div>
             <h1 className="title" {...mark('name')}>{name}</h1>

@@ -1,0 +1,60 @@
+/* 페이지 사이의 움직임. 브라우저가 바뀌기 전과 뒤의 그림을 겹쳐 그 사이를 그린다(View Transition). 무엇을 언제 바꾸는지는 behavior/travel.js가 정하고,
+   <html data-going>에 어떤 움직임인지 적는다: in 열기, out 돌아오기, on 옆 주제, pop과 shut 팝업, fade 테마 */
+
+/* ---- 세부 페이지를 여닫기: 누른 카드가 파란 카드가 되고 나머지는 물러난다 ----
+   둘 사이의 상자(image-pair)가 커지면서 모서리의 둥글기를 지키고, 새 카드가 나올 때까지 그 아래의 색을 보여 준다. 메뉴 줄은 두 페이지가 같으므로 새 그림만 나온다 */
+html[data-going]:not([data-going="pop"], [data-going="shut"], [data-going="fade"]) .bwc .top { view-transition-name: bwc-menu; }
+html[data-going]:not([data-going="fade"]) .bwc .page .hero { view-transition-name: bwc-card; }
+::view-transition-group(*) { animation-duration: .5s; animation-timing-function: var(--ease); }
+::view-transition-old(root) { animation: bwc-out .16s ease both; }
+::view-transition-new(root) { animation: bwc-come .3s ease .1s both; }
+::view-transition-old(bwc-menu) { display: none; }
+::view-transition-new(bwc-menu) { animation: none; }
+::view-transition-old(bwc-card), ::view-transition-new(bwc-card) { width: 100%; height: 100%; object-fit: none; object-position: 0 0; mix-blend-mode: normal; }
+::view-transition-old(bwc-card) { animation: bwc-out .12s ease both; }
+::view-transition-new(bwc-card) { animation: bwc-come .22s ease .06s both; }
+html[data-going="in"]::view-transition-image-pair(bwc-card) { overflow: clip; animation: bwc-in .5s linear both; }
+html[data-going="out"]::view-transition-image-pair(bwc-card) { overflow: clip; animation: bwc-back .5s linear both; }
+html[data-going="on"]::view-transition-old(bwc-card) { animation: none; }
+@keyframes bwc-out { to { opacity: 0; } }
+@keyframes bwc-come { from { opacity: 0; } }
+@keyframes bwc-in {
+  0% { background: var(--bwc-card); border-radius: 20px; }
+  40% { background: var(--bwc-fill); }
+  60% { background: var(--bwc-fill); border-radius: 28px; }
+  62% { background: transparent; }
+  100% { background: transparent; border-radius: 0; }
+}
+@keyframes bwc-back {
+  0% { background: var(--bwc-fill); border-radius: 0; }
+  10% { border-radius: 28px; }
+  60% { background: var(--bwc-card); border-radius: 20px; }
+  62%, 100% { background: transparent; border-radius: 20px; }
+}
+
+/* ---- 구성원의 팝업: 누른 사진이 커지며 큰 사진이 되고, 그 둘레로 팝업이 올라온다. 휴대폰에서는 팝업이 창의 아래에서 올라온다 ---- */
+html:is([data-going="pop"], [data-going="shut"]) .bwc .panel { view-transition-name: bwc-panel; }
+html:is([data-going="pop"], [data-going="shut"])::view-transition-group(bwc-card) { z-index: 1; }
+html:is([data-going="pop"], [data-going="shut"])::view-transition-old(bwc-card), html:is([data-going="pop"], [data-going="shut"])::view-transition-new(bwc-card) { object-fit: fill; }
+html[data-going="pop"]::view-transition-old(root), html[data-going="pop"]::view-transition-old(bwc-card), html[data-going="shut"]::view-transition-new(root), html[data-going="shut"]::view-transition-old(bwc-card) { mix-blend-mode: normal; animation: none; }
+html[data-going="pop"]::view-transition-new(root) { mix-blend-mode: normal; animation: bwc-come .26s ease both; }
+html[data-going="shut"]::view-transition-old(root) { position: relative; z-index: 1; mix-blend-mode: normal; animation: bwc-out .26s ease both; }
+html[data-going="pop"]::view-transition-new(bwc-card), html[data-going="shut"]::view-transition-new(bwc-card) { mix-blend-mode: normal; animation: bwc-come .3s ease both; }
+html[data-going="pop"]::view-transition-new(bwc-panel) { animation: bwc-come .16s ease both, bwc-up .5s var(--ease) both; }
+html[data-going="shut"]::view-transition-old(bwc-panel) { animation: bwc-out .16s ease both; }
+@keyframes bwc-up { from { transform: translateY(var(--below, 24px)); } }
+@keyframes bwc-down { to { transform: translateY(100%); } }
+/* 창의 683.9px이 팝업의 모양이 바뀌는 폭(popup.css의 639.98px)이다 */
+@media (max-width: 683.9px) {
+  html { --below: 100%; }
+  html[data-going="pop"]::view-transition-new(bwc-panel) { animation: bwc-up .5s var(--ease) both; }
+  html[data-going="shut"]::view-transition-old(bwc-panel) { animation: bwc-down .3s ease both; }
+}
+
+/* ---- 테마: 새 색의 페이지가 예전 것 위로 한꺼번에 떠오르고, 움직이는 것은 토글뿐이다(색이 저마다 변하지 않게 하는 것은 base.css) ---- */
+html[data-going="fade"] { cursor: pointer; }
+html[data-going="fade"] .bwc .lamp { view-transition-name: bwc-lamp; }
+html[data-going="fade"]::view-transition-old(root) { mix-blend-mode: normal; animation: none; }
+html[data-going="fade"]::view-transition-new(root) { mix-blend-mode: normal; animation: bwc-come .32s ease both; }
+html[data-going="fade"]::view-transition-old(bwc-lamp) { display: none; }
+html[data-going="fade"]::view-transition-new(bwc-lamp) { animation: none; }

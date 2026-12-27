@@ -65,6 +65,7 @@ export const WORDS = {
     close: ['Close', '닫기'],
     backHome: ['Back to Home', '홈으로 돌아가기'],
     backToResearch: ['Back to Research', '연구 분야로 돌아가기'],
+    backToAbout: ['Back to About', '연구실 소개로 돌아가기'],
   }),
   codes: (n: number): Pair => [`${n} code release${n === 1 ? '' : 's'}`, `공개 코드 ${n}건`],
   whole: (n: number): Pair => [`All ${n} papers`, `논문 ${n}편 전체 보기`],

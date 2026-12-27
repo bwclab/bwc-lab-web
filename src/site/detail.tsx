@@ -6,9 +6,9 @@ import { Arrow, pick } from './view.tsx';
 /** 위에서 n번째로 떠오르는 것(.rise)의 차례 */
 export const wait = (n: number): CSSProperties => ({ animationDelay: (0.06 + n * 0.05).toFixed(2) + 's' });
 
-/** 제목 위의 돌아가는 링크. say: 읽어 주는 이름 */
-export const Back = ({ lang, to, name, say }: { lang: Lang; to: string; name: Pair; say: Pair }) => (
-  <a className="back" href={to} aria-label={pick(lang, say)}><Arrow way="left" />{pick(lang, name)}</a>
+/** 제목 위의 돌아가는 링크. say: 읽어 주는 이름. from: 이 페이지를 연 부분의 id마다 링크가 따로 있을 때 그 id(behavior/ways.ts가 하나만 보인다) */
+export const Back = ({ lang, to, name, say, from, hidden }: { lang: Lang; to: string; name: Pair; say: Pair; from?: string; hidden?: boolean }) => (
+  <a className="back" href={to} aria-label={pick(lang, say)} data-from={from} hidden={hidden}><Arrow way="left" />{pick(lang, name)}</a>
 );
 
 /**

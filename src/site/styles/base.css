@@ -6,12 +6,12 @@
   font-display: swap;
 }
 
+:root { --ease: cubic-bezier(.16, 1, .3, 1); } /* 페이지 사이의 움직임(motion.css)은 <html>에 붙으므로 여기에 적는다 */
 body { margin: 0; background: var(--bwc-page); }
 a { color: var(--bwc-ink); }
 a:hover { color: var(--bwc-blue); }
 
 .bwc {
-  --ease: cubic-bezier(.16, 1, .3, 1);
   container-type: inline-size;
   overflow-x: clip;
   background: var(--bwc-page);
@@ -49,8 +49,8 @@ a:hover { color: var(--bwc-blue); }
 /* 시작하기 전에는 변하는 것이 없다: 스타일시트가 늦게 오면 브라우저 기본 모습(파란 링크, 투명한 바탕)에서부터 변하기 때문 */
 :is([data-wait], [data-plain]) .bwc *, :is([data-wait], [data-plain]) .bwc *::before, :is([data-wait], [data-plain]) .bwc *::after { transition: none !important; }
 
-/* 테마를 바꿀 때 토글만 움직이고 색은 바로 바뀐다 */
-[data-going="fade"] .bwc :not(.lamp *), [data-going="fade"] .bwc :not(.lamp *)::before, [data-going="fade"] .bwc :not(.lamp *)::after { transition: none !important; }
+/* 테마를 바꿀 때 토글만 움직이고 색은 바로 바뀐다. fade: 새 색이 한꺼번에 떠오른다(motion.css). now: 떠오르는 것 없이 바뀐다 */
+:is([data-going="fade"], [data-going="now"]) .bwc :not(.lamp *), [data-going="now"] .bwc :not(.lamp *)::before, [data-going="now"] .bwc :not(.lamp *)::after { transition: none !important; }
 
 @media (prefers-reduced-motion: reduce) {
   .bwc *, .bwc *::before, .bwc *::after { animation: none !important; transition: none !important; }

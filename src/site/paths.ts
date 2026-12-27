@@ -18,3 +18,12 @@ export const paths = {
   /** 있는 페이지(lab/pages.ts)의 주소 */
   of: (lang: Lang, page: Page) => ('id' in page ? paths[page.view](lang, page.id) : paths[page.view](lang)),
 };
+const WITH_ID = { research: 'topic', members: 'member' } as const;
+/** paths.of의 반대: 주소의 경로가 가리키는 언어와 페이지. 이 사이트의 페이지가 될 수 없는 경로이면 null. id가 정말 있는지는 보지 않는다 */
+export const pageAt = (path: string): { lang: Lang; page: Page } | null => {
+  const [, ko, rest] = path.match(/^(\/ko(?=\/|$))?(.*?)\/?$/)!, [, name = '', id, ...more] = rest!.split('/');
+  const page: Page | null = more.length ? null
+    : id ? (name === 'research' || name === 'members' ? { view: WITH_ID[name], id } : null)
+    : name === '' ? { view: 'home' } : name === 'professor' || name === 'publications' ? { view: name } : null;
+  return page && { lang: ko ? 'ko' : 'en', page };
+};

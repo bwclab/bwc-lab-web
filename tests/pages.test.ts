@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { load } from '../src/lab/load.ts';
 import { pagesOf, type Page } from '../src/lab/pages.ts';
 import type { Lab, RawContent } from '../src/lab/types.ts';
-import { paths } from '../src/site/paths.ts';
+import { pageAt, paths } from '../src/site/paths.ts';
 import { draw, labOf, page } from './render.ts';
 
 const LANGS = ['en', 'ko'] as const;
@@ -52,10 +52,18 @@ test('메뉴 줄: 세부 페이지가 속한 메뉴가 표시되고, 메뉴는 �
   assert.match(page('ko', content, topic('x')), /class="tab" href="\/ko" .*class="tab" href="\/ko#professor"/);
 });
 
-test('돌아가는 링크: 지도교수는 그 부분으로, 주제는 그 카드로', () => {
-  const back = (p: Page) => LANGS.map((lang) => page(lang, { ...some('x'), professor: { career: [{ what: 'x' }] } }, p).match(/class="back" href="([^"]*)" aria-label="([^"]*)"/)?.slice(1));
-  assert.deepEqual(back({ view: 'professor' }), [['/#professor', 'Back to Home'], ['/ko#professor', '홈으로 돌아가기']]);
-  assert.deepEqual(back(topic('x')), [['/#topic-x', 'Back to Research'], ['/ko#topic-x', '연구 분야로 돌아가기']]);
+test('돌아가는 링크: 지도교수는 그 부분으로. 주제는 그 카드로 가는 것이 보이고, 연구실 소개로 가는 것은 감춰져 있다', () => {
+  const back = (p: Page) => LANGS.map((lang) => [...page(lang, { ...some('x'), professor: { career: [{ what: 'x' }] } }, p).matchAll(/<a class="back" href="([^"]*)" aria-label="([^"]*)"(?: data-from="(\w+)")?( hidden="")?>.*?<\/svg>([^<]*)</g)].map((m) => m.slice(1)));
+  assert.deepEqual(back({ view: 'professor' }), [[['/#professor', 'Back to Home', undefined, undefined, 'Home']], [['/ko#professor', '홈으로 돌아가기', undefined, undefined, '홈']]]);
+  assert.deepEqual(back(topic('x')), [
+    [['/#topic-x', 'Back to Research', 'home', undefined, 'Research'], ['/#about', 'Back to About', 'about', ' hidden=""', 'About']],
+    [['/ko#topic-x', '연구 분야로 돌아가기', 'home', undefined, '연구 분야'], ['/ko#about', '연구실 소개로 돌아가기', 'about', ' hidden=""', '연구실 소개']],
+  ]);
+});
+
+test('주소에서 읽은 페이지가 그 주소를 만든 페이지와 같다. 끝의 /는 있어도 되고, 이 사이트에 없는 모양의 주소는 null이다', () => {
+  for (const lang of LANGS) for (const p of pagesOf(load('content'))) for (const end of ['', '/']) assert.deepEqual(pageAt(paths.of(lang, p).replace(/\/$/, '') + end), { lang, page: p });
+  for (const path of ['/korea', '/ko/ko', '/research', '/ko/research/', '/members', '/research/a/b', '/professor/a', '/publications/x', '/index.html', '/ko//professor', '/files/a.zip', '/admin']) assert.equal(pageAt(path), null, path);
 });
 
 test('주제의 탭은 세부 페이지가 있는 주제들이고, 옆 주제로 가는 링크는 처음과 끝이 이어진다', () => {

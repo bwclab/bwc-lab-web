@@ -2,10 +2,12 @@
 .bwc .page .hero { padding: 48px; border-radius: 28px; background: var(--bwc-fill); color: var(--bwc-white); }
 .bwc .page .hero :focus-visible { outline-color: var(--bwc-white); }
 .bwc .back { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin: -14px 0 4px; font-weight: 600; text-decoration: none; color: var(--bwc-mist); transition: color .2s; }
+.bwc .back[hidden] { display: none; }
 .bwc .back:hover { color: var(--bwc-white); }
 .bwc .back svg { transition: transform .35s var(--ease); }
 .bwc .back:hover svg { transform: translateX(-4px); }
 .bwc .page .title { margin: 0; font-size: 72px; font-weight: 600; line-height: 1.12; letter-spacing: -0.028em; text-wrap: balance; }
+.bwc .title:focus { outline: none; }
 .bwc .page .full { margin: 8px 0 0; font-size: 24px; font-weight: 500; line-height: 32px; letter-spacing: -0.01em; text-wrap: balance; }
 .bwc .head { display: flex; align-items: flex-end; justify-content: space-between; gap: 32px; }
 .bwc .head > p { margin: 0 0 10px; font-size: 18px; line-height: 27px; text-align: right; color: var(--bwc-mist); }

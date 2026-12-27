@@ -13,9 +13,10 @@ npm run build     # dist/에 사이트를 만듦
 npm run preview   # 만든 사이트 보기
 npm run check     # 타입 검사와 테스트
 npm run compare   # 만든 사이트를 시안과 픽셀로 비교(아래)
+npm run film      # 움직이는 도중을 시안과 픽셀로 비교(아래)
 ```
 
-`npm run compare`에는 크롬과 `bwc-lab-handoff/` 폴더(저장소에 없음)가 필요합니다. 고를 수 있는 것은 `npm run compare -- --help`로 봅니다.
+`npm run compare`와 `npm run film`에는 크롬과 `bwc-lab-handoff/` 폴더(저장소에 없음)가 필요합니다. 고를 수 있는 것은 `npm run compare -- --help`로 봅니다.
 
 ```
 npm run compare -- --scope "#home" --langs ko --themes light,dark --widths 390,1440
@@ -23,6 +24,13 @@ npm run compare -- --page members/m03 --widths 390x844,1440x900
 ```
 
 구성원의 팝업은 창에 붙어 있으므로 페이지 전체가 아니라 창에 보이는 것을 비교합니다. 다른 페이지도 그렇게 하려면 `--window`를 붙입니다.
+
+`npm run film`은 두 쪽에서 같은 것을 누르고 움직임을 같은 시각에 멈춰 찍습니다. 정해 둔 경우는 `--cases`로 고르고, 다른 것은 `--press`에 누를 차례대로 적습니다.
+
+```
+npm run film -- --cases open,back --langs ko --themes light --widths 390x844,1440
+npm run film -- --press "#to-all > .back"
+```
 
 ## 폴더
 
@@ -33,6 +41,6 @@ npm run compare -- --page members/m03 --widths 390x844,1440x900
 | `src/lab/` | 내용의 타입, 읽기, 정리, 길이와 형식 확인 |
 | `src/site/` | 화면의 React 컴포넌트, 고정 문구(`copy.ts`), 주소(`paths.ts`) |
 | `src/site/styles/` | CSS. 색은 `colors.css`에만 적음 |
-| `src/site/behavior/` | 완성된 HTML에 붙는 동작(메뉴 표시, 테마, 논문 고르기, 구성원 팝업) |
+| `src/site/behavior/` | 완성된 HTML에 붙는 동작(메뉴 표시, 페이지 사이의 움직임, 테마, 논문 고르기, 구성원 팝업) |
 | `src/layouts/`, `src/pages/` | 페이지의 틀과 주소 |
 | `tests/`, `tools/` | 테스트, 시안과 비교하는 도구 |
