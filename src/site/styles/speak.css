@@ -1,0 +1,15 @@
+/* 언어가 바뀌는 움직임(behavior/speak.js). 화면의 조각마다 이름을 붙여 새 자리로 잇는다. 조각의 종류:
+   bwc-word 바탕이 없는 글(앞의 글이 옅어지고 새 글이 나온다), bwc-stay 두 언어에서 같은 것(그대로 있다), bwc-end 오른쪽 끝이 제자리인 것.
+   나머지(글이 든 버튼 등)는 앞뒤의 그림을 더해서 바탕이 옅어지지 않게 한다. 앞의 그림은 제 크기를 지킨다 */
+html[data-going="words"] { cursor: pointer; }
+html[data-going="words"]::view-transition-group(*) { animation: none; }
+html[data-going="words"]::view-transition-image-pair(*) { transform-origin: 0 0; }
+html[data-going="words"]::view-transition-old(*), html[data-going="words"]::view-transition-new(*) { animation: bwc-out .26s cubic-bezier(.65, 0, .35, 1) both; mix-blend-mode: plus-lighter; }
+html[data-going="words"]::view-transition-old(*) { width: auto; }
+html[data-going="words"]::view-transition-new(*) { animation-name: bwc-come; }
+html[data-going="words"]::view-transition-old(*.bwc-end) { left: auto; right: 0; }
+html[data-going="words"]::view-transition-old(*.bwc-word) { animation: bwc-out .16s ease-out both; mix-blend-mode: normal; }
+html[data-going="words"]::view-transition-new(*.bwc-word) { animation: bwc-come .26s ease-out .07s both; mix-blend-mode: normal; }
+html[data-going="words"]::view-transition-old(*.bwc-stay) { display: none; }
+html[data-going="words"]::view-transition-new(*.bwc-stay) { animation: none; mix-blend-mode: normal; }
+@keyframes bwc-go { from { transform: var(--from); } to { transform: var(--to); } } /* 조각마다의 자리는 speak.js가 만드는 스타일에 있다 */

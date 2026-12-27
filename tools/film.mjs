@@ -9,10 +9,11 @@ import { compare, list, options, read, run, save, stop } from './both.mjs';
 const PAGE = '0,60,120,180,260,360,499', CASES = {
   open: ['#topic-noma .into', PAGE], back: ['#topic-noma .into > .back', PAGE], beside: ['#topic-noma .into > .way.next', PAGE],
   pop: ['#who-m03 .into', PAGE], shut: ['#who-m03 .into > .away', '0,60,120,180,260,299'], fade: ['.lamp', '0,60,120,180,260,319'],
+  words: ['.swap', '0,60,120,180,260,360,449'],
 };
 const opt = options({ cases: { type: 'string', default: Object.keys(CASES).join() }, press: { type: 'string', default: '' }, at: { type: 'string', default: '' }, times: { type: 'string', default: '' }, limit: { type: 'string', default: '0.001' }, widths: { type: 'string', default: '390x844,1440' } }, {
   page: '시작하는 페이지',
-  more: `--cases     ${Object.keys(CASES).join(', ')}(열기, 돌아오기, 옆 주제, 팝업 열기와 닫기, 테마)
+  more: `--cases     ${Object.keys(CASES).join(', ')}(열기, 돌아오기, 옆 주제, 팝업 열기와 닫기, 테마, 언어)
 --press     위의 경우 대신 누를 것: "#to-all > .back". >로 이으면 마지막 것만 찍음. back과 forward는 브라우저의 단추
 --at        누르기 전에 창의 위에서 200px에 둘 요소. 비우면 처음 누를 것. top이면 맨 위 그대로
 --times     찍을 시각(ms): ${PAGE}`,

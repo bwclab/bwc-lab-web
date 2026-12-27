@@ -24,6 +24,7 @@ export const pages = (page: HTMLElement, path: string) => {
   first.replaceChild(first.importNode(doc.documentElement, true), first.documentElement);
   first.querySelector('.pop')?.removeAttribute('open'); // 구성원의 주소로 연 HTML은 팝업이 열려 있는 것만 스크롤 페이지와 다르다
   first.querySelector('.pop .profile')?.remove();
+  first.querySelector('.lamp')?.setAttribute('aria-checked', 'false'); // 고른 테마가 다크이면 Page.astro가 이미 켜 두었다
   keep(path, first);
 
   return {

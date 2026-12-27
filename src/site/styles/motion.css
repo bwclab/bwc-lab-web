@@ -1,10 +1,10 @@
 /* 페이지 사이의 움직임. 브라우저가 바뀌기 전과 뒤의 그림을 겹쳐 그 사이를 그린다(View Transition). 무엇을 언제 바꾸는지는 behavior/travel.js가 정하고,
-   <html data-going>에 어떤 움직임인지 적는다: in 열기, out 돌아오기, on 옆 주제, pop과 shut 팝업, fade 테마 */
+   <html data-going>에 어떤 움직임인지 적는다: in 열기, out 돌아오기, on 옆 주제, pop과 shut 팝업, fade 테마, words 언어(speak.css) */
 
 /* ---- 세부 페이지를 여닫기: 누른 카드가 파란 카드가 되고 나머지는 물러난다 ----
    둘 사이의 상자(image-pair)가 커지면서 모서리의 둥글기를 지키고, 새 카드가 나올 때까지 그 아래의 색을 보여 준다. 메뉴 줄은 두 페이지가 같으므로 새 그림만 나온다 */
-html[data-going]:not([data-going="pop"], [data-going="shut"], [data-going="fade"]) .bwc .top { view-transition-name: bwc-menu; }
-html[data-going]:not([data-going="fade"]) .bwc .page .hero { view-transition-name: bwc-card; }
+html[data-going]:not([data-going="pop"], [data-going="shut"], [data-going="fade"], [data-going="words"]) .bwc .top { view-transition-name: bwc-menu; }
+html[data-going]:not([data-going="fade"], [data-going="words"]) .bwc .page .hero { view-transition-name: bwc-card; }
 ::view-transition-group(*) { animation-duration: .5s; animation-timing-function: var(--ease); }
 ::view-transition-old(root) { animation: bwc-out .16s ease both; }
 ::view-transition-new(root) { animation: bwc-come .3s ease .1s both; }

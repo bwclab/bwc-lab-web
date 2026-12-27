@@ -36,6 +36,7 @@ export const members = (page: HTMLElement, walk: ReturnType<typeof follow>, leav
     ear.abort();
     pop.hide(); pop.stop();
     box.toggleAttribute('open', open); // HTML의 모습으로
+    if (!open) panel.querySelector('.profile')?.remove();
     now = '';
     shut.removeAttribute('role');
   };

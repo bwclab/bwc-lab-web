@@ -26,10 +26,10 @@ const arrange = (e: Element, inside: Element[]) => {
   inside.forEach((c, i) => { if (e.children[i] !== c) e.insertBefore(c, e.children[i] ?? null); });
 };
 
-/** changed: 목록이 달라질 때마다 부른다. kind: 처음에 고른 종류. 돌려주는 함수는 붙인 것을 떼고 논문과 언어 버튼을 되돌려 놓는다 */
-export const choose = (page: HTMLElement, changed: () => void, kind: string) => {
+/** changed: 목록이 달라질 때마다 부른다. kind: 처음에 고른 종류. kept: 떼기 전에 고른 것 그대로 다시 붙인다. 돌려주는 함수는 붙인 것을 떼고 논문과 언어 버튼을 되돌려 놓고, 고른 것을 돌려준다 */
+export const choose = (page: HTMLElement, changed: () => void, kind: string, kept?: Chosen): (() => Chosen | undefined) => {
   const root = page.querySelector<HTMLElement>('.kinds');
-  if (!root) return () => {};
+  if (!root) return () => undefined;
   const doc = page.ownerDocument, view = doc.defaultView!, lang = page.lang === 'ko' ? 'ko' : 'en', swap = page.querySelector<HTMLAnchorElement>('.swap')!;
   const { rows, tabs, chips, signs, papers, kinds, topics } = read(root), look = library(papers, kinds, topics);
   const one = (q: string) => root.querySelector<HTMLElement>(q)!;
@@ -38,8 +38,8 @@ export const choose = (page: HTMLElement, changed: () => void, kind: string) => 
   // 늦게 시작해서 논문이 모두 보이는 동안(data-plain) 이미 읽고 있었으면 전체를 펼친 채로 둔다
   const late = 'plain' in doc.documentElement.dataset, reading = late && (doc.scrollingElement!.scrollTop > 0 || list.contains(doc.activeElement));
   const wanted = reading ? '' : kind;
-  let now: Chosen = { ...START, kind: kinds.some((k) => k.id === wanted) ? wanted : '', query: input.value, all: reading }, at: Look<(typeof papers)[number]>;
-  if (late || now.query) now.turn = ''; // 이미 보이는 글은 떠오르게 하지 않는다
+  let now: Chosen = kept ?? { ...START, kind: kinds.some((k) => k.id === wanted) ? wanted : '', query: input.value, all: reading }, at: Look<(typeof papers)[number]>;
+  if (late || kept || now.query) now.turn = ''; // 이미 보이는 글은 떠오르게 하지 않는다
 
   const draw = () => {
     at = look(now, set, lang === 'en');
@@ -82,12 +82,14 @@ export const choose = (page: HTMLElement, changed: () => void, kind: string) => 
   const ear = new view.AbortController();
   const on = <K extends keyof HTMLElementEventMap>(e: HTMLElement, kind: K, act: (e: HTMLElementEventMap[K]) => void) => e.addEventListener(kind, act, { signal: ear.signal });
   const stop = () => {
+    const kept = now;
     ear.abort();
     now = { ...START, all: true, turn: '' };
     draw();
     lead();
     nothing.hidden = more.hidden = true;
     list.append(nothing, more);
+    return kept;
   };
   try {
     tabs.forEach((e, i) => on(e, 'click', () => at[`pick${i}`]!()));
