@@ -29,7 +29,7 @@ const Lamp = ({ lang }: { lang: Lang }) => (
 );
 
 // 세부 페이지가 속한 메뉴
-const PART = { home: 'home', topic: 'home', professor: 'professor' };
+const PART = { home: 'home', topic: 'home', member: 'home', professor: 'professor' };
 
 export const Header = ({ lang, page }: { lang: Lang; page: Page }) => {
   const part = NAV.findIndex((n) => n.id === PART[page.view]), current = (i: number) => (i === part ? 'true' : 'false');

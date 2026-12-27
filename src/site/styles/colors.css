@@ -48,3 +48,10 @@
   --bwc-track: #3A4760;
   --bwc-knob: #E9EDF4;
 }
+/* 다크 테마의 팝업은 페이지보다 밝으므로, 그 위의 카드와 선도 한 단계 밝다 */
+:root[data-theme="dark"] .bwc .panel {
+  --bwc-card: #212B3D;
+  --bwc-pill: #243044;
+  --bwc-well: #2B374D;
+  --bwc-line: #2D3749;
+}

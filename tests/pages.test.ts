@@ -20,12 +20,13 @@ test('보여 줄 것이 있는 페이지만 있다', () => {
   const topics = [{ id: 'none', name: 'None' }, { id: 'text', name: 'T', background: 'Why' }, { id: 'paper', name: 'P' }, { id: 'code', name: 'C' }, { id: 'nameless', method: 'How' }];
   const papers = [{ title: 'A', topics: ['paper'] }, { title: 'B', kind: 'code', topics: ['code'] }];
   assert.deepEqual(addresses(labOf({ topics, papers })), ['/ko', '/ko/research/text', '/ko/research/paper', '/ko/research/code']);
+  assert.deepEqual(addresses(labOf({ members: [{ id: 'a', name: 'A', course: 'ms' }, { id: 'b', name: 'B', course: 'phd' }] })), ['/ko', '/ko/members/b', '/ko/members/a']); // 명단의 순서
 });
 
 test('사이트 안으로 가는 모든 링크에 페이지가 있고, # 뒤의 id가 그 페이지에 있다', () => {
-  // 연구 실적과 구성원의 페이지는 아직 만들지 않았다. 만들면 여기서 뺀다
-  const later = /^(\/ko)?\/(publications(\?kind=[\w-]+)?|members\/[\w-]+)$/;
-  const difficult: Partial<RawContent> = { ...some('a', 'b'), professor: { career: [{ what: 'x' }] }, about: { directions: [{ what: 'y', topics: ['a', 'c'] }] } };
+  // 연구 실적의 페이지는 아직 만들지 않았다. 만들면 여기서 뺀다
+  const later = /^(\/ko)?\/publications(\?kind=[\w-]+)?$/;
+  const difficult: Partial<RawContent> = { ...some('a', 'b'), professor: { career: [{ what: 'x' }] }, about: { directions: [{ what: 'y', topics: ['a', 'c'] }] }, members: [{ id: 'm', name: 'M' }] };
   for (const lab of [load('content'), labOf(difficult), labOf(some('a')), labOf({ topics: [{ id: 'card', name: 'Card' }] })]) {
     const drawn = new Map(LANGS.flatMap((lang) => pagesOf(lab).map((p) => [paths.of(lang, p), draw(lab, lang, p)] as const)));
     for (const [from, html] of drawn) {

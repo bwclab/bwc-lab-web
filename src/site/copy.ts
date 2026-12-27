@@ -59,6 +59,7 @@ export const WORDS = {
     dark: ['Dark theme', '다크 테마'],
     openMenu: ['Open menu', '메뉴 열기'],
     closeMenu: ['Close menu', '메뉴 닫기'],
+    close: ['Close', '닫기'],
     backHome: ['Back to Home', '홈으로 돌아가기'],
     backToResearch: ['Back to Research', '연구 분야로 돌아가기'],
   }),

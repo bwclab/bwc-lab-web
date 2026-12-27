@@ -13,5 +13,5 @@ export const paths = {
   /** 스크롤 페이지의 한 곳. id: 메뉴의 부분(professor), 주제의 카드(topic-otfs). 홈은 맨 위라서 #가 붙지 않는다 */
   part: (lang: Lang, id: string) => at(lang, '') + (id === 'home' ? '' : '#' + id),
   /** 있는 페이지(lab/pages.ts)의 주소 */
-  of: (lang: Lang, page: Page) => (page.view === 'topic' ? paths.topic(lang, page.id) : paths[page.view](lang)),
+  of: (lang: Lang, page: Page) => ('id' in page ? paths[page.view](lang, page.id) : paths[page.view](lang)),
 };

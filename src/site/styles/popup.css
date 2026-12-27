@@ -1,0 +1,67 @@
+/* 구성원의 팝업. 창 전체를 덮는 dialog이고, 팝업으로 보이는 것은 그 안의 .panel이다. 창보다 길면 dialog 안에서 스크롤된다.
+   안쪽의 기준 폭(@container)은 페이지의 폭(.floor)이다: 639.98px은 창으로 683.9px */
+.bwc .pop {
+  position: fixed; z-index: 4; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 32px; border: 0;
+  background: var(--bwc-veil); color: var(--bwc-ink); overflow: auto; overscroll-behavior: contain;
+}
+.bwc .pop::backdrop { background: none; }
+.bwc .pop[open], .bwc .pop[popover] { display: flex; }
+.bwc .pop:not(:has(.away)) { display: none; } /* HTML이 닫기까지 오지 않은 팝업 */
+html:has(.bwc :is(.pop:modal, .pop:popover-open)) { background: var(--bwc-under); }
+.bwc .panel { position: relative; width: min(860px, 100%); margin: auto; padding: 40px; border-radius: 28px; background: var(--bwc-raised); }
+
+.bwc .profile { display: grid; grid-template-columns: minmax(0, 320fr) minmax(0, 420fr); gap: 40px; }
+.bwc .profile .tile { border-radius: 20px; background: var(--bwc-card); }
+.bwc .known { display: flex; flex-direction: column; justify-content: space-between; gap: 28px; min-width: 0; }
+.bwc .course { margin: 0; padding-right: 48px; font-size: 17px; line-height: 26px; color: var(--bwc-sub); }
+.bwc .whose { margin: 8px 0 0; font-size: 40px; font-weight: 600; line-height: 1.2; letter-spacing: -0.026em; text-wrap: balance; }
+.bwc .whose:focus { outline: none; }
+.bwc .aka { margin: 4px 0 0; font-size: 18px; line-height: 27px; color: var(--bwc-sub); }
+
+.bwc .pop .table { --wide: 100px; --gap: 16px; }
+.bwc .pop .table.inside .fact { border-color: var(--bwc-line); }
+/* 링크의 줄은 44px 높이의 링크에 맞춘다 */
+.bwc .pop .fact:has(.sites) { padding-block: 10px; }
+.bwc .pop .fact:has(.sites) dt { padding: 9px 0; }
+
+.bwc .sites { display: flex; flex-wrap: wrap; gap: 8px; }
+.bwc .site {
+  position: relative; display: flex; align-items: center; justify-content: center; gap: 9px; min-width: 44px; max-width: 100%; min-height: 44px; border-radius: 22px; background: var(--bwc-card);
+  font-size: 15px; font-weight: 500; line-height: 20px; text-decoration: none; color: var(--bwc-brand); transition: background-color .2s;
+}
+.bwc .site svg { flex: none; }
+.bwc .site span { min-width: 0; overflow-wrap: anywhere; }
+.bwc .site.spelled { padding: 8px 17px 8px 12px; }
+.bwc .site[data-name]::after {
+  content: attr(data-name); position: absolute; top: calc(100% + 6px); left: 50%; padding: 4px 10px; border-radius: 8px; background: var(--bwc-ink);
+  font-size: 13px; line-height: 20px; white-space: nowrap; color: var(--bwc-page); opacity: 0; transform: translate(-50%, -4px); transition: opacity .15s, transform .25s var(--ease); pointer-events: none;
+}
+.bwc .site:is(:hover, :focus-visible) { z-index: 1; }
+.bwc .site:focus-visible::after { opacity: 1; transform: translate(-50%, 0); }
+@media (hover: hover) {
+  .bwc .site:hover { background: var(--bwc-well); }
+  .bwc .site:hover::after { opacity: 1; transform: translate(-50%, 0); }
+}
+
+.bwc .away { position: absolute; top: 22px; right: 22px; display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 22px; color: inherit; transition: background-color .2s; }
+.bwc .away:hover { background: var(--bwc-pill); }
+
+@container (max-width: 759.98px) {
+  .bwc .panel { padding: 32px; }
+  .bwc .profile { gap: 32px; }
+  .bwc .sites { column-gap: 4px; }
+}
+/* 휴대폰에서는 창의 아래 끝에 붙는다 */
+@container (max-width: 639.98px) {
+  .bwc .pop { padding: 40px 0 0; }
+  .bwc .panel { margin: auto 0 0; padding: 20px 20px 24px; border-radius: 24px 24px 0 0; }
+  .bwc .away { top: 14px; right: 12px; }
+  .bwc .profile { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+  .bwc .profile .tile { width: calc(100% - 64px); max-width: 240px; }
+  .bwc .course { font-size: 16px; line-height: 24px; }
+  .bwc .whose { margin-top: 2px; font-size: 32px; }
+  .bwc .pop .fact, .bwc .pop .fact:has(.sites) { grid-template-columns: 100px minmax(0, 1fr); gap: 12px; padding-block: 11px; }
+}
+
+/* 종이에는 스크롤 페이지만 나온다 */
+@media print { .bwc .pop { display: none !important; } }

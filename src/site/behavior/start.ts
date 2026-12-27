@@ -1,6 +1,7 @@
-// 완성된 HTML에 동작을 붙인다: 스크롤을 따라가는 메뉴 표시, 메뉴를 누르면 그 부분으로 가는 것, 휴대폰의 메뉴 버튼, 테마.
+// 완성된 HTML에 동작을 붙인다: 스크롤을 따라가는 메뉴 표시, 메뉴를 누르면 그 부분으로 가는 것, 휴대폰의 메뉴 버튼, 테마, 구성원의 팝업.
 // 상태는 속성으로만 바꾸고 모양은 styles/가 정한다. 자바스크립트가 없으면 링크는 브라우저가 하는 대로 움직인다.
 import { follow } from './follow.js';
+import { members } from './members.ts';
 import { themes } from './theme.ts';
 
 /** page: 가장 바깥 요소(.bwc). 돌려주는 함수는 붙인 것을 모두 뗀다 */
@@ -69,17 +70,20 @@ export const start = (page: HTMLElement) => {
   const fresh = { part: 0, loose: false };
   tell(fresh); // follow는 메뉴가 처음 모습이라고 본다. 뗐다가 다시 붙일 때는 아닐 수 있다
   const walk = follow(page, tell);
-  let stop = () => {}, seen: IntersectionObserver | undefined;
+  const ends: (() => void)[] = []; // 아래에서 붙인 것을 떼는 함수들
+  let seen: IntersectionObserver | undefined;
   const off = () => {
     on = false;
-    walk.stop(); stop(); seen?.disconnect();
+    ends.forEach((end) => end());
+    walk.stop(); seen?.disconnect();
     button.removeEventListener('click', toggle); page.removeEventListener('click', press); view.navigation?.removeEventListener('navigate', turn);
   };
   try {
-    stop = themes(page);
+    ends.push(themes(page));
     button.addEventListener('click', toggle);
     page.addEventListener('click', press);
     view.navigation?.addEventListener('navigate', turn); // 없는 브라우저에서는 브라우저가 하는 대로 둔다
+    ends.push(members(page, walk)); // 팝업이 열린 채로 시작하면 자리와 초점이 정해진다. 아래에서 그것을 읽으므로 먼저 한다
     const state = doc.documentElement.dataset, to = asked(view.location.href), mark = state.wait ?? state.plain, active = doc.activeElement as HTMLElement, at = 'plain' in state && walk.reading();
     state.wait = 'ready'; // 여기까지 와야 시작한 것이다. 동작이 없는 모습은 이제 뗀다. 메뉴가 접혀도 읽던 글은 제자리에 둔다
     delete state.plain;

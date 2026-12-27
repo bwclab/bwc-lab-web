@@ -7,7 +7,10 @@ import { TopicPage } from './TopicPage.tsx';
 import type { View } from './view.tsx';
 
 export const SitePage = ({ page, ...view }: View & { page: Page }) => (
-  <Shell {...view} page={page}>
-    {page.view === 'topic' ? <TopicPage {...view} id={page.id} /> : page.view === 'professor' ? <ProfessorPage {...view} /> : <ScrollPage {...view} />}
+  // 메뉴와 언어 버튼은 팝업을 닫은 뒤에 쓰므로 구성원의 주소에서도 스크롤 페이지의 것이다
+  <Shell {...view} page={page.view === 'member' ? { view: 'home' } : page}>
+    {page.view === 'topic' ? <TopicPage {...view} id={page.id} />
+      : page.view === 'professor' ? <ProfessorPage {...view} />
+      : <ScrollPage {...view} who={page.view === 'member' ? page.id : undefined} />}
   </Shell>
 );

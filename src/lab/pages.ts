@@ -2,13 +2,17 @@
 import { hasPage } from './topics.ts';
 import type { Lab, Professor } from './types.ts';
 
-export type Page = { view: 'home' | 'professor' } | { view: 'topic'; id: string };
+/** member: 그 사람의 팝업이 열린 스크롤 페이지 */
+export type Page = { view: 'home' | 'professor' } | { view: 'topic' | 'member'; id: string };
 
 /** 지도교수의 이력 가운데 내용이 있는 것. 세부 페이지에만 나오고, 하나도 없으면 그 페이지도 없다 */
 export const historyOf = (p: Professor) => (['education', 'career', 'activities'] as const).filter((k) => p[k].length);
-/** 스크롤 페이지, 그리고 보여 줄 것이 있는 세부 페이지 */
+/** 명단에 나오는 순서대로 모든 구성원 */
+export const peopleOf = (lab: Lab) => lab.members.flatMap((l) => l.people);
+/** 스크롤 페이지, 보여 줄 것이 있는 세부 페이지, 구성원 한 사람마다 하나 */
 export const pagesOf = (lab: Lab): Page[] => [
   { view: 'home' },
   ...(historyOf(lab.professor).length ? [{ view: 'professor' } as const] : []),
   ...lab.topics.filter((t) => hasPage(lab, t)).map(({ id }) => ({ view: 'topic', id }) as const),
+  ...peopleOf(lab).map(({ id }) => ({ view: 'member', id }) as const),
 ];

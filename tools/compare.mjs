@@ -1,5 +1,6 @@
 // 시안(bwc-lab-handoff/preview.html)과 사이트를 같은 크롬, 같은 창 크기에서 찍어 픽셀로 비교한다.
 //   npm run build && npm run compare -- --scope "#home" --widths 390,1440
+//   npm run compare -- --page members/m01 --widths 1440x900,390x844
 // 다른 픽셀의 비율이 --limit을 넘는 경우가 하나라도 있으면 종료 코드 1.
 import fs from 'node:fs';
 import http from 'node:http';
@@ -22,13 +23,15 @@ const { values: opt } = parseArgs({
     url: { type: 'string', default: '' },
     port: { type: 'string', default: '0' },
     pictures: { type: 'string', default: 'all' },
+    window: { type: 'boolean', default: false },
     help: { type: 'boolean', default: false },
   },
 });
 if (opt.help) {
   console.log(`--page      비교할 페이지: 비우면 스크롤 페이지, professor, publications, research/<주제 id>, members/<구성원 id>
 --scope     맨 위에서 이 요소의 아래 끝까지만 비교: "#home". 비우면 페이지 전체
---langs     en,ko          --themes  light,dark          --widths  390,768,1040,1440
+--langs     en,ko          --themes  light,dark          --widths  390,768,1040,1440. 높이도 다르면 1440x900,390x844
+--window    페이지 전체가 아니라 창에 보이는 것만 비교. 구성원의 팝업은 창에 붙어 있으므로 늘 이렇게 한다
 --height    창의 높이(900)  --limit   넘으면 실패로 보는 비율, %(0.05)
 --out       그림을 둘 폴더(compare)  --pictures  all, 또는 different(다른 픽셀이 있는 경우만 그림을 저장)
 --url       이미 띄운 사이트의 주소. 비우면 dist/를 직접 띄움  --port  그때의 포트(비우면 빈 포트)
@@ -38,8 +41,8 @@ if (opt.help) {
 const stop = (why) => { console.error(why); process.exit(2); };
 const list = (s) => s.split(',').map((x) => x.trim()).filter(Boolean);
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
-const langs = list(opt.langs), themes = list(opt.themes), widths = list(opt.widths).map(Number), height = Number(opt.height), limit = Number(opt.limit);
-if (langs.some((l) => !['en', 'ko'].includes(l)) || themes.some((t) => !['light', 'dark'].includes(t)) || [...widths, height, limit].some((n) => !Number.isFinite(n))) stop('언어는 en, ko, 테마는 light, dark, 폭과 높이와 기준은 숫자여야 합니다. --help');
+const langs = list(opt.langs), themes = list(opt.themes), height = Number(opt.height), sizes = list(opt.widths).map((s) => { const [w, h = height, ...more] = s.split('x').map(Number); return { width: more.length ? NaN : w, height: h }; }), limit = Number(opt.limit);
+if (langs.some((l) => !['en', 'ko'].includes(l)) || themes.some((t) => !['light', 'dark'].includes(t)) || [...sizes.flatMap((s) => [s.width, s.height]), limit].some((n) => !Number.isFinite(n))) stop('언어는 en, ko, 테마는 light, dark, 폭과 높이와 기준은 숫자여야 합니다(폭은 390, 높이도 적으면 390x844). --help');
 
 const design = path.join(root, 'bwc-lab-handoff', 'preview.html');
 if (!fs.existsSync(design)) stop(`시안이 없습니다: ${design}\nbwc-lab-handoff/는 저장소에 없는 폴더입니다. 저장소의 맨 위에 두고 다시 실행하세요.`);
@@ -50,6 +53,8 @@ if (!chrome) stop('크롬을 찾지 못했습니다. 환경 변수 CHROME에 실
 const [kind, id] = opt.page.split('/');
 const query = { '': {}, professor: { page: 'professor' }, publications: { page: 'papers' }, research: { page: 'topic', topic: id }, members: { who: id } }[kind];
 if (!query) stop(`모르는 페이지: ${opt.page}. --help`);
+const windowed = opt.window || kind === 'members';
+if (windowed && opt.scope) stop('--scope는 창에 보이는 것만 비교할 때(--window, 구성원의 팝업) 함께 쓸 수 없습니다. --help');
 const designAt = (lang, theme) => `${pathToFileURL(design)}?${new URLSearchParams({ lang, theme, ...query })}`;
 const siteAt = (base, lang) => base.replace(/\/$/, '') + (lang === 'ko' ? '/ko' : '') + (opt.page ? '/' + opt.page : lang === 'ko' ? '' : '/');
 
@@ -69,7 +74,7 @@ const serve = async () => {
 };
 
 // ---- 찍기 ----
-const shoot = async (browser, url, { width, theme, stored }) => {
+const shoot = async (browser, url, { width, height, theme, stored }) => {
   const context = await browser.createBrowserContext(), page = await context.newPage(), errors = [];
   try {
     page.on('pageerror', (e) => errors.push(String(e)));
@@ -81,11 +86,16 @@ const shoot = async (browser, url, { width, theme, stored }) => {
     if (answer && !answer.ok() && url.startsWith('http')) throw new Error(`${answer.status()} ${url}`);
     await page.waitForSelector('.foot');
     await page.evaluate(async () => {
+      for (const i of document.images) i.loading = 'eager'; // 화면에 가까워질 때 받는 사진도 지금 받는다. 그러지 않으면 decode가 끝나지 않는다
       await document.fonts.ready;
       await Promise.all([...document.images].map((i) => i.decode().catch(() => {})));
       await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
     });
     if (!(await page.evaluate(() => [...document.fonts].some((f) => /BWC Sans/.test(f.family) && f.status === 'loaded')))) throw new Error('글꼴을 불러오지 못했습니다: ' + url);
+    if (windowed) {
+      if (kind === 'members' && !(await page.evaluate(() => document.querySelector('.pop')?.matches(':modal, :popover-open')))) throw new Error('팝업이 열리지 않았습니다: ' + url);
+      return { image: PNG.sync.read(Buffer.from(await page.screenshot())), errors };
+    }
     const full = await page.evaluate((scope) => {
       const e = scope ? document.querySelector(scope) : document.documentElement;
       return e && Math.ceil(scope ? e.getBoundingClientRect().bottom + scrollY : e.scrollHeight);
@@ -113,12 +123,12 @@ const compare = (a, b) => {
 
 const server = opt.url ? null : await serve(), base = opt.url || `http://127.0.0.1:${server.address().port}`;
 const browser = await puppeteer.launch({ executablePath: chrome, headless: true, args: ['--force-color-profile=srgb', '--hide-scrollbars'] });
-const out = path.resolve(opt.out), cases = langs.flatMap((lang) => themes.flatMap((theme) => widths.map((width) => ({ lang, theme, width })))), rows = [];
+const out = path.resolve(opt.out), cases = langs.flatMap((lang) => themes.flatMap((theme) => sizes.map((size) => ({ lang, theme, ...size })))), rows = [];
 fs.mkdirSync(out, { recursive: true });
 let failed = 0;
 const work = async () => {
   for (let c; (c = cases.shift());) {
-    const name = [opt.page.replace('/', '-') || 'scroll', c.lang, c.theme, c.width].join('-');
+    const name = [opt.page.replace('/', '-') || 'scroll', c.lang, c.theme, sizes.some((s) => s.width === c.width && s.height !== c.height) ? `${c.width}x${c.height}` : c.width].join('-');
     try {
       // 크롬은 같은 페이지도 드물게 모서리의 색을 1단계 다르게 그린다. 다르면 두 번까지 다시 찍고, 그 횟수를 표에 적는다
       let a, b, found, again = -1;
@@ -137,5 +147,5 @@ try { await Promise.all([1, 2, 3, 4].map(work)); } finally { await browser.close
 
 const place = (r) => langs.indexOf(r.언어) * 1e6 + themes.indexOf(r.테마) * 1e5 + r.폭;
 console.table(rows.sort((x, y) => place(x) - place(y)));
-console.log(`${opt.page || '스크롤 페이지'}${opt.scope ? ` 맨 위부터 ${opt.scope}까지` : ' 전체'}: ${rows.length}가지 중 ${failed}가지 실패(기준 ${limit}%). 그림: ${out}`);
+console.log(`${opt.page || '스크롤 페이지'}${opt.scope ? ` 맨 위부터 ${opt.scope}까지` : windowed ? ' 창에 보이는 것' : ' 전체'}: ${rows.length}가지 중 ${failed}가지 실패(기준 ${limit}%). 그림: ${out}`);
 process.exitCode = failed ? 1 : 0;

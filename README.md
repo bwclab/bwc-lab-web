@@ -19,7 +19,10 @@ npm run compare   # 만든 사이트를 시안과 픽셀로 비교(아래)
 
 ```
 npm run compare -- --scope "#home" --langs ko --themes light,dark --widths 390,1440
+npm run compare -- --page members/m03 --widths 390x844,1440x900
 ```
+
+구성원의 팝업은 창에 붙어 있으므로 페이지 전체가 아니라 창에 보이는 것을 비교합니다. 다른 페이지도 그렇게 하려면 `--window`를 붙입니다.
 
 ## 폴더
 
@@ -30,6 +33,6 @@ npm run compare -- --scope "#home" --langs ko --themes light,dark --widths 390,1
 | `src/lab/` | 내용의 타입, 읽기, 정리, 길이와 형식 확인 |
 | `src/site/` | 화면의 React 컴포넌트, 고정 문구(`copy.ts`), 주소(`paths.ts`) |
 | `src/site/styles/` | CSS. 색은 `colors.css`에만 적음 |
-| `src/site/behavior/` | 완성된 HTML에 붙는 동작(메뉴 표시, 테마) |
+| `src/site/behavior/` | 완성된 HTML에 붙는 동작(메뉴 표시, 테마, 구성원 팝업) |
 | `src/layouts/`, `src/pages/` | 페이지의 틀과 주소 |
 | `tests/`, `tools/` | 테스트, 시안과 비교하는 도구 |
