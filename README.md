@@ -47,6 +47,14 @@ npm run film -- --cases open,back --langs ko --themes light --widths 390x844,144
 npm run film -- --press "#to-all > .back"
 ```
 
+## 배포
+
+사이트의 주소는 https://bwclab.vercel.app 입니다. 이 저장소의 `main`에 푸시하면 Vercel의 프로젝트 `bwclab`이 `npm run build`로 만들어 내보내고, 1분이 걸리지 않습니다. 다른 브랜치를 푸시하면 미리보기 주소가 따로 생기고, Vercel에 로그인해야 열립니다.
+
+Vercel의 설정은 Framework Preset이 Astro, Node가 24.x이고, 환경 변수는 없습니다(사이트의 주소는 대표 주소에서 읽음).
+
+잘못된 배포는 Vercel의 프로젝트 화면(Overview)의 Production Deployment에서 Instant Rollback으로 되돌립니다. 무료 플랜은 바로 앞의 배포로만 되돌릴 수 있습니다. 되돌린 뒤에는 `main`에 푸시해도 사이트에 나오지 않으므로, 고친 배포를 같은 자리의 Manage에서 골라 다시 내보냅니다.
+
 ## 폴더
 
 | 위치 | 내용 |

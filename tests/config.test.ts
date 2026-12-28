@@ -33,5 +33,6 @@ test('대표 도메인의 자리에 온 주소를 적으면 멈춘다. SITE_URL�
 
 test('SITE_NOINDEX는 값이 있으면 무엇이든 켜지고, 빈 글은 없는 것이다', async () => {
   const off = async (env: Env) => (await read(env))[1];
-  assert.deepEqual([await off({}), await off({ SITE_NOINDEX: '' }), await off({ SITE_NOINDEX: '1' }), await off({ SITE_NOINDEX: 'false' })], ['false', 'false', 'true', 'true']);
+  for (const env of [{}, { SITE_NOINDEX: '' }]) assert.equal(await off(env), 'false');
+  for (const SITE_NOINDEX of ['1', '0', 'false', ' ']) for (const env of [{}, { SITE_URL: 'https://example.org' }]) assert.equal(await off({ ...env, SITE_NOINDEX }), 'true');
 });
