@@ -29,7 +29,7 @@ export const TopicPage = ({ lab, lang, edit, id }: View & { id: string }) => {
   return (
     <div className="page fields">
       <TabbedHero
-        label={pick(lang, WORDS.others)} cols={colsOf(n)}
+        label={pick(lang, WORDS.subjects)} cols={colsOf(n)}
         tabs={topics.map((o) => <a className="sub" key={o.id} id={'tab-' + o.id} href={paths.topic(lang, o.id)} aria-current={o === t ? 'page' : undefined}>{pick(lang, o.name)}</a>)}
       >
         <Back lang={lang} to={paths.part(lang, 'topic-' + id)} name={WORDS.research} say={WORDS.backToResearch} from="home" />

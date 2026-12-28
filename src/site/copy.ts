@@ -28,8 +28,9 @@ export const WORDS = {
     topics: ['All topics', '전체 주제'],
     noneFound: ['No papers found', '검색 결과가 없습니다'],
     showAll: ['Show all papers', '전체 논문 보기'],
-    /** 주제의 세부 페이지에서 다른 주제로 가는 탭과 링크를 읽어 주는 이름 */
-    others: ['Research topics', '연구 주제'],
+    /** 주제의 세부 페이지에서 읽어 주는 이름: 위의 탭 줄과, 맨 아래의 이전·다음 주제 */
+    subjects: ['Research topics', '연구 주제'],
+    others: ['Other research topics', '다른 연구 주제'],
     kinds: ['Kinds of papers', '논문 종류'],
     press: ['In press', '게재 예정'],
     photo: ['Photo', '사진'],

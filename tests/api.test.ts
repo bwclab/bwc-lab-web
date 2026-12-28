@@ -93,7 +93,7 @@ test('함수는 하나씩 따로 묶이므로 저장소의 다른 파일을 부�
   assert.deepEqual(fs.readdirSync('api').sort(), ['publish.ts', 'wake.ts']);
   for (const f of fs.readdirSync('api')) assert.doesNotMatch(fs.readFileSync(`api/${f}`, 'utf8'), /^\s*import |\bimport\(|\bfrom '/m, f);
   const { $schema, regions, crons, headers, ...rest } = JSON.parse(fs.readFileSync('vercel.json', 'utf8'));
-  assert.deepEqual([regions, crons.map((c: { path: string }) => c.path), headers.map((h: { source: string }) => h.source), rest], [['icn1'], ['/api/wake'], ['/photos/(.*)'], {}]);
+  assert.deepEqual([regions, crons.map((c: { path: string }) => c.path), headers.map((h: { source: string }) => h.source), rest], [['icn1'], ['/api/wake'], ['/photos/(.*)', '/admin(/.*)?'], {}]);
 });
 
 test('예약은 날마다 한 번이고, 올린 SVG를 주소로 바로 열어도 스크립트가 돌지 않는다', () => {
@@ -106,4 +106,12 @@ test('예약은 날마다 한 번이고, 올린 SVG를 주소로 바로 열어�
   assert.ok(![...rules.keys()].some((name) => name.startsWith('script-src')));
   assert.ok(rules.has('sandbox') && !rules.get('sandbox')!.includes('allow-scripts'));
   assert.equal(its.get('x-content-type-options'), 'nosniff');
+});
+
+test('수정 화면은 다른 사이트의 틀에 들어가지 않는다. 왼쪽의 페이지는 같은 사이트의 틀이다', () => {
+  const { headers } = JSON.parse(fs.readFileSync('vercel.json', 'utf8')) as { headers: { source: string; headers: { key: string; value: string }[] }[] };
+  const admin = headers.find((h) => h.source.startsWith('/admin'))!, on = new RegExp(`^${admin.source}$`);
+  for (const path of ['/admin', '/admin/', '/admin/page', '/admin/index.html']) assert.match(path, on);
+  for (const path of ['/', '/ko', '/administrator', '/members/m01', '/ko/admin']) assert.doesNotMatch(path, on);
+  assert.deepEqual(admin.headers, [{ key: 'Content-Security-Policy', value: "frame-ancestors 'self'" }]);
 });
