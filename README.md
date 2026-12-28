@@ -1,6 +1,6 @@
 # BWC Lab 홈페이지
 
-영남대학교 무선통신 연구실 홈페이지. Astro가 빌드할 때 모든 페이지를 HTML로 만듭니다. 내용은 `content/`에서 옵니다. 방문자는 미리 만든 HTML을 받습니다. 초기 설정과 화면 동작에 필요한 스크립트는 HTML에 들어 있습니다.
+영남대학교 무선통신 연구실 홈페이지. Astro가 빌드할 때 모든 페이지를 HTML로 만듭니다. 내용은 수정 화면에서 사이트에 반영한 것이고, 빌드가 DB(Supabase)에서 읽습니다. 방문자는 미리 만든 HTML을 받으므로 DB가 멈춰도 사이트는 그대로 나옵니다. 초기 설정과 화면 동작에 필요한 스크립트는 HTML에 들어 있습니다.
 
 ## 실행
 
@@ -16,6 +16,16 @@ npm run compare   # 만든 사이트를 시안과 픽셀로 비교(아래)
 npm run film      # 움직이는 도중을 시안과 픽셀로 비교(아래)
 ```
 
+빌드와 개발 서버가 읽는 내용은 아래에서 먼저 맞는 것입니다.
+
+| 조건 | 내용 |
+|---|---|
+| `CONTENT`에 폴더를 주면(`.env`나 환경 변수) | 그 폴더 |
+| DB의 주소와 키가 있으면(`.env`나 환경 변수, 아래의 "수정 화면") | DB의 가장 최근 버전 |
+| 둘 다 없으면 | `content/`(처음 내용). Vercel의 운영 배포에서는 이때 빌드가 멈춤 |
+
+DB의 내용은 `node_modules/.astro/content/`에 받아서 만듭니다. 받아 둔 사진은 다시 받지 않습니다. 끊기거나 DB가 바쁘면 세 번 더 해 보고, 그래도 안 되면 빌드가 멈춥니다. `content/`로 대신 만들지 않습니다. 저장소에 없는 사진은 빼고 만들고 경고를 적습니다. 사이트를 만든 버전의 번호는 `/admin/version.json`에 있습니다(DB에서 받은 내용이 아니면 0).
+
 배포에 맞추는 환경 변수는 둘이고, 빌드할 때 읽습니다. 주지 않아도 빌드됩니다. 수정 화면의 환경 변수는 따로 있습니다(아래의 "수정 화면").
 
 | 환경 변수 | 주면 | 주지 않으면 |
@@ -27,7 +37,7 @@ npm run film      # 움직이는 도중을 시안과 픽셀로 비교(아래)
 
 없는 주소에는 정적 호스팅이 `dist/404.html`을 돌려줍니다. 이 파일 하나에 두 언어의 화면이 있고, 주소가 `/ko`이거나 `/ko/`로 시작하면 한국어가 나옵니다. `npm run preview`에서도 볼 수 있습니다.
 
-`npm run compare`와 `npm run film`에는 크롬과 `bwc-lab-handoff/` 폴더(저장소에 없음)가 필요합니다. 고를 수 있는 것은 `npm run compare -- --help`로 봅니다. 둘 다 시안의 내용으로 빌드한 `dist/`와 비교합니다. `content/`의 내용으로 다시 빌드하려면 `CONTENT` 없이 빌드합니다.
+`npm run compare`와 `npm run film`에는 크롬과 `bwc-lab-handoff/` 폴더(저장소에 없음)가 필요합니다. 고를 수 있는 것은 `npm run compare -- --help`로 봅니다. 둘 다 시안의 내용으로 빌드한 `dist/`와 비교합니다. 비교가 끝나면 `CONTENT` 없이 다시 빌드합니다.
 
 ```
 CONTENT=bwc-lab-handoff/site/content npm run build
@@ -69,7 +79,7 @@ npm run film -- --press "#to-all > .back"
 | `PUBLIC_SUPABASE_URL` | 프로젝트의 주소(`https://example.supabase.co`) |
 | `PUBLIC_SUPABASE_PUBLISHABLE_KEY` | 공개해도 되는 키(`sb_publishable_…`) |
 
-둘 다 브라우저에 공개되는 값이고 빌드할 때 들어갑니다. `.env.example`을 `.env`로 복사해서 적습니다. 둘 다 없으면 수정 화면이 저장소에 연결되지 않은 모습으로 빌드됩니다. 하나만 있거나, 키 자리에 공개 키 하나가 아닌 것(비밀 키 `sb_secret_…`, 예전 방식의 `anon`과 `service_role`, 이어 붙인 키 여러 개)을 적으면 빌드가 멈춥니다.
+둘 다 브라우저에 공개되는 값이고 빌드할 때 들어갑니다. `.env.example`을 `.env`로 복사해서 적습니다. 둘 다 없으면 수정 화면이 저장소에 연결되지 않은 모습으로 빌드되고, 방문자 화면은 `content/`로 만듭니다. 하나만 있거나, 키 자리에 공개 키 하나가 아닌 것(비밀 키 `sb_secret_…`, 예전 방식의 `anon`과 `service_role`, 이어 붙인 키 여러 개)을 적으면 빌드가 멈춥니다.
 
 ### 로컬에서 돌려 보기
 
@@ -86,6 +96,8 @@ npm run dev                               # http://localhost:4321/admin
 npx supabase stop
 ```
 
+DB를 연결하면 방문자 화면도 `content/`가 아니라 DB의 가장 최근 버전으로 나옵니다. 내용은 띄울 때 한 번 받습니다. 사이트를 다시 만드는 함수(`api/`)는 배포된 곳에만 있으므로, 로컬에서 반영한 것을 보려면 `npm run dev`를 다시 띄우거나 다시 빌드합니다.
+
 로그인까지 해 보려면 Google Cloud에서 OAuth 클라이언트를 만들어 승인된 리디렉션 URI에 `http://127.0.0.1:54321/auth/v1/callback`을 넣고, `SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID`와 `SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET`을 환경 변수로 준 뒤 `supabase start`를 합니다.
 
 로컬 Supabase는 Docker가 이 컴퓨터의 모든 네트워크 주소로 엽니다. 믿을 수 있는 망에서만 쓰고, 끝나면 `npx supabase stop`으로 끕니다.
@@ -99,11 +111,13 @@ npx supabase stop
 | `versions` | 사이트에 반영한 내용 전체의 기록. 가장 최근 것이 방문자 화면 | 읽기, 더하기 |
 | 저장소의 `photos` | 올린 사진. 공개하지 않음. 10MB까지, PNG, JPEG, WebP, GIF, SVG | 읽기, 올리기 |
 
-그 밖의 사람은 로그인했더라도 아무것도 읽거나 고칠 수 없습니다. 누가 수정 권한이 있는지는 DB의 함수 `private.editor()` 한 곳에서 정하고, `tests/db.test.ts`가 확인합니다.
+로그인하지 않은 사람은 사이트에 이미 나오는 둘만 읽습니다: 가장 최근 버전의 번호와 내용(함수 `public.live()`), 그 내용이 쓰는 사진. 빌드가 이것으로 읽습니다. 누가 언제 반영했는지, 예전 버전, 초안, 명단, 반영하지 않은 사진은 읽을 수 없습니다.
 
-표나 권한을 바꾸려면 `supabase/migrations/`에 새 파일을 더합니다(`npx supabase migration new <이름>`). 이미 실제 프로젝트에 올린 파일은 고치지 않습니다. 로컬에서는 `npx supabase db reset`으로 처음부터 다시 만들고, 실제 프로젝트에는 `npx supabase link`로 연결한 뒤 `npx supabase db push --remote`로 올립니다(`--remote`가 없으면 로컬에 올림). 화면이 새 열을 쓰면 DB에 먼저 올리고 배포합니다.
+그 밖에는 로그인했더라도 수정 권한이 없으면 아무것도 읽거나 고칠 수 없습니다. 누가 수정 권한이 있는지는 DB의 함수 `private.editor()` 한 곳에서 정하고, `tests/db.test.ts`가 확인합니다.
 
-첫 내용은 `node tools/seed.mjs <파일>`이 만든 SQL을 대시보드의 SQL Editor에서 돌려 넣습니다. 이미 내용이 있으면 넣지 않고 그만둡니다.
+표나 권한을 바꾸려면 `supabase/migrations/`에 새 파일을 더합니다(`npx supabase migration new <이름>`). 이미 실제 프로젝트에 올린 파일은 고치지 않습니다. 로컬에서는 `npx supabase db reset`으로 처음부터 다시 만들고, 실제 프로젝트에는 `npx supabase link`로 연결한 뒤 `npx supabase db push --remote`로 올립니다(`--remote`가 없으면 로컬에 올림). 화면이나 빌드가 새 열이나 함수를 쓰면 DB에 먼저 올리고 배포합니다.
+
+첫 내용은 `node tools/seed.mjs <파일>`이 `content/`로 만든 SQL을 대시보드의 SQL Editor에서 돌려 넣습니다. 이미 내용이 있으면 넣지 않고 그만둡니다.
 
 ### 수정 권한을 더하고 빼기
 
@@ -111,7 +125,7 @@ Supabase 대시보드의 Table Editor에서 `editors`에 줄을 더하거나 지
 
 ### 실제 프로젝트의 설정
 
-`supabase/config.jsonc`는 로컬에만 쓰입니다. 실제 프로젝트는 대시보드에서 아래와 같게 맞춥니다.
+`supabase/config.jsonc`는 로컬에만 쓰입니다. 실제 프로젝트는 `supabase/migrations/`를 먼저 올리고(위의 "표") 대시보드에서 아래와 같게 맞춥니다. Hooks에서 고를 함수를 migration이 만듭니다.
 
 | 자리 | 값 |
 |---|---|
@@ -127,17 +141,52 @@ Google은 여섯 달 동안 쓰이지도 설정이 바뀌지도 않은 OAuth 클
 
 사이트의 주소는 https://bwclab.vercel.app 입니다. 이 저장소의 `main`에 푸시하면 Vercel의 프로젝트 `bwclab`이 `npm run build`로 만들어 내보내고, 1분이 걸리지 않습니다. 다른 브랜치를 푸시하면 미리보기 주소가 따로 생기고, Vercel에 로그인해야 열립니다.
 
-Vercel의 설정은 Framework Preset이 Astro, Node가 24.x이고, 환경 변수는 수정 화면의 둘입니다(사이트의 주소는 대표 주소에서 읽음).
+수정 화면에서 반영하면 DB의 `versions`에 새 버전이 더해지고, 화면이 `/api/publish`를 부릅니다. 이 함수가 Vercel에 알리면(deploy hook) 같은 프로젝트가 `main`과 그 버전의 내용으로 사이트를 다시 만듭니다. 빌드가 멈추면 앞의 사이트가 그대로 남습니다. 무료 플랜의 배포는 푸시한 것까지 합쳐 하루 100번입니다.
 
-잘못된 배포는 Vercel의 프로젝트 화면(Overview)의 Production Deployment에서 Instant Rollback으로 되돌립니다. 무료 플랜은 바로 앞의 배포로만 되돌릴 수 있습니다. 되돌린 뒤에는 `main`에 푸시해도 사이트에 나오지 않으므로, 고친 배포를 같은 자리의 Manage에서 골라 다시 내보냅니다.
+| 함수(`api/`) | 하는 일 |
+|---|---|
+| `POST /api/publish` | 로그인한 사람의 토큰으로 `editors`를 읽어 수정 권한을 확인하고, 사이트를 다시 만들라고 알림. 대답의 뜻은 파일 맨 위 |
+| `GET /api/wake` | DB에 가장 최근 버전의 번호를 물음. 무료 프로젝트는 7일 동안 거의 쓰지 않으면 멈추므로 하루에 한 번 한국의 새벽 4시대에 저절로 불림 |
+
+함수의 지역(서울), 예약 실행, 올린 사진(`/photos/`)의 머리글은 `vercel.json`에 있습니다. 함수의 파일은 하나씩 따로 묶이므로 저장소의 다른 파일을 부르지 않습니다.
+
+Vercel의 설정은 Framework Preset이 Astro, Node가 24.x이고, 환경 변수는 셋입니다(사이트의 주소는 대표 주소에서 읽음). 모두 Production에 넣고, 바꾼 뒤에는 다시 배포해야 쓰입니다.
+
+| 환경 변수 | 내용 |
+|---|---|
+| `PUBLIC_SUPABASE_URL`, `PUBLIC_SUPABASE_PUBLISHABLE_KEY` | 수정 화면의 둘과 같음. 빌드와 함수도 씀 |
+| `DEPLOY_HOOK` | **비밀값.** 사이트를 다시 만들라고 알리는 주소이고, 아는 사람은 누구나 부를 수 있음. 프로젝트의 Settings → Git → Deploy Hooks에서 `main`으로 만들고, Settings → Environment Variables에 Sensitive로 넣음. 저장소와 `.env`에는 적지 않음. 새어 나갔으면 그 자리에서 지우고 새로 만듦 |
+
+잘못된 배포는 Vercel의 프로젝트 화면(Overview)의 Production Deployment에서 Instant Rollback으로 되돌립니다. 무료 플랜은 바로 앞의 배포로만 되돌릴 수 있습니다. 되돌린 뒤에는 `main`에 푸시해도 사이트에 나오지 않으므로, 고친 배포를 같은 자리의 Manage에서 골라 다시 내보냅니다. 수정 화면에서 반영한 것도 그때까지는 사이트에 나오지 않습니다.
+
+### 백업
+
+Supabase의 무료 플랜에는 자동 백업이 없습니다. 사이트에 반영된 내용과 사진을 가끔 받아 둡니다. 받을 때마다 새 폴더를 씁니다: 있던 백업에 덮어쓰다가 끊기면 두 버전이 섞입니다. 초안, 예전 버전, 명단은 들어가지 않습니다. `.env`에 실제 프로젝트의 주소와 키를 적고 돌립니다.
+
+```
+node tools/pull.mjs backup-2026-12-28          # JSON 8개, photos/, version.json
+CONTENT=backup-2026-12-28 npm run build        # 받아 둔 것으로 같은 사이트를 만듦
+```
+
+### 문제가 생겼을 때
+
+- **DB가 멈췄을 때**: 수정 화면이 열리지 않고 반영한 것이 나오지 않습니다. 방문자 화면은 그대로입니다. Supabase 대시보드에서 프로젝트를 열어 되살립니다. 멈춘 지 1년 안에 할 수 있습니다. 되살아나면 수정 화면에서 다시 반영하거나 Vercel에서 다시 배포합니다.
+- **DB가 오래 안 되는데 사이트를 고쳐야 할 때**: 받아 둔 폴더를 저장소에 넣고(예: `backup-2026-12-28/`), Vercel의 환경 변수에 `CONTENT`를 그 폴더의 이름으로 넣은 뒤 `main`에 푸시합니다. 그동안에는 수정 화면에서 반영해도 사이트에 나오지 않습니다. DB가 돌아오면 `CONTENT`를 지우고 다시 배포합니다.
+- **새 DB에 되살릴 때**:
+  1. Supabase에 프로젝트를 만들어 `supabase/migrations/`를 올리고, 그다음에 위의 "실제 프로젝트의 설정"대로 맞춥니다.
+  2. `node tools/seed.mjs <파일> <받아 둔 폴더>`가 만든 SQL을 SQL Editor에서 돌립니다. 버전의 번호는 1부터 다시 시작합니다.
+  3. 받아 둔 `photos/`의 사진을 대시보드의 Storage에서 `photos` 저장소에 같은 이름으로 올립니다.
+  4. `editors`에 수정 권한이 있는 사람을 넣습니다.
+  5. Vercel의 `PUBLIC_SUPABASE_URL`과 `PUBLIC_SUPABASE_PUBLISHABLE_KEY`를 새 프로젝트의 것으로 바꾸고 다시 배포합니다.
 
 ## 폴더
 
 | 위치 | 내용 |
 |---|---|
-| `content/` | 사이트의 내용(JSON 8개) |
+| `content/` | 처음 내용(JSON 8개). DB를 연결하지 않았을 때와 새 DB의 첫 내용을 만들 때 씀. 수정 화면에서 고친 것은 들어오지 않음 |
+| `api/`, `vercel.json` | 서버 쪽 함수 둘과 Vercel의 설정 |
 | `public/` | 그림(`content/images/`), 논문의 코드 파일(`content/code/`), 탭의 아이콘(`favicon.svg`, `favicon.ico`)과 휴대폰 홈 화면의 아이콘(`apple-touch-icon.png`). 아이콘의 글자는 BWC Sans의 윤곽. 공유용 그림(`share-en.png`, `share-ko.png`, 아래) |
-| `src/lab/` | 내용의 타입, 읽기, 정리, 길이와 형식 확인 |
+| `src/lab/` | 내용의 타입, DB에서 받기(`pull.ts`), 읽기, 정리, 길이와 형식 확인 |
 | `src/site/` | 화면의 React 컴포넌트, 고정 문구(`copy.ts`), 주소(`paths.ts`), 페이지마다의 제목과 설명(`head.ts`), `robots.txt`와 `sitemap.xml`의 글(`robots.ts`) |
 | `src/site/fonts/` | 글꼴(BWC Sans)과 라이선스(OFL) |
 | `src/site/styles/` | CSS. 색은 `colors.css`에만 적음 |
@@ -146,7 +195,7 @@ Vercel의 설정은 Framework Preset이 Astro, Node가 24.x이고, 환경 변수
 | `src/layouts/`, `src/pages/` | 페이지의 틀과 주소 |
 | `src/admin/` | 수정 화면(`/admin`). 방문자 화면과 스타일과 스크립트를 나누어 씀 |
 | `supabase/` | 로컬 Supabase의 설정과 표, 권한(`migrations/`) |
-| `tests/`, `tools/` | 테스트, 시안과 비교하는 도구, 지도의 자료를 만드는 도구, 공유용 그림을 만드는 도구, DB의 첫 내용을 만드는 도구 |
+| `tests/`, `tools/` | 테스트, 시안과 비교하는 도구, 지도의 자료를 만드는 도구, 공유용 그림을 만드는 도구, DB의 첫 내용을 만드는 도구, 반영된 내용을 받아 두는 도구 |
 
 ## 공유용 그림
 

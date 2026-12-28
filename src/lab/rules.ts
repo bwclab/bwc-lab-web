@@ -39,6 +39,9 @@ export const address = (u: unknown): string => {
 /** 논문의 코드로 이 사이트에 올려 둔 파일의 주소. 내용에는 앞의 / 없이 적고 load.ts가 붙인다 */
 export const FILE = /^\/content\/code\/[^/\\?#%]*[^/\\?#%.]$/;
 
+/** 수정 화면에서 올린 그림. 내용에 적힌 그대로다. 이름은 올릴 때 짓는다(admin/store.ts): 이 모양이 아니면 받지도 쓰지도 않는다 */
+export const PHOTO = /^photos\/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}\.(png|jpg|webp|gif|svg)$/;
+
 /** 연락처의 지도에 그림이 아니라 자리를 적었으면 그것 */
 export const placeOf = (map: RawContact['map']): RawPlace | null => {
   const m = typeof map === 'object' && map && !('src' in map && map.src) ? map as RawPlace : null;

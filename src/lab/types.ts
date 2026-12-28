@@ -1,4 +1,4 @@
-// 내용의 타입. Raw로 시작하는 것은 content/*.json(나중에는 DB)에 적힌 그대로이고, 나머지는 prepare가 정리한 것.
+// 내용의 타입. Raw로 시작하는 것은 content/*.json이나 DB에 적힌 그대로이고, 나머지는 prepare가 정리한 것.
 // 파일 8개와 그 가운데 site(객체), topics와 papers(목록)는 있어야 한다. 그 안의 항목은 비어 있을 수 있으므로 없을 수 있는 것으로 둔다.
 
 export type Lang = 'en' | 'ko';

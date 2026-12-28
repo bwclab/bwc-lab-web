@@ -1,14 +1,16 @@
-// content/*.json으로 빈 DB에 넣을 첫 내용의 SQL을 만든다. DB에는 접속하지 않는다.
-//   node tools/seed.mjs <파일>
+// content/*.json이나 받아 둔 폴더(tools/pull.mjs)의 내용으로 빈 DB에 넣을 첫 내용의 SQL을 만든다. DB에는 접속하지 않는다.
+//   node tools/seed.mjs <파일> [폴더]
 // 한 문장이어서 중간에 실패하면 아무것도 남지 않고, 이미 내용이 있는 DB에서는 그만둔다.
 import fs from 'node:fs';
+import path from 'node:path';
 
-const [file] = process.argv.slice(2);
-if (!file) throw new Error('SQL을 쓸 파일을 적으세요: node tools/seed.mjs <파일>');
+const [file, dir = path.join(import.meta.dirname, '../content')] = process.argv.slice(2);
+if (!file) throw new Error('SQL을 쓸 파일을 적으세요: node tools/seed.mjs <파일> [폴더]');
 
 const ONES = ['site', 'professor', 'about', 'recruitment', 'contact'], LISTS = ['topics', 'papers', 'members'];
-const read = (name) => JSON.parse(fs.readFileSync(new URL(`../content/${name}.json`, import.meta.url), 'utf8'));
-const lab = Object.fromEntries([...ONES.map((name) => [name, read(name)]), ...LISTS.map((name) => [name, read(name).map((x, i) => ({ ...x, order: i + 1 }))])]);
+const read = (name) => JSON.parse(fs.readFileSync(path.join(dir, `${name}.json`), 'utf8'));
+/** 받아 둔 내용에는 차례(order)가 이미 있다 */
+const lab = Object.fromEntries([...ONES.map((name) => [name, read(name)]), ...LISTS.map((name) => [name, read(name).map((x, i) => ({ ...x, order: x.order ?? i + 1 }))])]);
 
 // 한 줄에 항목 하나씩
 const list = (items) => `[\n${items.map((x) => JSON.stringify(x)).join(',\n')}\n]`;

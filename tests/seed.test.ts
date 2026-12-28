@@ -1,4 +1,4 @@
-// tools/seed.mjs가 만든 SQL을 돌린 DB에서 다시 모은 내용이 content/와 같은지 본다.
+// tools/seed.mjs가 만든 SQL을 돌린 DB에서 다시 모은 내용이 content/나 받아 둔 폴더와 같은지 본다.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -43,5 +43,19 @@ test('첫 내용: 초안과 첫 버전이 content/와 같고, 두 번째는 그�
     await assert.rejects(db.exec(sql), /이미 내용이 있어/, left);
     await db.exec('rollback');
   }
+  await db.close();
+});
+
+test('받아 둔 폴더의 내용으로 만들면 적힌 차례(order)까지 그대로다', async (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'seed-')), file = path.join(dir, 'seed.sql');
+  t.after(() => fs.rmSync(dir, { recursive: true }));
+  const content = { site: { name: '가' }, professor: { photo: { src: 'photos/a.png' } }, about: {}, recruitment: {}, contact: { map: { lat: 35.8301 } }, topics: [{ id: 't2', order: 2 }, { id: 't1', order: 5 }], papers: [], members: [{ id: 'm1', order: 1 }, { id: 'm2', order: 1 }] };
+  for (const [name, v] of Object.entries(content)) fs.writeFileSync(path.join(dir, name + '.json'), JSON.stringify(v));
+  fs.writeFileSync(path.join(dir, 'version.json'), '{"id": 7}');
+  execFileSync(process.execPath, ['tools/seed.mjs', file, dir]);
+  const db = await open();
+  await db.exec(fs.readFileSync(file, 'utf8'));
+  assert.deepEqual((await db.query('select id, content from public.versions')).rows, [{ id: 1, content }]);
+  assert.deepEqual((await db.query("select data from public.drafts where path = 'topics/t1'")).rows, [{ data: { id: 't1', order: 5 } }]);
   await db.close();
 });

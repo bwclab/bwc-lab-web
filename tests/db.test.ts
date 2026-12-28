@@ -31,16 +31,16 @@ before(async () => {
 });
 after(() => db.close());
 
-/** 이 사람으로 한 문장을 돌린 결과: 보이거나 바뀐 줄의 수, 또는 오류의 코드. 끝나면 되돌린다 */
-const run = async (who: Who, sql: string) => {
-  let out: number | string = '';
+/** 이 사람으로 한 문장을 돌린 결과: 보이거나 바뀐 줄의 수(rows를 주면 줄 그대로), 또는 오류의 코드. 끝나면 되돌린다 */
+const run = async (who: Who, sql: string, rows = false) => {
+  let out: number | string | unknown[] = '';
   await db.transaction(async (tx) => {
     const claims = who === 'anon' ? { role: 'anon' } : { role: 'authenticated', sub: idOf(who), email: PEOPLE[who][1], user_metadata: { email: PEOPLE[who][1], email_verified: true } };
     await tx.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify(claims)]);
     await tx.exec(`set local role ${claims.role}`);
     try {
-      const { rows, affectedRows } = await tx.query(sql);
-      out = affectedRows || rows.length;
+      const its = await tx.query(sql);
+      out = rows ? its.rows : its.affectedRows || its.rows.length;
     } catch (e) { out = (e as { code: string }).code; }
     await tx.rollback();
   });
@@ -104,6 +104,41 @@ test('로그인하지 않으면 아무것도 되지 않는다', async () => {
   assert.equal(await run('anon', 'select private.editor()'), DENIED);
 });
 
+test('로그인하지 않은 사람은 가장 최근 버전의 번호와 내용, 그 내용이 쓰는 사진만 읽는다', async () => {
+  const LIVE = 'select * from public.live()', PHOTOS = 'select name from storage.objects order by name';
+  const photos = (...names: string[]) => names.map((name) => ({ name }));
+  const add = async (content: object) => (await db.query<{ id: number }>("insert into public.versions (by, note, content) values ('editor@example.org', '비밀', $1) returning id", [JSON.stringify(content)])).rows[0]!.id;
+  await db.exec("insert into storage.objects (bucket_id, name) select 'photos', x || '.png' from unnest(array['b', 'c', 'd', 'e', 'f']) x; insert into storage.objects (bucket_id, name) values ('other', 'b.png')");
+  const everyone = async (live: unknown[], ...names: string[]) => {
+    assert.deepEqual([await run('anon', LIVE, true), await run('anon', PHOTOS, true)], [live, photos(...names)]);
+    // 로그인하면 권한이 있어야 읽는다. 권한이 있는 사람은 버전의 표를 읽는다
+    for (const who of OUTSIDERS) assert.deepEqual([await run(who, LIVE), await run(who, PHOTOS)], [DENIED, 0], who);
+    assert.deepEqual([await run('editor', LIVE), await run('editor', PHOTOS)], [DENIED, 6]);
+  };
+
+  const first = { professor: { photo: { src: 'photos/a.png' } }, topics: [{ id: 't', figure: { src: 'photos/b.png' } }] };
+  await everyone([{ id: await add(first), content: first }], 'a.png', 'b.png');
+  // 로고의 다크 그림도 쓰는 것이다. 그림을 적는 칸이 아닌 곳의 글과 다른 폴더의 것은 아니다
+  const second = { site: { logo: { ko: { src: 'content/images/f.png', dark: 'photos/c.png' } } }, members: [{ id: 'm', photo: { src: 'photos/d.png', alt: 'photos/e.png' } }], papers: [{ title: 'photos/f.png' }] };
+  await everyone([{ id: await add(second), content: second }], 'c.png', 'd.png');
+  await everyone([{ id: await add({}), content: {} }]);
+  // 가장 최근 것은 번호로 정한다. 시각은 같거나 앞설 수 있다
+  await db.exec("update public.versions set at = '2100-01-01' where id = (select min(id) from public.versions)");
+  await everyone([{ id: (await db.query<{ id: number }>('select max(id) as id from public.versions')).rows[0]!.id, content: {} }]);
+
+  for (const sql of ["update storage.objects set name = 'x.png'", 'delete from storage.objects']) assert.equal(await run('anon', sql), 0, sql);
+  assert.equal(await run('anon', 'select private.live_photos()'), DENIED);
+  // 줄마다가 아니라 한 문장마다 한 번만 계산한다
+  const plan = JSON.stringify(await run('anon', 'explain select name from storage.objects', true));
+  assert.match(plan, /InitPlan/);
+  assert.doesNotMatch(plan, /live_photos\(\)\)::text\[\]|SubPlan/);
+
+  await db.exec("begin; delete from public.versions");
+  await db.exec('set local role anon');
+  assert.deepEqual([(await db.query(LIVE)).rows, (await db.query(PHOTOS)).rows], [[], []]);
+  await db.exec("rollback; delete from public.versions where note = '비밀'; delete from storage.objects where name not in ('a.png') or (bucket_id = 'other' and name <> 'a.png')");
+});
+
 test('명단에서 빼면 같은 로그인으로도 바로 막힌다', async () => {
   assert.equal(await run('editor', 'select * from public.drafts'), 2);
   await db.exec("delete from public.editors where email = 'editor@example.org'");
@@ -116,6 +151,7 @@ const RIGHTS = [
   ['drafts', 'authenticated', 'INSERT'], ['drafts', 'authenticated', 'SELECT'], ['drafts', 'authenticated', 'UPDATE'],
   ['editor()', 'authenticated', 'EXECUTE'],
   ['editors', 'authenticated', 'SELECT'],
+  ['live()', 'anon', 'EXECUTE'], ['live_photos()', 'anon', 'EXECUTE'],
   ['only_editors()', 'supabase_auth_admin', 'EXECUTE'],
   ['private', 'authenticated', 'USAGE'], ['private', 'supabase_auth_admin', 'USAGE'],
   ['versions', 'authenticated', 'SELECT'],
