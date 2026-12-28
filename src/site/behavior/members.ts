@@ -2,8 +2,8 @@
 import { held } from './held.ts';
 import { popup } from './popup.js';
 
-/** page: 가장 바깥 요소(.bwc). leave: 방문자가 닫으려 한다. 팝업이 없는 페이지이거나 띄울 수 없는 브라우저이면 null: 이름은 그 사람의 주소로 가는 링크로 남는다 */
-export const members = (page: HTMLElement, leave: () => void) => {
+/** page: 가장 바깥 요소(.bwc). leave: 방문자가 닫으려 한다. 팝업이 없는 페이지이거나 띄울 수 없는 브라우저이면 null: 이름은 그 사람의 주소로 가는 링크로 남는다. soft(): 뜨기만 하고 초점은 있던 곳에 둔다 */
+export const members = (page: HTMLElement, leave: () => void, soft?: () => boolean) => {
   const doc = page.ownerDocument, view = doc.defaultView!, box = page.querySelector<HTMLDialogElement>('.pop');
   if (typeof box?.showModal !== 'function') return null;
   const panel = box.querySelector<HTMLElement>('.panel')!, shut = box.querySelector<HTMLAnchorElement>('.away')!;
@@ -23,7 +23,7 @@ export const members = (page: HTMLElement, leave: () => void) => {
     now = its ? who : '';
     if (!its) return held(doc.documentElement);
     fill(doc.importNode(its.content, true));
-    pop.show(true);
+    pop.show(!soft?.());
     held(doc.documentElement);
     box.scrollTop = 0; // 창보다 긴 팝업은 브라우저가 이름에 초점을 주면서 내려놓기도 한다
   };

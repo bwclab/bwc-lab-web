@@ -1,12 +1,10 @@
 // 로그인의 상태를 정한다. 화면(Admin.tsx)은 이것을 보여 주기만 한다.
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { readDrafts } from './drafts.ts';
 
 export type State =
   /** loading: 확인하는 중, late: 응답 없음, out: 로그인 전, no: 권한 없음, failed: 로그인 실패 */
   | { at: 'loading' | 'late' | 'out' | 'no' | 'failed' }
-  /** paths: 저장된 초안의 자리(drafts.path). 지운 것은 없다 */
-  | { at: 'in'; email: string; paths: string[] };
+  | { at: 'in'; email: string };
 
 /** 명단에 없는 이메일이면 hook(DB의 private.only_editors)이 하는 말 */
 export const REFUSED = 'not an editor';
@@ -36,10 +34,10 @@ const ask = async (db: SupabaseClient, about: (id: string) => void): Promise<Sta
   if (error?.name === 'AuthRetryableFetchError') return { at: 'late' };
   if (!session) return { at: 'out' };
   about(session.user.id);
-  const [editors, drafts] = await Promise.all([db.from('editors').select('email').limit(1).retry(false), readDrafts(db, ['path'], { kept: true }).catch(() => null)]);
-  if (/^PGRST30[13]$/.test(editors.error?.code ?? '')) return { at: 'ended' };
-  if (editors.error || !drafts) return { at: 'late' };
-  return editors.data.length ? { at: 'in', email: session.user.email ?? '', paths: drafts.map((d) => d.path) } : { at: 'no' };
+  const { data, error: wrong } = await db.from('editors').select('email').limit(1).retry(false);
+  if (/^PGRST30[13]$/.test(wrong?.code ?? '')) return { at: 'ended' };
+  if (wrong) return { at: 'late' };
+  return data.length ? { at: 'in', email: session.user.email ?? '' } : { at: 'no' };
 };
 
 export const createLogin = (db: SupabaseClient) => {
@@ -68,7 +66,8 @@ export const createLogin = (db: SupabaseClient) => {
       if (next.at === 'no') without = next;
       return void db.auth.signOut({ scope: 'local' }); // SIGNED_OUT이 온다
     }
-    if (!(open && next.at === 'late')) tell(next);
+    if (open && (next.at === 'late' || (next.at === 'in' && state.at === 'in' && next.email === state.email))) return;
+    tell(next);
   };
   /** 다시 물어본다. 로그인된 뒤에도 그사이 권한이 없어졌을 수 있다 */
   const again = () => { if ((state.at === 'late' || state.at === 'in') && !document.hidden) look(); };
@@ -82,6 +81,8 @@ export const createLogin = (db: SupabaseClient) => {
 
   return {
     get: () => state,
+    /** 저장소가 권한이 없다고 했다 */
+    again,
     subscribe: (f: () => void) => { heard.add(f); return () => { heard.delete(f); }; },
 
     async start() {

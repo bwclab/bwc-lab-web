@@ -1,9 +1,9 @@
 // 화면의 요소를 그대로 둔 채 다른 언어의 글과 속성만 옮겨 적는다. speak.js는 앞뒤에 같은 요소가 있어야 그 조각을 이어서 움직인다.
 // 손대지 않은 두 언어의 HTML(pages.ts)을 나란히 따라가며 둘이 다른 곳만 적으므로, 동작이 바꿔 둔 상태(aria-checked, hidden, 요소에 적힌 스타일)는 그대로 남는다.
 
-const inside = (n: Node) => (n as HTMLTemplateElement).content ?? n; // <template>의 내용은 자식이 아니다
+export const inside = (n: Node) => (n as HTMLTemplateElement).content ?? n; // <template>의 내용은 자식이 아니다
 const templates = (n: Node) => (n.nodeName === 'TEMPLATE' ? [n] : [...((n as Element).querySelectorAll?.('template') ?? [])]);
-const same = (a: Node, b: Node): boolean => a.isEqualNode(b) && templates(a).every((t, i) => same(inside(t), inside(templates(b)[i]!)));
+export const same = (a: Node, b: Node): boolean => a.isEqualNode(b) && templates(a).every((t, i) => same(inside(t), inside(templates(b)[i]!)));
 const alike = (a: Node, b: Node) => a.childNodes.length === b.childNodes.length && [...a.childNodes].every((n, i) => n.nodeName === b.childNodes[i]!.nodeName);
 
 /**

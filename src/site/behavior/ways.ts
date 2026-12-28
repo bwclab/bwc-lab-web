@@ -33,9 +33,9 @@ const sightOf = ({ pathname, search }: { pathname: string; search: string }) => 
 export const keep = (page: HTMLElement) => pages(page, sightOf(page.ownerDocument.defaultView!.location)?.path ?? '');
 /**
  * page: 가장 바깥 요소(.bwc). walk: follow가 돌려준 것. store: keep이 돌려준 것. menu(): 펼친 메뉴를 닫는다. mark(): 스크롤 페이지의 메뉴에 지금 부분을 표시한다.
- * spots: places가 돌려준 것. stand(): 지금 항목의 자리에 선다. 본문의 동작은 부르는 쪽이 body로 붙인다. 돌려준 것의 stop은 모두 뗀다
+ * spots: places가 돌려준 것. stand(): 지금 항목의 자리에 선다. 본문의 동작은 부르는 쪽이 body로 붙인다. soft: members에 넘긴다. 돌려준 것의 stop은 모두 뗀다
  */
-export const ways = (page: HTMLElement, walk: ReturnType<typeof follow>, store: ReturnType<typeof keep>, menu: () => void, mark: () => void, spots: ReturnType<typeof places>, stand: (popup?: boolean) => void) => {
+export const ways = (page: HTMLElement, walk: ReturnType<typeof follow>, store: ReturnType<typeof keep>, menu: () => void, mark: () => void, spots: ReturnType<typeof places>, stand: (popup?: boolean) => void, soft?: () => boolean) => {
   const doc = page.ownerDocument, view = doc.defaultView!, { history, location } = view, lang = () => (page.lang === 'ko' ? 'ko' : 'en');
   const main = page.querySelector<HTMLElement>('main')!, all = (q: string) => [...page.querySelectorAll<HTMLElement>(q)];
 
@@ -52,7 +52,11 @@ export const ways = (page: HTMLElement, walk: ReturnType<typeof follow>, store: 
   /** 본문에 붙는 동작. 메뉴 줄의 것과 달리 본문을 바꿀 때마다 떼고 새로 붙인다 */
   const body = {
     /** 연락처의 지도와 구성원의 팝업. 돌려주는 것은 팝업이 없으면 null */
-    meet() { map = chart(page, seen); return (crew = members(page, away)); },
+    meet() { body.map(); return (crew = members(page, away, soft)); },
+    /** 지도를 다시 그린다. anew: 보던 곳을 잊는다 */
+    map(anew?: boolean) { const last = map?.stop() ?? seen; map = chart(page, seen = anew ? null : last); },
+    /** 움직임 없이 팝업을 바꾼다(수정 화면). 주소는 부르는 쪽이 고친다 */
+    who(id: string) { crew?.show(id); },
     /** 연구 실적의 전체 목록. kind: 처음에 고른 종류. kept: off나 picked가 돌려준 것 */
     choose(kind = '', kept?: Partial<Chosen>) { list = choose(page, walk.read, say, kind, kept); },
     picked: () => list?.picked(),

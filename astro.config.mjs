@@ -19,6 +19,21 @@ const checked = {
   },
 };
 
+/** 수정 화면이 쓰는 사이트의 코드는 한 벌 더 묶는다. 함께 쓰면 번들러가 방문자의 동작 스크립트에서 그 부분을 파일로 떼어 내고, 그러면 HTML 안에 넣지 못한다 */
+const apart = {
+  name: 'apart',
+  apply: 'build',
+  enforce: 'pre',
+  applyToEnvironment: ({ name }) => name === 'client',
+  async resolveId(source, importer, options) {
+    if (!importer || !/\/src\/admin\/|[?&]apart$/.test(importer.replaceAll('\\', '/'))) return;
+    const its = await this.resolve(source, importer.replace(/[?&]apart$/, ''), { ...options, skipSelf: true });
+    if (!its || its.external) return its;
+    if (/[?&]url$/.test(its.id)) return { ...its, id: `${its.id}&apart` };
+    return /\/src\/(site|lab)\/.+\.(js|tsx?)$/.test(its.id.replaceAll('\\', '/')) ? { ...its, id: `${its.id}?apart` } : its;
+  },
+};
+
 export default defineConfig({
   output: 'static',
   // 없으면 온 주소가 있어야 하는 것(<head>의 canonical, og:url, alternate, og:image와 robots.txt, sitemap.xml)이 빠진다
@@ -26,7 +41,7 @@ export default defineConfig({
   integrations: [react()],
   devToolbar: { enabled: false },
   vite: {
-    plugins: [checked],
+    plugins: [checked, apart],
     define: { 'import.meta.env.NOINDEX': JSON.stringify(Boolean(SITE_NOINDEX)) },
     // 동작 스크립트(layouts/Page.astro)는 HTML 안에 넣는다: 따로 받으면 그동안 메뉴가 듣지 않고, 부분의 주소로 연 페이지가 늦게 보인다
     build: { assetsInlineLimit: (file) => /\/Page\.astro[^/]*\.js$/.test(file) || undefined },

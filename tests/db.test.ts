@@ -57,6 +57,7 @@ const TABLES: [sql: string, editor: number | string, outsider: number | string][
   ['select * from public.drafts', 2, 0],
   [`insert into public.drafts (path, data) values ('papers/p02', '{"id": "p02"}')`, 1, DENIED],
   [`insert into public.drafts (path, data) values ('papers/p01', '{"id": "p01", "year": 2026}') on conflict (path) do update set path = excluded.path, data = excluded.data`, 1, DENIED],
+  [`insert into public.drafts (path, data, sender, turn) values ('papers/p01', '{"id": "p01"}', '00000000-0000-0000-0000-00000000000a', 1) on conflict (path) do update set path = excluded.path, data = excluded.data, sender = excluded.sender, turn = excluded.turn`, 1, DENIED],
   [`update public.drafts set data = '{"id": "p01", "title": "x"}' where path = 'papers/p01'`, 1, 0],
   ["update public.drafts set data = null where path = 'papers/p01'", 1, 0],
   // 자리를 바꾸면 있던 자리에 아무것도 남지 않는다
@@ -155,6 +156,55 @@ test('버전의 시각과 사람, 초안의 시각은 서버가 적는다', asyn
     assert.deepEqual(again.rows, [{ later: true }]);
     await tx.rollback();
   });
+});
+
+test('한 브라우저가 보낸 것은 보낸 차례가 이기고, 다른 브라우저끼리는 나중에 닿은 것이 남는다', async () => {
+  const [A, B] = ['a', 'b'].map((x) => `00000000-0000-0000-0000-00000000000${x}`) as [string, string];
+  /** 수정 화면이 보내는 문장. 적힌 줄을 돌려준다. sender가 없으면 두 열이 없는 예전 화면의 것이다 */
+  const send = async (sender: string | null, turn: number | null, ...items: [id: string, title: string | null][]) => {
+    const keys = sender === null && turn === null ? ['path', 'data'] : ['path', 'data', 'sender', 'turn'];
+    const rows = items.map(([id, title]) => ({ path: 'topics/' + id, data: title === null ? null : { id, title }, sender, turn }));
+    const { rows: done } = await db.query<{ path: string }>(`insert into public.drafts (${keys}) select ${keys} from jsonb_to_recordset($1) as its (path text, data jsonb, sender uuid, turn bigint) on conflict (path) do update set ${keys.map((k) => `${k} = excluded.${k}`)} returning path`, [JSON.stringify(rows)]);
+    return done.map(({ path }) => path.slice(7));
+  };
+  const now = async (id: string) => (await db.query<{ title: string | null; at: string }>("select data ->> 'title' as title, updated_at::text as at from public.drafts where path = $1", ['topics/' + id])).rows[0]!;
+  const is = async (id: string, title: string | null) => assert.equal((await now(id)).title, title);
+
+  // 차례대로. 같은 차례는 한 번 더 적힌다
+  for (const [turn, title] of [[1, '하나'], [2, '둘'], [2, '둘째']] as const) { assert.deepEqual(await send(A, turn, ['q1', title]), ['q1']); await is('q1', title); }
+  // 거꾸로. 시각도 그대로다
+  const before = await now('q1');
+  assert.deepEqual(await send(A, 1, ['q1', '늦음']), []);
+  assert.deepEqual(await now('q1'), before);
+  // 처음 더한 것이 늦었다
+  await send(A, 5, ['q2', '다섯']);
+  assert.deepEqual(await send(A, 4, ['q2', '넷']), []);
+  await is('q2', '다섯');
+  // 여러 줄 가운데 한 줄만 늦었다
+  assert.deepEqual(await send(A, 3, ['q1', '셋'], ['q2', '셋'], ['q3', '셋']), ['q1', 'q3']);
+  await is('q1', '셋');
+  await is('q2', '다섯');
+  // 지우기와 되살리기
+  assert.deepEqual([await send(A, 7, ['q2', null]), await send(A, 6, ['q2', '여섯'])], [['q2'], []]);
+  await is('q2', null);
+  assert.deepEqual([await send(A, 9, ['q2', '아홉']), await send(A, 8, ['q2', null])], [['q2'], []]);
+  await is('q2', '아홉');
+  // 차례는 보낸 때(ms)다
+  const at = Date.UTC(2026, 11, 28);
+  assert.deepEqual([await send(A, at + 1, ['q3', '뒤']), await send(A, at, ['q3', '앞'])], [['q3'], []]);
+  await is('q3', '뒤');
+  // 다른 브라우저
+  assert.deepEqual(await send(B, 1, ['q2', '다른 브라우저']), ['q2']);
+  assert.deepEqual(await send(A, 2, ['q2', '먼저 브라우저']), ['q2']);
+  await is('q2', '먼저 브라우저');
+  // 두 열이 없는 것과 비어 있는 것
+  assert.deepEqual(await send(null, null, ['q2', '예전 화면'], ['q4', '예전 화면']), ['q2', 'q4']);
+  await is('q2', '예전 화면');
+  assert.deepEqual([await send(null, null, ['q4', '또']), await send(A, 1, ['q4', '새 화면'])], [['q4'], ['q4']]);
+  await db.exec(`update public.drafts set data = '{"id": "q4", "title": "대시보드"}' where path = 'topics/q4'`);
+  await is('q4', '대시보드');
+  assert.deepEqual(await send(A, 2, ['q4', '이어서']), ['q4']);
+  await db.exec("delete from public.drafts where path like 'topics/q_'");
 });
 
 test('초안의 자리와 내용', async () => {

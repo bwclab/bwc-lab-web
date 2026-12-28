@@ -27,9 +27,9 @@
 .bwc #home .night { position: absolute; right: 1px; bottom: 1px; }
 .bwc #home .night, [data-theme="dark"] .bwc #home .day:has(+ .night) { visibility: hidden; }
 [data-theme="dark"] .bwc #home .night { visibility: visible; }
-/* 다크 테마에서 흰색 파일이 없는 로고 */
-[data-theme="dark"] .bwc #home .seal:has(.day:only-child) { padding: 20px 27px 21px 26px; background: var(--bwc-white); color: var(--bwc-fill); clip-path: inset(0 1px 1px 0 round 28px 0); }
-[data-theme="dark"] .bwc #home .seal:has(.day:only-child)::before, [data-theme="dark"] .bwc #home .seal:has(.day:only-child)::after { content: none; }
+/* 다크 테마에서 흰색 파일이 없는 로고. 파이어폭스는 형제가 빠졌을 때 :only-child를 다시 보지 않는다 */
+[data-theme="dark"] .bwc #home .seal:has(.day:last-child) { padding: 20px 27px 21px 26px; background: var(--bwc-white); color: var(--bwc-fill); clip-path: inset(0 1px 1px 0 round 28px 0); }
+[data-theme="dark"] .bwc #home .seal:has(.day:last-child)::before, [data-theme="dark"] .bwc #home .seal:has(.day:last-child)::after { content: none; }
 
 @container (max-width: 1039.98px) {
   .bwc #home .hero { min-height: 340px; padding: 36px; }

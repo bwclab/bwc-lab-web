@@ -7,11 +7,13 @@ import { places, type Spot } from './place.ts';
 import { travel } from './travel.js';
 import { keep, ways } from './ways.ts';
 
-/** page: 가장 바깥 요소(.bwc). 돌려주는 함수는 붙인 것을 모두 뗀다 */
-export const start = (page: HTMLElement) => {
+/** 수정 화면이 주는 것. store: 다른 페이지의 HTML을 받는 대신 그 자리에서 그린다. soft(): 지금은 팝업이 초점을 가져가지 않는다 */
+export interface Own { store: ReturnType<typeof keep>; soft(): boolean }
+/** page: 가장 바깥 요소(.bwc). 돌려주는 것의 stop은 붙인 것을 모두 뗀다. 나머지는 수정 화면이 쓴다 */
+export const start = (page: HTMLElement, own?: Own) => {
   const doc = page.ownerDocument, view = doc.defaultView!;
   const all = (q: string) => [...page.querySelectorAll<HTMLElement>(q)];
-  const store = page.querySelector('.lost') ? null : keep(page); // 없는 주소의 화면(LostPage.tsx)에서는 모든 링크를 브라우저가 연다. 주소는 있는 페이지의 것처럼 생겼을 수 있어 문서를 본다
+  const store = own?.store ?? (page.querySelector('.lost') ? null : keep(page)); // 없는 주소의 화면(LostPage.tsx)에서는 모든 링크를 브라우저가 연다. 주소는 있는 페이지의 것처럼 생겼을 수 있어 문서를 본다
   const button = page.querySelector<HTMLElement>('button.menu')!, menu = page.querySelector<HTMLElement>('nav.menu')!;
 
   const fresh = { part: 0, loose: false };
@@ -98,7 +100,7 @@ export const start = (page: HTMLElement) => {
     button.removeEventListener('click', toggle);
   };
   try {
-    way = store ? ways(page, walk, store, () => open(false), mark, spots, stand) : undefined;
+    way = store ? ways(page, walk, store, () => open(false), mark, spots, stand, own?.soft) : undefined;
     const trip = way?.trip ?? stay();
     ends.push(way?.stop ?? trip.stop);
     ends.push(themes(page, trip));
@@ -130,7 +132,7 @@ export const start = (page: HTMLElement) => {
         seen.observe(page);
       } catch { delete state.wait; } // 관찰자가 없는 브라우저
     });
-    return () => { if (on) { off(); delete state.wait; } };
+    return { stop() { if (on) { off(); delete state.wait; } }, walk, body: way?.body, save: spots.save };
   } catch (e) { // 시작하지 못했으면 걸어 둔 것을 떼고 메뉴 표시를 처음대로 둔다. 나머지는 layouts/Page.astro가 동작이 없는 모습으로 돌린다
     off();
     tell(fresh);

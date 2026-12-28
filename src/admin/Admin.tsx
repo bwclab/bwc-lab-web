@@ -1,9 +1,13 @@
-// 수정 화면의 틀과 로그인. 왼쪽은 실제 페이지가 들어갈 자리이고, 지금은 홈의 파란 카드에 있는 글을 보인다.
+// /admin: 로그인하고 내용이 오면 수정 화면(Editor)이 된다. 그 전에는 왼쪽에 홈의 파란 카드에 있는 글을 보인다.
 import { useEffect, useState, useSyncExternalStore } from 'react';
-import type { Site } from '../lab/types.ts';
+import type { RawContent, Site } from '../lab/types.ts';
 import { connect, linked } from './client.ts';
+import { createDesk, type Shown } from './desk.ts';
+import { Editor } from './Editor.tsx';
 import google from './google.png?inline';
-import { createLogin, type State } from './login.ts';
+import { createLogin } from './login.ts';
+import { supabase } from './remote.ts';
+import { createStore } from './store.ts';
 
 const TEXT = {
   loading: { text: '불러오는 중입니다.' },
@@ -12,24 +16,24 @@ const TEXT = {
   out: { title: '로그인', text: '수정 권한이 있는 Google 계정으로 로그인하세요.' },
   no: { title: '로그인', note: '수정 권한이 없는 계정입니다.', text: '권한이 있는 다른 Google 계정으로 로그인하세요.' },
   failed: { title: '로그인', note: '로그인하지 못했습니다.', text: '다시 로그인하세요.' },
-  in: { title: '내용', text: '저장된 내용입니다. 수정 기능은 준비 중입니다.' },
-} satisfies Record<State['at'] | 'unset', { title?: string; note?: string; text: string }>;
-/** 이름과 초안의 자리. /로 끝나면 목록 */
-const LIST = [
-  ['연구실 정보', 'site/main'], ['연구 주제', 'topics/'], ['지도교수', 'site/professor'], ['연구실 소개', 'site/about'],
-  ['논문', 'papers/'], ['구성원', 'members/'], ['연구원 모집', 'site/recruitment'], ['연락처', 'site/contact'],
-] as const;
+} satisfies Record<Exclude<Shown['at'], 'in'> | 'unset', { title?: string; note?: string; text: string }>;
 
-let login: ReturnType<typeof createLogin> | undefined; // 브라우저에서만 만든다
-const LOADING: State = { at: 'loading' };
-const useLogin = () => {
-  const [its, setIts] = useState(login);
-  useEffect(() => {
-    if (!linked || login) return;
-    login = createLogin(connect());
-    setIts(login);
-    login.start();
-  }, []);
+// 브라우저에서만 만든다
+let desk: ReturnType<typeof createDesk> | undefined, login: ReturnType<typeof createLogin> | undefined;
+const start = async (first: RawContent | undefined) => {
+  if (linked) {
+    const db = connect(), its = login = createLogin(db);
+    desk = createDesk(its, () => createStore(supabase(db), its.again));
+    its.start();
+  } else if (import.meta.env.DEV && first) {
+    const { memory } = await import('./memory.ts');
+    desk ??= createDesk({ get: () => ({ at: 'in', email: '' }), subscribe: () => () => {}, leave: async () => ({ error: null }) }, () => createStore(memory(first)));
+  }
+};
+const LOADING: Shown = { at: 'loading' };
+const useDesk = (first: RawContent | undefined) => {
+  const [its, setIts] = useState(desk);
+  useEffect(() => { if (!desk) start(first).then(() => setIts(desk)); }, []);
   return useSyncExternalStore(its?.subscribe ?? (() => () => {}), its?.get ?? (() => LOADING), () => LOADING);
 };
 
@@ -48,20 +52,14 @@ const Enter = () => {
   );
 };
 
-const Contents = ({ paths }: { paths: string[] }) => (
-  <div className="rows">
-    {LIST.map(([name, at]) => {
-      const n = paths.filter((p) => (at.endsWith('/') ? p.startsWith(at) : p === at)).length;
-      return <p className="row" key={at}><b>{name}</b><small>{at.endsWith('/') ? `${n}개` : n ? '저장됨' : '없음'}</small></p>;
-    })}
-  </div>
-);
-
-export const Admin = ({ site: { name, school, university } }: { site: Pick<Site, 'name' | 'school' | 'university'> }) => {
-  const state = useLogin(), at = linked ? state.at : 'unset';
+/** first: 저장소를 연결하지 않고 개발용으로 띄웠을 때의 처음 내용. 저장하지 않는 창으로 열린다 */
+export const Admin = ({ site: { name, school, university }, first }: { site: Pick<Site, 'name' | 'school' | 'university'>; first?: RawContent | undefined }) => {
+  const now = useDesk(first);
+  if (now.at === 'in') return <Editor store={now.store} email={now.email} leaving={now.leaving} leave={() => { void desk?.leave(); }} />;
+  const at = linked || first ? now.at : 'unset';
   const { title, note, text }: { title?: string; note?: string; text: string } = TEXT[at];
   return (
-    <div className="app">
+    <div className="app login">
       <header className="bar"><h1>홈페이지 수정</h1></header>
       <main className="board">
         <div className="card">
@@ -82,12 +80,8 @@ export const Admin = ({ site: { name, school, university } }: { site: Pick<Site,
             <p className="lead">{text}</p>
             {at === 'loading' && <noscript><style>{'.said, .view > .lead { display: none }'}</style><p className="lead">자바스크립트를 켜야 쓸 수 있습니다.</p></noscript>}
             {(at === 'out' || at === 'no' || at === 'failed') && <Enter />}
-            {state.at === 'in' && <Contents paths={state.paths} />}
           </div>
-          <footer>
-            {state.at === 'in' && <p className="who"><span>{state.email}</span><button type="button" className="text" onClick={() => login!.leave()}>로그아웃</button></p>}
-            <a className="text" href="/ko">방문자 화면 보기</a>
-          </footer>
+          <footer><a className="text" href="/ko">방문자 화면 보기</a></footer>
         </div>
       </main>
     </div>

@@ -36,18 +36,19 @@ type Answer = [status: number, body: unknown] | 'cut' | 'hang';
 const USER = { id: '1', email: 'editor@example.org', aud: 'authenticated' };
 const OTHER = { ...USER, id: '2', email: 'second@example.org' };
 const session = (expires = 3600, user = USER, sign = 'x') => ({ access_token: `${btoa('{}')}.${btoa(JSON.stringify({ exp: 9e9 }))}.${sign}`, refresh_token: 'r', token_type: 'bearer', expires_in: 3600, expires_at: Math.floor(Date.now() / 1000) + expires, user });
-const EDITOR: Answer = [200, [{ email: USER.email }]], DRAFTS: Answer = [200, [{ path: 'site/main' }, { path: 'papers/p01' }]];
+const EDITOR: Answer = [200, [{ email: USER.email }]];
 const paused: Answer = [540, { message: 'Project paused' }], busy: Answer = [429, { code: 'over_request_rate_limit', message: 'x' }];
 
-let events: EventTarget, page: EventTarget & { hidden: boolean }, kept: Map<string, string>, tab: Map<string, string>, asked: string[], sent: string[], went: string[], server: Record<string, Answer | Promise<Answer>>;
+let events: EventTarget, page: EventTarget & { hidden: boolean }, kept: Map<string, string>, tab: Map<string, string>, asked: string[], sent: string[], left: (string | null)[], went: string[], server: Record<string, Answer | Promise<Answer>>;
 const KEY = 'sb-example-auth-token';
 const flush = async () => { for (let i = 0; i < 60; i++) await Promise.resolve(), await new Promise((r) => setImmediate(r)); };
 const pass = async (ms: number) => { mock.timers.tick(ms); await flush(); };
 const box = (of: () => Map<string, string>) => ({ getItem: (k: string) => of().get(k) ?? null, setItem: (k: string, v: string) => { of().set(k, v); }, removeItem: (k: string) => { of().delete(k); } });
 /** 브라우저의 fetch를 흉내 낸다 */
 const reply = async (to: unknown, init?: RequestInit) => {
-  const { pathname } = new URL(String(to)), name = pathname.split('/').at(-1)!;
+  const { pathname, searchParams } = new URL(String(to)), name = pathname.split('/').at(-1)!;
   asked.push(name);
+  if (name === 'logout') left.push(searchParams.get('scope'));
   sent.push(String(init?.body ?? ''));
   const its = await (server[name] ?? 'cut');
   if (its === 'hang') return new Promise((_, no) => init?.signal?.addEventListener('abort', () => no(init.signal!.reason)));
@@ -78,9 +79,9 @@ beforeEach(() => {
   for (const say of ['warn', 'error'] as const) mock.method(console, say, () => {}); // supabase-js가 끊긴 것을 적는다
   events = new EventTarget();
   page = Object.assign(new EventTarget(), { hidden: false });
-  [kept, tab, asked, sent, went, replaced] = [new Map(), new Map(), [], [], [], []];
+  [kept, tab, asked, sent, left, went, replaced] = [new Map(), new Map(), [], [], [], [], []];
   mock.method(globalThis, 'fetch', reply);
-  server = { editors: EDITOR, drafts: DRAFTS, logout: [200, {}], token: [200, session()] };
+  server = { editors: EDITOR, logout: [200, {}], token: [200, session()] };
   Object.assign(globalThis, { document: page, sessionStorage: box(() => tab), addEventListener: events.addEventListener.bind(events), history: { state: null, replaceState: (_: unknown, __: string, to: string) => replaced.push(to) } });
 });
 afterEach(() => {
@@ -99,15 +100,14 @@ test('이미 로그인했으면 다른 모습 없이 내용이 나온다', async
   signedIn();
   const its = await open();
   assert.deepEqual(its.seen, ['in']);
-  assert.deepEqual(its.login.get(), { at: 'in', email: USER.email, paths: ['site/main', 'papers/p01'] });
+  assert.deepEqual(its.login.get(), { at: 'in', email: USER.email });
 });
 
 test('권한이 없으면 이 브라우저에서 로그아웃한다', async () => {
   signedIn();
   server.editors = [200, []];
-  server.drafts = [200, []];
   const its = await open();
-  assert.deepEqual([its.seen, stillKept()], [['no'], false]);
+  assert.deepEqual([its.seen, stillKept(), left], [['no'], false, ['local']]);
 });
 
 test('돌아온 주소를 읽고 지운다', async () => {
@@ -120,7 +120,7 @@ test('돌아온 주소를 읽고 지운다', async () => {
   const its = await open(AT + '?error=server_error');
   await its.login.leave();
   await flush();
-  assert.deepEqual(its.seen, ['in', 'out']);
+  assert.deepEqual([its.seen, left], [['in', 'out'], ['local']]);
 });
 
 test('코드를 로그인으로 바꾼다', async () => {
@@ -138,9 +138,9 @@ test('코드를 로그인으로 바꾼다', async () => {
 });
 
 test('응답이 없으면 1, 2, 4, 8초 뒤에 다시 물어보고, 로그인은 남는다', async () => {
-  for (const [name, answer] of [['editors', 'cut'], ['drafts', 'cut'], ['editors', paused], ['editors', busy], ['editors', [503, {}]], ['editors', [404, { code: 'PGRST205', message: 'x' }]]] as [string, Answer][]) {
+  for (const [name, answer] of [['editors', 'cut'], ['editors', paused], ['editors', busy], ['editors', [503, {}]], ['editors', [404, { code: 'PGRST205', message: 'x' }]]] as [string, Answer][]) {
     signedIn();
-    server = { ...server, editors: EDITOR, drafts: DRAFTS, [name]: answer };
+    server = { ...server, editors: EDITOR, [name]: answer };
     const its = await open();
     assert.equal(its.at(), 'late', name);
     asked.length = 0;
@@ -148,9 +148,9 @@ test('응답이 없으면 1, 2, 4, 8초 뒤에 다시 물어보고, 로그인은
       await pass(s * 1000 - 1);
       assert.equal(asked.length, 0, `${s}초 전`);
       await pass(1);
-      assert.equal(asked.splice(0).length, 2, `${s}초 뒤`);
+      assert.equal(asked.splice(0).length, 1, `${s}초 뒤`);
     }
-    server = { ...server, editors: EDITOR, drafts: DRAFTS };
+    server = { ...server, editors: EDITOR };
     await pass(8000);
     assert.deepEqual([its.seen, stillKept()], [['late', 'in'], true]);
   }
@@ -204,7 +204,7 @@ test('토큰이 끝난 채로 끊겨도 로그인은 남고, 서버가 거절하
 
 test('서버가 받지 않는 토큰이면 로그인 전이 된다', async () => {
   signedIn();
-  server.editors = server.drafts = [401, { code: 'PGRST303', message: 'JWT expired' }];
+  server.editors = [401, { code: 'PGRST303', message: 'JWT expired' }];
   const its = await open();
   assert.deepEqual([its.seen, stillKept()], [['out'], false]);
 });
@@ -224,7 +224,7 @@ test('다른 탭에서 다른 사람이 로그인하면, 앞사람에 대한 늦
   const REJECTED: Answer = [401, { code: 'PGRST303', message: 'JWT expired' }];
   for (const late of [[200, []], REJECTED] as Answer[]) for (const told of [true, false]) {
     signedIn();
-    server = { ...server, editors: EDITOR, drafts: DRAFTS };
+    server = { ...server, editors: EDITOR };
     const its = await open();
     let release!: (its: Answer) => void;
     server.editors = new Promise<Answer>((done) => { release = done; });
@@ -256,9 +256,9 @@ test('로그인된 채로 다른 탭에서 사람이 바뀌면 이 탭도 바뀌
   kept.set(KEY, JSON.stringify(session(3600, OTHER)));
   stored(KEY);
   await flush();
-  assert.deepEqual([its.seen, its.login.get()], [['in'], { at: 'in', email: OTHER.email, paths: ['site/main', 'papers/p01'] }]);
+  assert.deepEqual([its.seen, its.login.get()], [['in'], { at: 'in', email: OTHER.email }]);
   // 바뀐 사람에게 권한이 없으면 여느 때처럼 로그아웃한다
-  server = { ...server, editors: [200, []], drafts: [200, []] };
+  server = { ...server, editors: [200, []] };
   signedIn();
   stored(KEY);
   await flush();
@@ -279,7 +279,7 @@ test('뒤로 와서 되살아난 페이지는 처음부터 다시 본다', async
 test('로그인된 화면으로 돌아오면 권한을 다시 묻는다. 그대로이거나 대답이 없으면 화면이 바뀌지 않는다', async () => {
   for (const [from, event] of [[() => events, 'online'], [() => page, 'visibilitychange']] as const) {
     signedIn();
-    server = { ...server, editors: EDITOR, drafts: DRAFTS };
+    server = { ...server, editors: EDITOR };
     const its = await open(), back = async () => { from().dispatchEvent(new Event(event)); await flush(); };
     asked.length = 0;
     page.hidden = true;
@@ -287,14 +287,14 @@ test('로그인된 화면으로 돌아오면 권한을 다시 묻는다. 그대�
     assert.deepEqual(asked, []);
     page.hidden = false;
     await back();
-    assert.deepEqual(asked.sort(), ['drafts', 'editors']);
+    assert.deepEqual(asked, ['editors']);
     for (const answer of ['cut', busy, paused, 'hang'] as Answer[]) {
       server.editors = answer;
       await back();
       await pass(30_000);
       assert.deepEqual([its.seen, stillKept()], [['in'], true]);
     }
-    server = { ...server, editors: [200, []], drafts: [200, []] };
+    server = { ...server, editors: [200, []] };
     await back();
     assert.deepEqual([its.seen, stillKept()], [['in', 'no'], false], event);
   }
@@ -334,6 +334,22 @@ test('탭의 저장이 막혀 있어도 로그인할 수 있다', async () => {
   assert.deepEqual((await open(AT + '?code=abc')).seen, ['in']);
 });
 
+test('저장소가 권한이 없다고 하면 다시 묻고, 로그인된 화면이 아니면 그대로 둔다', async () => {
+  signedIn();
+  const its = await open(), first = its.login.get();
+  asked.length = 0;
+  its.login.again();
+  await flush();
+  assert.deepEqual([asked, its.login.get() === first], [['editors'], true]);
+  server.editors = [200, []];
+  its.login.again();
+  await flush();
+  // 늦게 온 거절이 "권한 없음"을 지우지 않는다
+  its.login.again();
+  await flush();
+  assert.deepEqual([its.seen, stillKept()], [['in', 'no'], false]);
+});
+
 test('초안을 1,000줄씩 path의 순서대로 끝까지 읽고, 도중에 실패하면 던진다', async () => {
   const rows = Array.from({ length: 2000 }, (_, i) => ({ path: `papers/p${String(i).padStart(4, '0')}` })), queries: URLSearchParams[] = [];
   const db = createClient('https://example.supabase.co', 'sb_publishable_example', { auth: { persistSession: false, autoRefreshToken: false }, global: { fetch: async (to) => {
@@ -343,11 +359,8 @@ test('초안을 1,000줄씩 path의 순서대로 끝까지 읽고, 도중에 실
     return Response.json(rows.filter((r) => r.path > after).slice(0, 1000));
   } } });
   let broken = false;
-  assert.deepEqual(await readDrafts(db, ['path'], { kept: true }), rows);
-  assert.deepEqual(queries.map((q) => [q.get('select'), q.get('order'), q.get('limit'), q.get('path'), q.get('data')]), [null, 'gt.papers/p0999', 'gt.papers/p1999'].map((after) => ['path', 'path.asc', '1000', after, 'not.is.null']));
-  queries.length = 0;
-  await readDrafts(db, ['data', 'updated_at']);
-  assert.deepEqual([queries[0]!.get('select'), queries[0]!.get('data')], ['path,data,updated_at', null]);
+  assert.deepEqual(await readDrafts(db), rows);
+  assert.deepEqual(queries.map((q) => [q.get('select'), q.get('order'), q.get('limit'), q.get('path')]), [null, 'gt.papers/p0999', 'gt.papers/p1999'].map((after) => ['path,data,updated_at', 'path.asc', '1000', after]));
   broken = true;
-  await assert.rejects(readDrafts(db, ['path']));
+  await assert.rejects(readDrafts(db));
 });

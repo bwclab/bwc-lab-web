@@ -1,11 +1,18 @@
 ---
 // 수정 화면. 한국어만 쓰고 검색에 나오지 않는다. 방문자 화면의 틀(layouts/Page.astro)과 스타일은 쓰지 않는다.
+import fs from 'node:fs';
 import '../admin/style.css';
 import { Admin } from '../admin/Admin.tsx';
+import { linked } from '../admin/client.ts';
 import { load } from '../lab/load.ts';
+import type { RawContent } from '../lab/types.ts';
 import font from '../site/fonts/bwc-sans.woff2?url';
 
 const { name, school, university } = load().site;
+/** 저장소를 연결하지 않고 개발용으로 띄우면 내용 그대로에서 시작한다. 빌드한 것에는 넣지 않는다 */
+const read = (dir = process.env.CONTENT || 'content') =>
+  Object.fromEntries(fs.readdirSync(dir).filter((f) => f.endsWith('.json')).map((f) => [f.slice(0, -5), JSON.parse(fs.readFileSync(`${dir}/${f}`, 'utf8'))])) as unknown as RawContent;
+const first = import.meta.env.DEV && !linked ? read() : undefined;
 ---
 
 <!doctype html>
@@ -21,6 +28,6 @@ const { name, school, university } = load().site;
     <link rel="preload" href={font} as="font" type="font/woff2" crossorigin />
   </head>
   <body>
-    <Admin site={{ name, school, university }} client:load />
+    <Admin site={{ name, school, university }} first={first} client:load />
   </body>
 </html>

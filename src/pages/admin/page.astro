@@ -1,0 +1,28 @@
+---
+// 수정 화면의 왼쪽에 놓이는 틀. 방문자의 페이지(layouts/Page.astro)와 같은 스타일과 글꼴이고, 본문은 admin/page/stage.tsx가 고치고 있는 내용으로 그린다.
+import font from '../../site/fonts/bwc-sans.woff2?url';
+import look from '../../site/styles/index.css?inline'; // 파일로 부르면 방문자가 받는 CSS 파일의 이름이 바뀐다
+import more from '../../admin/page/style.css?inline';
+---
+
+<!doctype html>
+<html lang="ko" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>홈페이지</title>
+    <meta name="robots" content="noindex" />
+    {/* 틀 밖에서 바로 열면 수정 화면으로 간다. 고른 테마는 화면이 그려지기 전에 붙인다 */}
+    <script is:inline>
+      if (parent === window) location.replace('/admin');
+      try { if (localStorage.getItem('bwc-theme') === 'dark') document.documentElement.dataset.theme = 'dark'; } catch {}
+    </script>
+    {/* 개발 서버의 React 플러그인은 .tsx마다 이것이 있는지 본다. 보통은 Astro가 섬(client:*)과 함께 넣는다 */}
+    {import.meta.env.DEV && <script is:inline>window.$RefreshReg$ = () => {}; window.$RefreshSig$ = () => (type) => type;</script>}
+    <link rel="preload" href={font} as="font" type="font/woff2" crossorigin />
+    <style is:inline set:html={look + more}></style>
+  </head>
+  <body>
+    <script>import '../../admin/page/stage.tsx';</script>
+  </body>
+</html>

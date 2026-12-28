@@ -49,7 +49,20 @@ npm run film -- --press "#to-all > .back"
 
 ## 수정 화면
 
-주소는 `/admin`입니다. 수정 권한이 있는 Google 계정으로 로그인합니다. 내용, 로그인, 사진은 Supabase에 둡니다. 지금은 로그인과 저장된 내용의 목록까지 있고, 방문자 화면은 아직 `content/`로 만듭니다.
+주소는 `/admin`입니다. 수정 권한이 있는 Google 계정으로 로그인합니다. 내용, 로그인, 사진은 Supabase에 둡니다. 왼쪽의 페이지에서 고칠 곳을 누르면 오른쪽에 그 입력 칸이 열리고, 적으면 페이지에 바로 나오면서 저장됩니다. 고친 내용을 사이트에 반영하는 기능은 아직 없고, 방문자 화면은 `content/`로 만듭니다.
+
+- 저장: 마지막으로 고치고 0.7초 뒤에 저절로 저장합니다. 창을 가리거나 닫을 때는 바로 보냅니다. 저장하지 못하면 1, 2, 4, 8초 뒤에 다시 하고, 저장하지 못한 것이 있는 채로 창을 닫거나 로그아웃하면 묻습니다.
+- 함께 고치기: 다른 사람이 고친 것은 열어 둔 창에도 바로 나옵니다. 같은 항목을 함께 고치면 나중에 저장한 것이 남습니다.
+- 되돌리기: 이 창에서 고친 것을 100번까지 되돌립니다. 한 칸에 이어서 적은 것은 한 번입니다. 창을 새로 열면 되돌릴 수 없습니다.
+
+| `src/admin/`의 파일 | 내용 |
+|---|---|
+| `Admin.tsx`, `desk.ts`, `login.ts` | 로그인 화면. `desk.ts`는 로그인한 사람의 저장소를 열고 닫음 |
+| `Editor.tsx`, `names.ts` | 수정 화면의 틀(위쪽 줄, 패널, 알림)과 칸의 이름 |
+| `fields.tsx`, `forms/` | 입력 칸과 화면마다의 칸 |
+| `Page.tsx`, `page/` | 왼쪽의 페이지. 고치고 있는 내용으로 그림. 틀 안의 문서는 `src/pages/admin/page.astro` |
+| `store.ts`, `remote.ts`, `memory.ts` | 저장, 되돌리기, 다른 사람의 변경. `remote.ts`는 Supabase에, `memory.ts`는 메모리에만 저장 |
+| `edit.ts`, `pictures.ts`, `photo.ts` | 내용을 바꾸는 함수, 그림의 주소, 올릴 그림을 줄이는 것 |
 
 | 환경 변수 | 내용 |
 |---|---|
@@ -60,7 +73,9 @@ npm run film -- --press "#to-all > .back"
 
 ### 로컬에서 돌려 보기
 
-Docker와 [Supabase CLI](https://supabase.com/docs/guides/local-development)가 필요합니다. 설정은 `supabase/config.jsonc`에 있습니다.
+환경 변수 없이 `npm run dev`로 띄우면 로그인 없이 `content/`의 내용으로 열립니다. 고친 것은 저장되지 않고 창을 닫거나 새로 고치면 사라집니다.
+
+로그인과 저장까지 보려면 로컬 Supabase를 띄웁니다. Docker와 [Supabase CLI](https://supabase.com/docs/guides/local-development)가 필요합니다. 설정은 `supabase/config.jsonc`에 있습니다.
 
 ```
 npx supabase start                        # 표와 권한까지 만들어짐. 주소(API_URL)와 키(PUBLISHABLE_KEY)를 .env에 적음
@@ -73,6 +88,8 @@ npx supabase stop
 
 로그인까지 해 보려면 Google Cloud에서 OAuth 클라이언트를 만들어 승인된 리디렉션 URI에 `http://127.0.0.1:54321/auth/v1/callback`을 넣고, `SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID`와 `SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET`을 환경 변수로 준 뒤 `supabase start`를 합니다.
 
+로컬 Supabase는 Docker가 이 컴퓨터의 모든 네트워크 주소로 엽니다. 믿을 수 있는 망에서만 쓰고, 끝나면 `npx supabase stop`으로 끕니다.
+
 ### 표
 
 | 표 | 내용 | 수정 권한이 있는 사람이 할 수 있는 일 |
@@ -84,7 +101,7 @@ npx supabase stop
 
 그 밖의 사람은 로그인했더라도 아무것도 읽거나 고칠 수 없습니다. 누가 수정 권한이 있는지는 DB의 함수 `private.editor()` 한 곳에서 정하고, `tests/db.test.ts`가 확인합니다.
 
-표나 권한을 바꾸려면 `supabase/migrations/`에 새 파일을 더합니다(`npx supabase migration new <이름>`). 이미 실제 프로젝트에 올린 파일은 고치지 않습니다. 로컬에서는 `npx supabase db reset`으로 처음부터 다시 만들고, 실제 프로젝트에는 `npx supabase link`로 연결한 뒤 `npx supabase db push --remote`로 올립니다(`--remote`가 없으면 로컬에 올림).
+표나 권한을 바꾸려면 `supabase/migrations/`에 새 파일을 더합니다(`npx supabase migration new <이름>`). 이미 실제 프로젝트에 올린 파일은 고치지 않습니다. 로컬에서는 `npx supabase db reset`으로 처음부터 다시 만들고, 실제 프로젝트에는 `npx supabase link`로 연결한 뒤 `npx supabase db push --remote`로 올립니다(`--remote`가 없으면 로컬에 올림). 화면이 새 열을 쓰면 DB에 먼저 올리고 배포합니다.
 
 첫 내용은 `node tools/seed.mjs <파일>`이 만든 SQL을 대시보드의 SQL Editor에서 돌려 넣습니다. 이미 내용이 있으면 넣지 않고 그만둡니다.
 

@@ -1,0 +1,27 @@
+/* 수정 화면의 틀 안에만 있는 모양. 방문자 화면의 모양(site/styles/)에 더해진다. --one: 화면의 1px이 틀 안에서 몇 px인지 */
+html { scrollbar-width: thin; scrollbar-color: #B9C4D8 transparent; }
+html[data-theme="dark"] { scrollbar-color: #4A576F transparent; }
+html[data-small] { scrollbar-width: none; }
+
+/* 수정하는 동안에는 부분마다 따로 누른다: 카드 전체가 하나의 링크가 아니다. 스크롤해도 제자리에 있는 것은 테두리에서 벗어나므로 함께 움직이게 한다 */
+html[data-editing] {
+  .bwc :is([data-edit], .gate) { cursor: pointer; }
+  .bwc .into::after { content: none !important; }
+  .bwc :is(.left, .when) { position: static !important; }
+  .bwc .floor { position: relative; }
+  .bwc .pop { animation: bwc-come .2s ease both; }
+  .bwc .pop .panel { animation: bwc-up .45s var(--ease) both; }
+}
+
+.frames { display: contents; }
+.frame { position: absolute; left: 0; top: 0; z-index: 2; pointer-events: none; border-radius: max(var(--r), calc(6px * var(--one))); }
+.frame::before {
+  content: ''; position: absolute; inset: calc(-5px * var(--one)); border: calc(2px * var(--one)) solid #2563EB; border-radius: max(var(--r), calc(8px * var(--one)));
+  box-shadow: 0 0 0 calc(1.5px * var(--one)) rgba(255, 255, 255, .85), inset 0 0 0 calc(1.5px * var(--one)) rgba(255, 255, 255, .5);
+}
+.frame.spot { transition: transform .45s var(--ease), width .45s var(--ease), height .45s var(--ease); }
+.frame.over::before { border-color: rgba(37, 99, 235, .6); }
+.frame span {
+  position: absolute; right: calc(8px * var(--one)); top: calc(-4px * var(--one)); transform: translateY(-50%); padding: calc(2px * var(--one)) calc(9px * var(--one));
+  border-radius: calc(8px * var(--one)); background: #2563EB; color: #FFFFFF; font: 600 calc(13px * var(--one)) / 1.45 'BWC Sans', sans-serif; white-space: nowrap;
+}
