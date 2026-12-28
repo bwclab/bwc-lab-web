@@ -40,13 +40,15 @@ export const places = (page: HTMLElement, picked: () => Picked | undefined) => {
     return [e.id, ...steps];
   };
   const find = ([id, ...steps]: (string | number)[]) => steps.reduce<Element>((e, i) => e.children[i as number] ?? e, (id && doc.getElementById(String(id))) || main);
+  /** 스크롤 페이지의 메뉴에 표시된 부분의 id */
+  const part = () => all('[data-part]')[Number(page.querySelector<HTMLElement>('.tabs')!.dataset.now)]?.id;
   /** 지금 보이는 것을 그 항목에 적는다. 맨 위이고 고른 것도 없으면 빈 글을 적는다: 기록이 없는 것과 달리 주소의 # 부분으로 가지 않는다 */
   const save = () => {
     if (!mine) return;
     const inner = page.querySelector('.pop')?.scrollTop || undefined, choice = picked(), kept: Kept = { inner, picked: choice };
     if (whole.scrollTop > 0) {
       const { e, y } = reading();
-      Object.assign(kept, { at: way(e), y, part: all('[data-part]')[Number(page.querySelector<HTMLElement>('.tabs')!.dataset.now)]?.id });
+      Object.assign(kept, { at: way(e), y, part: part() });
     }
     try {
       view.sessionStorage.removeItem(KEY + mine); // 꽉 차서 적지 못하면 예전 것이 남지 않는다
@@ -86,5 +88,5 @@ export const places = (page: HTMLElement, picked: () => Picked | undefined) => {
   const rested = () => { view.requestAnimationFrame(save); };
   const ends = [[view, 'pagehide', save], [doc, 'visibilitychange', hidden], [view, 'scrollend', rested]] as const;
   for (const [on, kind, act] of ends) on.addEventListener(kind, act, true);
-  return { save, lift, kept, aim, still, here, behind, stop() { for (const [on, kind, act] of ends) on.removeEventListener(kind, act, true); } };
+  return { save, lift, part, kept, aim, still, here, behind, stop() { for (const [on, kind, act] of ends) on.removeEventListener(kind, act, true); } };
 };

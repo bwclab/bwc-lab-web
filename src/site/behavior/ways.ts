@@ -5,6 +5,7 @@ import { kindIn, pageAt, paths } from '../paths.ts';
 import { choose } from './choose.ts';
 import type { follow } from './follow.js';
 import { heading } from './heading.ts';
+import { watch } from './held.ts';
 import type { Chosen } from './library.js';
 import { chart, type Seen } from './map.ts';
 import { members } from './members.ts';
@@ -150,6 +151,9 @@ export const ways = (page: HTMLElement, walk: ReturnType<typeof follow>, store: 
     });
   };
 
+  /** 언어 버튼을 브라우저에 맡길 때 열 주소. 스크롤 페이지는 지금 메뉴에 표시된 부분에서 열린다 */
+  const spoken = (link: HTMLAnchorElement) => (here.view ? link.href : paths.part(link.hreflang === 'ko' ? 'ko' : 'en', spots.part() ?? 'home'));
+
   // ---- 누르기. 보통의 누름과 Enter만 받고, 새 탭으로 여는 것과 이 사이트의 페이지가 아닌 것은 브라우저에 맡긴다 ----
   const linkOf = (e: Event) => {
     // 주소가 아니라 화면에 보이는 페이지를 기준으로 푼다: 뒤로 가서 기다리는 동안에는 둘이 다르다
@@ -177,7 +181,7 @@ export const ways = (page: HTMLElement, walk: ReturnType<typeof follow>, store: 
       }
       forget();
       handed = true;
-      return location[history.state?.unseen ? 'replace' : 'assign'](url);
+      return location[history.state?.unseen ? 'replace' : 'assign'](link.matches('.swap') ? spoken(link) : url);
     }
     if (!to || (to.sight.who && !crew)) return forget();
     e.preventDefault();
@@ -202,7 +206,7 @@ export const ways = (page: HTMLElement, walk: ReturnType<typeof follow>, store: 
   const swap = (link: HTMLAnchorElement, path: string) => {
     if (speaking) { twice = !twice; return; }
     if (busy || waiting === link) return;
-    const open = () => location.assign(link.href);
+    const open = () => location.assign(spoken(link));
     reach(path, link, () => {
       busy = speaking = true;
       translated(store.at(pathOf(here))!, store.at(path)!, (ok) => { if (ok) { localize(); if (!late) head(); } else open(); }, () => {
@@ -265,6 +269,7 @@ export const ways = (page: HTMLElement, walk: ReturnType<typeof follow>, store: 
 
   const ear = new view.AbortController(), { signal } = ear;
   view.addEventListener('popstate', back, { signal });
+  watch(view as Window & typeof globalThis);
   const trip = travel(page, walk, show, now), translated = words(page, walk, trip, body);
   const stop = () => { forget(); ear.abort(); body.off(); trip.stop(); };
   try {

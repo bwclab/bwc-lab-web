@@ -1,4 +1,5 @@
 // 구성원의 팝업: 내용을 채우고(fill) 띄운다(show). 띄우는 틀은 popup.js, 언제 여닫고 주소가 무엇이 되는지는 ways.ts에 있다.
+import { held } from './held.ts';
 import { popup } from './popup.js';
 
 /** page: 가장 바깥 요소(.bwc). leave: 방문자가 닫으려 한다. 팝업이 없는 페이지이거나 띄울 수 없는 브라우저이면 null: 이름은 그 사람의 주소로 가는 링크로 남는다 */
@@ -20,9 +21,10 @@ export const members = (page: HTMLElement, leave: () => void) => {
     const its = [...page.querySelectorAll('template')].find((t) => t.dataset.who === who);
     pop.hide();
     now = its ? who : '';
-    if (!its) return;
+    if (!its) return held(doc.documentElement);
     fill(doc.importNode(its.content, true));
     pop.show(true);
+    held(doc.documentElement);
     box.scrollTop = 0; // 창보다 긴 팝업은 브라우저가 이름에 초점을 주면서 내려놓기도 한다
   };
 
@@ -32,6 +34,7 @@ export const members = (page: HTMLElement, leave: () => void) => {
     const open = box.open || Boolean(now);
     ear.abort();
     pop.hide(); pop.stop();
+    held(doc.documentElement);
     box.toggleAttribute('open', open); // HTML의 모습으로
     if (!open) panel.querySelector('.profile')?.remove();
     now = '';
@@ -48,6 +51,7 @@ export const members = (page: HTMLElement, leave: () => void) => {
     box.removeAttribute('open');
     now = who;
     pop.show(true);
+    held(doc.documentElement);
     box.scrollTop = inner;
   };
   return { show, begin, stop, who: () => now };
