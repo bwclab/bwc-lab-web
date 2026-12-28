@@ -2,7 +2,7 @@
 // - 한 언어만 적힌 글은 두 언어에서 같이 쓰고, 둘 다 없으면 그 항목이 빠진다.
 // - 여기서는 글자만 다룬다. HTML로 안전하게 바꾸는 일은 React가 한다.
 import { COURSES, DEEDS, SITES, WORDS } from '../site/copy.ts';
-import { address, dial, FILE } from './rules.ts';
+import { address, dial, FILE, onMap, placeOf } from './rules.ts';
 import type {
   Apply, Contact, Lab, Lang, Line, Link, Logo, Member, MemberList, Pair, PairOfLists, Paper, Picture, Position, Professor, Profile,
   RawAbout, RawApply, RawContact, RawContent, RawLine, RawMember, RawPaper, RawPicture, RawProfessor, RawSite, RawText, RawTold, RawTopic, Told,
@@ -133,8 +133,13 @@ const street = (v: RawText): Pair | undefined => {
   return p ? both(p, (s) => s.replace(/([로길]) (?=\d)/g, '$1\u00a0').replace(/(\d) (?=[A-Za-z-]+-(?:daero|ro|gil)\b)/g, '$1\u00a0')) : undefined;
 };
 const reach = (contact: RawContent['contact'], professor: RawContent['professor']) => clean(contact?.email || professor?.email); // 연구실의 이메일, 없으면 지도교수의 이메일
+/** 자리가 잘못되었으면 지도가 없다 */
+const mapOf = (c: RawContact | null | undefined): Contact['map'] => {
+  const place = placeOf(c?.map);
+  return place ? (onMap(place) ? { lat: place.lat!, lng: place.lng!, name: pair(place.name) ?? pair(c?.room) } : null) : figure(c?.map as RawPicture);
+};
 const contacts = (c: RawContact | null | undefined, email: string): Contact => ({
-  address: street(c?.address), room: pair(c?.room) || undefined, email, phone: phone(c?.phone), map: figure(c?.map),
+  address: street(c?.address), room: pair(c?.room) || undefined, email, phone: phone(c?.phone), map: mapOf(c),
   links: (c?.links || []).map((r, i) => { const link = linked(r?.what, r?.url); return link && { i, ...link }; }).filter(some),
 });
 

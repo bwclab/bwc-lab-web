@@ -1,6 +1,7 @@
 // 글마다의 권장 길이와 형식 확인. 넘어도 화면은 깨지지 않으므로 알려 주기만 한다. 빌드가 쓰고, 나중에 수정 화면도 같은 기준을 쓴다.
 import { COURSES, DEEDS, KINDS } from '../site/copy.ts';
-import type { RawAbout, RawContact, RawContent, RawMember, RawPaper, RawProfessor, RawRecruitment, RawText } from './types.ts';
+import { RANGE, within } from './campus.ts';
+import type { RawAbout, RawContact, RawContent, RawMember, RawPaper, RawPlace, RawProfessor, RawRecruitment, RawText } from './types.ts';
 
 /** 글자 수. [영어, 한국어] */
 type Most = [en: number, ko: number];
@@ -19,6 +20,7 @@ export const LIMITS = {
     support: { most: 6, what: [40, 20], text: [150, 60] },
     apply: { most: 4, what: [50, 24], send: [160, 80], until: [80, 40], link: [30, 16] },
   },
+  // links.what은 지도에 표시할 이름의 길이이기도 하다
   contact: { address: [90, 45], room: [50, 24], links: { most: 3, what: [24, 12] } },
   members: { name: [40, 20], department: [50, 25], links: 6 },
 } as const satisfies Record<string, Record<string, unknown>>;
@@ -36,6 +38,14 @@ export const address = (u: unknown): string => {
 
 /** 논문의 코드로 이 사이트에 올려 둔 파일의 주소. 내용에는 앞의 / 없이 적고 load.ts가 붙인다 */
 export const FILE = /^\/content\/code\/[^/\\?#%]*[^/\\?#%.]$/;
+
+/** 연락처의 지도에 그림이 아니라 자리를 적었으면 그것 */
+export const placeOf = (map: RawContact['map']): RawPlace | null => {
+  const m = typeof map === 'object' && map && !('src' in map && map.src) ? map as RawPlace : null;
+  return m && (m.lat ?? m.lng ?? null) !== null ? m : null;
+};
+/** 지도에 그릴 수 있는 자리인지: 수이고 지도의 범위 안이다 */
+export const onMap = ({ lat, lng }: RawPlace): boolean => typeof lat === 'number' && typeof lng === 'number' && within([lat, lng]);
 
 /** both: 두 언어로 모두 적어야 하는 글인지 */
 const over = (where: string, v: RawText | undefined, [en, ko]: Readonly<Most>, both = true) => {
@@ -90,10 +100,15 @@ const joining = (r: RawRecruitment, L = LIMITS.recruitment) => [
   ...(r.apply || []).flatMap((w, i) => [...mail(`recruitment.apply ${i + 1}`, w?.email), ...urls(`recruitment.apply ${i + 1}`, w?.url)]),
 ];
 
+const spot = (m: RawPlace | null, L = LIMITS.contact) => (m ? [
+  ...over('contact.map.name', m.name, L.links.what),
+  ...(onMap(m) ? [] : [`contact.map: lat ${m.lat}, lng ${m.lng} must be numbers inside the map (lat ${RANGE.south} to ${RANGE.north}, lng ${RANGE.west} to ${RANGE.east}), so the map is not shown`]),
+] : []);
 const office = (c: RawContact, L = LIMITS.contact) => [
   ...(['address', 'room'] as const).flatMap((k) => over('contact.' + k, c[k], L[k])),
   ...mail('contact', c.email),
   ...(c.phone && !dial(c.phone) ? [`contact.phone: "${c.phone}" is not a phone number of Korea, so it is shown as it is`] : []),
+  ...spot(placeOf(c.map)),
   ...lines('contact.links', c.links, L.links),
   ...(c.links || []).flatMap((r, i) => (r?.url ? urls(`contact.links ${i + 1}`, r.url) : [`contact.links ${i + 1}.url is missing, so the link is not shown`])),
 ];

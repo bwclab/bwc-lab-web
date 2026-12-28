@@ -27,7 +27,7 @@ export const places = (page: HTMLElement, picked: () => Picked | undefined) => {
     const low = page.querySelector('.top')!.getBoundingClientRect().bottom;
     let e: Element = main, y = Infinity;
     for (const x of main.querySelectorAll('*')) {
-      if (![...x.childNodes].some((n) => n.nodeType === 3 && n.nodeValue!.trim()) || !x.getClientRects().length || x.closest('.pop')) continue;
+      if (![...x.childNodes].some((n) => n.nodeType === 3 && n.nodeValue!.trim()) || !x.getClientRects().length || x.closest('.pop, .live')) continue; // 지도 안의 이름은 새로 연 문서에 없다
       const at = top(x) - lift(x);
       if (at >= low && at < y && !sticks(x)) { e = x; y = at; }
     }

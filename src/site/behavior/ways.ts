@@ -6,6 +6,7 @@ import { choose } from './choose.ts';
 import type { follow } from './follow.js';
 import { heading } from './heading.ts';
 import type { Chosen } from './library.js';
+import { chart, type Seen } from './map.ts';
 import { members } from './members.ts';
 import { pages } from './pages.ts';
 import type { places } from './place.ts';
@@ -39,7 +40,7 @@ export const ways = (page: HTMLElement, walk: ReturnType<typeof follow>, store: 
 
   // ---- 지금 보이는 것 ----
   let here: Sight = sightOf(location)?.sight ?? { view: 'other', door: '' };
-  let crew: ReturnType<typeof members> = null, list: ReturnType<typeof choose> = null;
+  let crew: ReturnType<typeof members> = null, list: ReturnType<typeof choose> = null, map: ReturnType<typeof chart> = null, seen: Seen | null = null; // seen: 지도에서 보던 곳
   const who = () => crew?.who() ?? '';
   // 연구 실적의 종류는 목록에서 바꿀 수 있으므로 표시된 탭에서 읽는다
   const door = () => (here.view === 'publications' && page.querySelector('.sub[aria-selected="true"]')?.id.replace('kind-', 'to-')) || here.door;
@@ -49,12 +50,12 @@ export const ways = (page: HTMLElement, walk: ReturnType<typeof follow>, store: 
   const say = (kind: string) => { if (!spots.behind() && kindIn(location.search) !== kind) address(paths.publications(lang(), kind)); };
   /** 본문에 붙는 동작. 메뉴 줄의 것과 달리 본문을 바꿀 때마다 떼고 새로 붙인다 */
   const body = {
-    /** 구성원의 팝업. 돌려주는 것은 팝업이 없으면 null */
-    meet() { return (crew = members(page, away)); },
+    /** 연락처의 지도와 구성원의 팝업. 돌려주는 것은 팝업이 없으면 null */
+    meet() { map = chart(page, seen); return (crew = members(page, away)); },
     /** 연구 실적의 전체 목록. kind: 처음에 고른 종류. kept: off나 picked가 돌려준 것 */
     choose(kind = '', kept?: Partial<Chosen>) { list = choose(page, walk.read, say, kind, kept); },
     picked: () => list?.picked(),
-    off() { const kept = list?.stop(); crew?.stop(); crew = list = null; return kept; },
+    off() { const kept = list?.stop(); crew?.stop(); seen = map?.stop() ?? seen; crew = list = map = null; return kept; },
   };
   const copy = (to: Element, from: Element, ...names: string[]) => names.forEach((n) => { const v = from.getAttribute(n); if (v === null) to.removeAttribute(n); else to.setAttribute(n, v); });
   /** 메뉴 줄을 그 페이지의 HTML에 맞춘다 */

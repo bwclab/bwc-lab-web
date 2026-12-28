@@ -3,15 +3,11 @@
   "room": { "en": "IT Building (E21), Room 338", "ko": "IT관(E21) 338호" },
   "email": "",
   "phone": "053-810-3516",
-  "map": "wanted",
+  "map": { "lat": 35.830621, "lng": 128.754471, "name": { "en": "IT Building (E21)", "ko": "IT관(E21)" } },
   "links": [
     {
-      "what": { "en": "Campus map", "ko": "캠퍼스 지도" },
-      "url": { "en": "https://www.yu.ac.kr/english/about/campus-map.do", "ko": "https://www.yu.ac.kr/main/intro/campus-map.do" }
-    },
-    {
-      "what": { "en": "Directions", "ko": "오시는 길" },
-      "url": { "en": "https://www.yu.ac.kr/english/about/getting-yu.do", "ko": "https://www.yu.ac.kr/main/intro/direction.do" }
+      "what": { "en": "Google Maps", "ko": "네이버 지도" },
+      "url": { "en": "https://www.google.com/maps/search/?api=1&query=35.830621%2C128.754471", "ko": "https://map.naver.com/p/search/영남대학교%20IT관" }
     }
   ]
 }

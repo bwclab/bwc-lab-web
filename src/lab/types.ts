@@ -11,6 +11,8 @@ type Maybe<T> = T | null | undefined;
 /** 글 하나, 또는 두 언어로 나누어 적은 글 */
 export type RawText = Maybe<string | number | { en?: Maybe<string>; ko?: Maybe<string> }>;
 export type RawPicture = Maybe<string | { src?: Maybe<string>; alt?: RawText; w?: Maybe<number>; h?: Maybe<number>; dark?: Maybe<string> }>;
+/** 지도에 표시할 자리. name을 비우면 건물 및 호실(room)이 나온다 */
+export interface RawPlace { lat?: Maybe<number>; lng?: Maybe<number>; name?: RawText }
 type RawYear = Maybe<number | string>;
 
 export interface RawSite {
@@ -69,7 +71,8 @@ export interface RawContact {
   room?: RawText;
   email?: Maybe<string>;
   phone?: Maybe<string>;
-  map?: RawPicture;
+  /** 움직이는 지도의 자리, 또는 그림 */
+  map?: RawPlace | RawPicture;
   links?: Maybe<Maybe<{ what?: RawText; url?: RawText }>[]>;
 }
 export interface RawTopic {
@@ -119,6 +122,8 @@ export interface RawContent {
 
 /** 'wanted': 그림이 아직 없어 빈 자리만 표시 */
 export type Picture = 'wanted' | { src: string; alt: Pair };
+/** 움직이는 지도와 그 위에 표시할 자리. 이름이 없으면 건물만 표시된다 */
+export interface Place { lat: number; lng: number; name: Pair | null }
 export interface Logo {
   src: string;
   /** 그림 파일의 크기. 모르면 0 */
@@ -181,7 +186,7 @@ export interface Contact {
   room: Pair | undefined;
   email: string;
   phone: { shown: Pair; to: string | null } | null;
-  map: Picture | null;
+  map: Place | Picture | null;
   links: (Link & { i: number })[];
 }
 export interface Profile extends Link {

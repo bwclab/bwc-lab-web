@@ -50,6 +50,8 @@ export const WORDS = {
     room: ['Building and room', '건물 및 호실'],
     phone: ['Phone', '전화번호'],
     map: ['Map', '지도'],
+    zoomIn: ['Zoom in', '확대'],
+    zoomOut: ['Zoom out', '축소'],
     logo: ['University logo', '학교 로고'],
     education: ['Education', '학력'],
     career: ['Experience', '경력'],

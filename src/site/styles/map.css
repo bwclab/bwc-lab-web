@@ -1,0 +1,65 @@
+/* 연락처의 움직이는 지도(behavior/map.ts). 준비되면 data-ready가 붙고, 그 전에는 빈 자리(.slot)로 보인다. --px: 1미터가 몇 픽셀인지, --w: 길의 폭(미터) */
+.bwc .live { z-index: 0; touch-action: pan-x pan-y; }
+.bwc .live:not([data-ready]) > :is(.zooms, .source), .bwc .live[data-ready] > span { display: none; }
+.bwc .live[data-ready] { background: var(--bwc-map-land); }
+.bwc .live[data-ready]::after { content: ''; position: absolute; inset: 0; z-index: 2; border: 1px solid var(--bwc-map-line); border-radius: inherit; pointer-events: none; }
+.bwc .live .ground { position: absolute; inset: 0; container-type: inline-size; overflow: hidden; outline: none; cursor: grab; user-select: none; -webkit-user-select: none; }
+.bwc .live .ground:active { cursor: grabbing; }
+/* 마우스로 누르는 동안에는 Leaflet이 지도의 테두리를 끈다(outline-style: none). 여기서도 따른다 */
+.bwc .live:has(.ground:focus-visible:not([style*="outline-style: none"])) { outline: 2px solid var(--bwc-blue); outline-offset: 2px; }
+.bwc .live .zooms { position: absolute; z-index: 1; right: 12px; top: 12px; display: grid; gap: 6px; }
+.bwc .live .zooms button { display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%; background: var(--bwc-page); color: var(--bwc-blue); box-shadow: 0 0 0 1px var(--bwc-map-line); cursor: pointer; touch-action: manipulation; }
+.bwc .live .zooms svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.bwc .live .source { position: absolute; z-index: 1; right: 10px; bottom: 8px; padding: 0 5px; border-radius: 5px; background: var(--bwc-map-campus); font-size: 11px; line-height: 17px; text-decoration: none; color: var(--bwc-sub); }
+@media (prefers-reduced-motion: no-preference) {
+  .bwc .live[data-ready="new"] > :is(.ground, .zooms, .source) { animation: bwc-come .3s ease both; }
+}
+
+/* Leaflet(1.9.4)의 leaflet.css에서 이 지도에 필요한 것만 */
+.bwc .live :is(.leaflet-pane, .leaflet-pane > svg, .leaflet-marker-icon) { position: absolute; left: 0; top: 0; }
+.bwc .live .leaflet-pane { z-index: 1; }
+.bwc .live .leaflet-marker-pane { z-index: 2; }
+.bwc .live .leaflet-pane > svg { max-width: none; max-height: none; pointer-events: none; }
+.bwc .live .leaflet-zoom-animated { transform-origin: 0 0; }
+.bwc .live .leaflet-zoom-anim .leaflet-zoom-animated { will-change: transform; transition: transform .25s cubic-bezier(0, 0, .25, 1); }
+.bwc .live .leaflet-control-container { display: none; }
+
+/* 땅과 길 */
+.bwc .live .ground path { stroke: none; fill-opacity: 1; stroke-opacity: 1; stroke-linecap: round; stroke-linejoin: round; }
+.bwc .live .ground .campus { fill: var(--bwc-map-campus); stroke: var(--bwc-map-line); stroke-width: 1.2px; }
+.bwc .live .ground .wood { fill: var(--bwc-map-wood); }
+.bwc .live .ground .field { fill: var(--bwc-map-field); }
+.bwc .live .ground .lot { fill: var(--bwc-map-lot); }
+.bwc .live .ground .water { fill: var(--bwc-map-water); }
+.bwc .live .ground .house { fill: var(--bwc-map-house); stroke: var(--bwc-map-wall); stroke-width: .8px; }
+.bwc .live .ground .spot { fill: var(--bwc-map-spot); stroke: var(--bwc-map-spot); stroke-width: 1px; }
+.bwc .live .ground :is(.walk, .edge, .road) { --wide: max(1.4px, var(--w) * var(--px) * 1px); fill: none; }
+.bwc .live .ground .walk { stroke: var(--bwc-map-foot); stroke-width: 1px; stroke-dasharray: 1 3; }
+.bwc .live .ground .edge { stroke: var(--bwc-map-edge); stroke-width: calc(var(--wide) + 1.6px); }
+.bwc .live .ground .road { stroke: var(--bwc-map-road); stroke-width: var(--wide); }
+
+/* 이름표: 아이콘(i)은 그 자리에, 글자(b)는 아이콘이 있으면 그 아래에 */
+.bwc .live .tag { --halo: var(--bwc-map-campus); position: absolute; left: 0; top: 0; font-size: 12px; line-height: 16px; white-space: nowrap; color: var(--bwc-map-text); }
+.bwc .live .tag[hidden] { display: none; }
+.bwc .live .tag :is(i, b) { position: absolute; left: 0; top: 0; transform: translate(-50%, -50%); }
+.bwc .live .tag b { font-weight: 500; text-shadow: 0 0 2px var(--halo), 0 0 2px var(--halo), 0 0 3px var(--halo), 0 0 4px var(--halo); }
+.bwc .live .tag:is(.major, .minor, .house) b { width: max-content; max-width: 124px; white-space: normal; text-align: center; text-wrap: balance; }
+.bwc .live .tag.street b { font-weight: 600; }
+.bwc .live .tag i { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--bwc-page); color: var(--bwc-blue); box-shadow: 0 0 0 1px var(--bwc-map-wall); }
+.bwc .live .tag svg { display: block; width: 12px; height: 12px; fill: currentColor; }
+.bwc .live .tag i + b { top: 12px; transform: translateX(-50%); font-weight: 600; color: var(--bwc-ink); }
+.bwc .live .tag:is(.main, .portal) b { padding: 0 7px; border-radius: 99px; background: var(--bwc-page); font-size: 11.5px; font-weight: 600; line-height: 18px; text-shadow: none; color: var(--bwc-ink); box-shadow: 0 0 0 1px var(--bwc-map-wall); }
+.bwc .live .tag.stop i { width: 24px; height: 24px; background: var(--bwc-ink); color: var(--bwc-page); box-shadow: 0 0 0 1.5px var(--halo); }
+.bwc .live .tag.stop svg { width: 14px; height: 14px; }
+.bwc .live .tag.stop b { top: 13px; font-size: 13px; line-height: 18px; }
+.bwc .live .tag.bus i { width: 18px; height: 18px; border-radius: 5px; background: var(--bwc-map-bus); color: var(--bwc-white); box-shadow: 0 0 0 1px var(--halo); }
+.bwc .live .tag.park i { width: 16px; height: 16px; border-radius: 4px; background: var(--bwc-map-park); color: var(--bwc-white); box-shadow: none; }
+.bwc .live .tag.park svg { width: 11px; height: 11px; }
+/* 표시할 자리: 건물의 바로 아래에 놓이는 파란 이름표. 상자(.ground)보다 길면 줄을 나눈다 */
+.bwc .live .tag.here { display: flex; width: max-content; max-width: calc(100cqw - 40px); white-space: normal; overflow-wrap: anywhere; align-items: center; gap: 5px; padding: 4px 11px 4px 8px; border-radius: 99px; background: var(--bwc-map-spot); font-size: 13px; line-height: 18px; color: var(--bwc-white); box-shadow: 0 0 0 1.5px var(--halo); transform: translate(-50%, 6px); }
+.bwc .live .tag.here :is(i, b) { position: static; width: auto; height: auto; transform: none; background: none; box-shadow: none; text-shadow: none; font-weight: 600; color: inherit; }
+.bwc .live .tag.here svg { width: 13px; height: 13px; }
+
+/* 동작이 없는 모습(layouts/Page.astro의 data-plain): 지도가 없고 표가 전체 폭을 쓴다 */
+[data-plain] .bwc .live { display: none; }
+[data-plain] .bwc .halves.two:has(> .live) { grid-template-columns: minmax(0, 1fr); }
