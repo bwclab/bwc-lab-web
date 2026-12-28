@@ -14,3 +14,7 @@ dist/
 
 # 시안과 비교한 그림
 /compare/
+
+# 로컬 Supabase가 만드는 것
+/supabase/.temp/
+/supabase/.branches/

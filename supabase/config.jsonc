@@ -1,0 +1,27 @@
+{
+  "$schema": "https://supabase.com/schemas/config/v1.json",
+  // 이 PC에서만 쓰는 설정. 실제 프로젝트는 대시보드에서 같게 맞춘다(README.md)
+  "project_id": "bwclab",
+  // 새 표는 권한을 준 것만 API에 드러난다
+  "api": { "auto_expose_new_tables": false },
+  "db": { "major_version": 17, "seed": { "enabled": false } },
+  "storage": { "file_size_limit": "10MiB", "s3_protocol": { "enabled": false }, "vector": { "enabled": false } },
+  "auth": {
+    "site_url": "http://localhost:4321/admin",
+    // 로그인한 뒤 돌아올 주소. 포트는 달라도 된다
+    "additional_redirect_urls": ["http://localhost:*/admin"],
+    "enable_anonymous_sign_ins": false,
+    "email": { "enabled": false },
+    // 명단(public.editors)에 없는 사람의 계정은 만들지 않는다
+    "hook": { "before_user_created": { "enabled": true, "uri": "pg-functions://postgres/private/only_editors" } },
+    // 이 PC의 환경 변수에서 읽는다
+    "external": {
+      "google": { "enabled": true, "client_id": "env(SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID)", "secret": "env(SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET)" }
+    }
+  },
+  // 쓰지 않는 것
+  "studio": { "enabled": false },
+  "local_smtp": { "enabled": false },
+  "edge_runtime": { "enabled": false },
+  "analytics": { "enabled": false }
+}

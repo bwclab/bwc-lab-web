@@ -1,6 +1,6 @@
 # BWC Lab 홈페이지
 
-영남대학교 무선통신 연구실 홈페이지. Astro가 빌드할 때 모든 페이지를 HTML로 만듭니다. 방문자는 미리 만든 HTML을 받습니다. 초기 설정과 화면 동작에 필요한 스크립트는 HTML에 들어 있습니다.
+영남대학교 무선통신 연구실 홈페이지. Astro가 빌드할 때 모든 페이지를 HTML로 만듭니다. 내용은 `content/`에서 옵니다. 방문자는 미리 만든 HTML을 받습니다. 초기 설정과 화면 동작에 필요한 스크립트는 HTML에 들어 있습니다.
 
 ## 실행
 
@@ -16,7 +16,7 @@ npm run compare   # 만든 사이트를 시안과 픽셀로 비교(아래)
 npm run film      # 움직이는 도중을 시안과 픽셀로 비교(아래)
 ```
 
-배포에 맞추는 환경 변수는 둘이고, 빌드할 때 읽습니다. 주지 않아도 빌드됩니다.
+배포에 맞추는 환경 변수는 둘이고, 빌드할 때 읽습니다. 주지 않아도 빌드됩니다. 수정 화면의 환경 변수는 따로 있습니다(아래의 "수정 화면").
 
 | 환경 변수 | 주면 | 주지 않으면 |
 |---|---|---|
@@ -47,11 +47,70 @@ npm run film -- --cases open,back --langs ko --themes light --widths 390x844,144
 npm run film -- --press "#to-all > .back"
 ```
 
+## 수정 화면
+
+주소는 `/admin`입니다. 수정 권한이 있는 Google 계정으로 로그인합니다. 내용, 로그인, 사진은 Supabase에 둡니다. 지금은 로그인과 저장된 내용의 목록까지 있고, 방문자 화면은 아직 `content/`로 만듭니다.
+
+| 환경 변수 | 내용 |
+|---|---|
+| `PUBLIC_SUPABASE_URL` | 프로젝트의 주소(`https://example.supabase.co`) |
+| `PUBLIC_SUPABASE_PUBLISHABLE_KEY` | 공개해도 되는 키(`sb_publishable_…`) |
+
+둘 다 브라우저에 공개되는 값이고 빌드할 때 들어갑니다. `.env.example`을 `.env`로 복사해서 적습니다. 둘 다 없으면 수정 화면이 저장소에 연결되지 않은 모습으로 빌드됩니다. 하나만 있거나, 키 자리에 공개 키 하나가 아닌 것(비밀 키 `sb_secret_…`, 예전 방식의 `anon`과 `service_role`, 이어 붙인 키 여러 개)을 적으면 빌드가 멈춥니다.
+
+### 로컬에서 돌려 보기
+
+Docker와 [Supabase CLI](https://supabase.com/docs/guides/local-development)가 필요합니다. 설정은 `supabase/config.jsonc`에 있습니다.
+
+```
+npx supabase start                        # 표와 권한까지 만들어짐. 주소(API_URL)와 키(PUBLISHABLE_KEY)를 .env에 적음
+node tools/seed.mjs seed.sql              # 첫 내용의 SQL
+npx supabase db query -f seed.sql
+npx supabase db query "insert into public.editors (email, name) values ('someone@example.org', '이름')"
+npm run dev                               # http://localhost:4321/admin
+npx supabase stop
+```
+
+로그인까지 해 보려면 Google Cloud에서 OAuth 클라이언트를 만들어 승인된 리디렉션 URI에 `http://127.0.0.1:54321/auth/v1/callback`을 넣고, `SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID`와 `SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET`을 환경 변수로 준 뒤 `supabase start`를 합니다.
+
+### 표
+
+| 표 | 내용 | 수정 권한이 있는 사람이 할 수 있는 일 |
+|---|---|---|
+| `editors` | 수정 권한이 있는 사람 | 읽기 |
+| `drafts` | 고치고 있는 내용. 항목마다 한 줄(`site/main`, `topics/<id>`, `papers/<id>`, `members/<id>` 등). 지운 항목은 줄을 남기고 `data`를 비움(NULL) | 읽기, 더하기, 고치기 |
+| `versions` | 사이트에 반영한 내용 전체의 기록. 가장 최근 것이 방문자 화면 | 읽기, 더하기 |
+| 저장소의 `photos` | 올린 사진. 공개하지 않음. 10MB까지, PNG, JPEG, WebP, GIF, SVG | 읽기, 올리기 |
+
+그 밖의 사람은 로그인했더라도 아무것도 읽거나 고칠 수 없습니다. 누가 수정 권한이 있는지는 DB의 함수 `private.editor()` 한 곳에서 정하고, `tests/db.test.ts`가 확인합니다.
+
+표나 권한을 바꾸려면 `supabase/migrations/`에 새 파일을 더합니다(`npx supabase migration new <이름>`). 이미 실제 프로젝트에 올린 파일은 고치지 않습니다. 로컬에서는 `npx supabase db reset`으로 처음부터 다시 만들고, 실제 프로젝트에는 `npx supabase link`로 연결한 뒤 `npx supabase db push --remote`로 올립니다(`--remote`가 없으면 로컬에 올림).
+
+첫 내용은 `node tools/seed.mjs <파일>`이 만든 SQL을 대시보드의 SQL Editor에서 돌려 넣습니다. 이미 내용이 있으면 넣지 않고 그만둡니다.
+
+### 수정 권한을 더하고 빼기
+
+Supabase 대시보드의 Table Editor에서 `editors`에 줄을 더하거나 지웁니다. `email`에는 그 사람의 Google 계정에 적힌 이메일을 소문자로 적습니다. 지우면 로그인해 있던 사람도 바로 읽거나 고칠 수 없게 됩니다.
+
+### 실제 프로젝트의 설정
+
+`supabase/config.jsonc`는 로컬에만 쓰입니다. 실제 프로젝트는 대시보드에서 아래와 같게 맞춥니다.
+
+| 자리 | 값 |
+|---|---|
+| Authentication → URL Configuration | Site URL은 `<사이트의 주소>/admin`. Redirect URLs에 `<사이트의 주소>/admin`, 로컬에서도 쓰려면 `http://localhost:4321/admin` |
+| Authentication → Sign In / Providers | Google만 켬(OAuth 클라이언트의 id와 secret). Email과 익명 로그인은 끔. 새 사용자의 가입(Allow new users to sign up)은 켬: 끄면 명단에 있는 사람도 처음 로그인할 수 없음 |
+| Authentication → Hooks | Before User Created에 Postgres 함수 `private.only_editors`. 명단에 없는 사람의 계정을 만들지 않음 |
+| Realtime → Settings | Allow public access를 끔. 켜 두면 누구나 공개 채널에 들어와 초안이 바뀌었다는 신호를 받음(내용은 가지 않음) |
+| Google Cloud의 OAuth 클라이언트 | 승인된 리디렉션 URI는 `<프로젝트의 주소>/auth/v1/callback` |
+
+Google은 여섯 달 동안 쓰이지도 설정이 바뀌지도 않은 OAuth 클라이언트를 지웁니다. 지우기 30일 전에 메일을 보내고, 지운 뒤 30일 안에는 되살릴 수 있습니다([설명](https://support.google.com/cloud/answer/15549257)의 Unused Client Deletion). 로그인해 둔 채로 쓰는 것은 Google을 거치지 않으므로, 가끔 로그아웃하고 새로 로그인합니다.
+
 ## 배포
 
 사이트의 주소는 https://bwclab.vercel.app 입니다. 이 저장소의 `main`에 푸시하면 Vercel의 프로젝트 `bwclab`이 `npm run build`로 만들어 내보내고, 1분이 걸리지 않습니다. 다른 브랜치를 푸시하면 미리보기 주소가 따로 생기고, Vercel에 로그인해야 열립니다.
 
-Vercel의 설정은 Framework Preset이 Astro, Node가 24.x이고, 환경 변수는 없습니다(사이트의 주소는 대표 주소에서 읽음).
+Vercel의 설정은 Framework Preset이 Astro, Node가 24.x이고, 환경 변수는 수정 화면의 둘입니다(사이트의 주소는 대표 주소에서 읽음).
 
 잘못된 배포는 Vercel의 프로젝트 화면(Overview)의 Production Deployment에서 Instant Rollback으로 되돌립니다. 무료 플랜은 바로 앞의 배포로만 되돌릴 수 있습니다. 되돌린 뒤에는 `main`에 푸시해도 사이트에 나오지 않으므로, 고친 배포를 같은 자리의 Manage에서 골라 다시 내보냅니다.
 
@@ -68,7 +127,9 @@ Vercel의 설정은 Framework Preset이 Astro, Node가 24.x이고, 환경 변수
 | `src/site/campus.json` | 연락처의 지도에 쓰는 자료(아래) |
 | `src/site/behavior/` | 완성된 HTML에 붙는 동작(메뉴 표시, 페이지 사이의 움직임, 보던 자리, 테마, 논문 고르기, 구성원 팝업, 지도) |
 | `src/layouts/`, `src/pages/` | 페이지의 틀과 주소 |
-| `tests/`, `tools/` | 테스트, 시안과 비교하는 도구, 지도의 자료를 만드는 도구, 공유용 그림을 만드는 도구 |
+| `src/admin/` | 수정 화면(`/admin`). 방문자 화면과 스타일과 스크립트를 나누어 씀 |
+| `supabase/` | 로컬 Supabase의 설정과 표, 권한(`migrations/`) |
+| `tests/`, `tools/` | 테스트, 시안과 비교하는 도구, 지도의 자료를 만드는 도구, 공유용 그림을 만드는 도구, DB의 첫 내용을 만드는 도구 |
 
 ## 공유용 그림
 

@@ -1,0 +1,26 @@
+---
+// 수정 화면. 한국어만 쓰고 검색에 나오지 않는다. 방문자 화면의 틀(layouts/Page.astro)과 스타일은 쓰지 않는다.
+import '../admin/style.css';
+import { Admin } from '../admin/Admin.tsx';
+import { load } from '../lab/load.ts';
+import font from '../site/fonts/bwc-sans.woff2?url';
+
+const { name, school, university } = load().site;
+---
+
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>홈페이지 수정 화면</title>
+    <meta name="robots" content="noindex" />
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="preload" href={font} as="font" type="font/woff2" crossorigin />
+  </head>
+  <body>
+    <Admin site={{ name, school, university }} client:load />
+  </body>
+</html>

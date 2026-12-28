@@ -1,0 +1,197 @@
+// 표의 권한. 사람마다 할 수 있는 일을 실제 migration으로 확인한다.
+import assert from 'node:assert/strict';
+import { after, before, test } from 'node:test';
+import type { PGlite } from '@electric-sql/pglite';
+import { REFUSED } from '../src/admin/login.ts';
+import { open } from './supabase.ts';
+
+/** 권한이 있는 사람 하나와 없는 사람들. [auth.identities의 줄, 토큰의 이메일] */
+const PEOPLE = {
+  editor: [{ provider: 'google', email: 'Editor@Example.org', email_verified: true }, 'editor@example.org'],
+  stranger: [{ provider: 'google', email: 'stranger@example.org', email_verified: true }, 'stranger@example.org'],
+  notGoogle: [{ provider: 'email', email: 'editor@example.org', email_verified: true }, 'editor@example.org'],
+  unverified: [{ provider: 'google', email: 'editor@example.org', email_verified: false }, 'editor@example.org'],
+  tokenOnly: [{ provider: 'google', email: 'other@example.org', email_verified: true }, 'editor@example.org'],
+  removed: [{ provider: 'google', email: 'removed@example.org', email_verified: true }, 'removed@example.org'],
+} as const;
+type Who = keyof typeof PEOPLE | 'anon';
+const OUTSIDERS = Object.keys(PEOPLE).filter((who) => who !== 'editor') as Who[];
+const idOf = (who: Who) => `00000000-0000-0000-0000-00000000000${Object.keys(PEOPLE).indexOf(who)}`;
+
+let db: PGlite;
+before(async () => {
+  db = await open();
+  await db.exec(`insert into public.editors (email) values ('editor@example.org'), ('second@example.org'), ('removed@example.org');
+    insert into public.drafts (path, data) values ('site/main', '{}'), ('papers/p01', '{"id": "p01"}');
+    insert into public.versions (by, content) values ('', '{}');
+    insert into storage.buckets (id, name) values ('other', 'other');
+    insert into storage.objects (bucket_id, name) values ('photos', 'a.png'), ('other', 'a.png');
+    insert into realtime.messages (topic) values ('x');`);
+  for (const [who, [{ provider, ...data }]] of Object.entries(PEOPLE)) await db.query('insert into auth.identities (user_id, provider, identity_data) values ($1, $2, $3)', [idOf(who as Who), provider, data]);
+});
+after(() => db.close());
+
+/** 이 사람으로 한 문장을 돌린 결과: 보이거나 바뀐 줄의 수, 또는 오류의 코드. 끝나면 되돌린다 */
+const run = async (who: Who, sql: string) => {
+  let out: number | string = '';
+  await db.transaction(async (tx) => {
+    const claims = who === 'anon' ? { role: 'anon' } : { role: 'authenticated', sub: idOf(who), email: PEOPLE[who][1], user_metadata: { email: PEOPLE[who][1], email_verified: true } };
+    await tx.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify(claims)]);
+    await tx.exec(`set local role ${claims.role}`);
+    try {
+      const { rows, affectedRows } = await tx.query(sql);
+      out = affectedRows || rows.length;
+    } catch (e) { out = (e as { code: string }).code; }
+    await tx.rollback();
+  });
+  return out;
+};
+const DENIED = '42501';
+/** [문장, 권한이 있는 사람의 결과, 로그인했지만 권한이 없는 사람의 결과]. 로그인하지 않은 사람은 표에 손댈 수 없다 */
+const TABLES: [sql: string, editor: number | string, outsider: number | string][] = [
+  ['select * from public.editors', 2, 0],
+  ["insert into public.editors (email) values ('new@example.org')", DENIED, DENIED],
+  ["update public.editors set name = 'x'", DENIED, DENIED],
+  ['delete from public.editors', DENIED, DENIED],
+  ['truncate public.editors', DENIED, DENIED],
+  ['select * from public.drafts', 2, 0],
+  [`insert into public.drafts (path, data) values ('papers/p02', '{"id": "p02"}')`, 1, DENIED],
+  [`insert into public.drafts (path, data) values ('papers/p01', '{"id": "p01", "year": 2026}') on conflict (path) do update set path = excluded.path, data = excluded.data`, 1, DENIED],
+  [`update public.drafts set data = '{"id": "p01", "title": "x"}' where path = 'papers/p01'`, 1, 0],
+  ["update public.drafts set data = null where path = 'papers/p01'", 1, 0],
+  // 자리를 바꾸면 있던 자리에 아무것도 남지 않는다
+  [`update public.drafts set path = 'papers/p02', data = '{"id": "p02"}' where path = 'papers/p01'`, '23514', 0],
+  ["update public.drafts set path = 'topics/x', data = null where path = 'site/main'", '23514', 0],
+  ["update public.drafts set path = 'site/about' where path = 'site/main'", '23514', 0],
+  ["update public.drafts set path = 'papers/p02' where path = 'papers/p01'", '23514', 0],
+  [`insert into public.drafts (path, data) values ('papers/p01', null), ('papers/p02', '{"id": "p02"}') on conflict (path) do update set path = excluded.path, data = excluded.data`, 2, DENIED],
+  ['delete from public.drafts', DENIED, DENIED],
+  ['truncate public.drafts', DENIED, DENIED],
+  ['select * from public.versions', 1, 0],
+  [`insert into public.versions (note, content) values ('x', '{}')`, 1, DENIED],
+  [`insert into public.versions (at, content) values ('2000-01-01', '{}')`, DENIED, DENIED],
+  [`insert into public.versions (by, content) values ('second@example.org', '{}')`, DENIED, DENIED],
+  ["update public.versions set note = 'x'", DENIED, DENIED],
+  ['delete from public.versions', DENIED, DENIED],
+  ['truncate public.versions', DENIED, DENIED],
+  ["select nextval('public.versions_id_seq')", DENIED, DENIED],
+  [`select private.only_editors('{}')`, DENIED, DENIED],
+];
+/** 사진과 채널의 표에는 Supabase가 모두에게 권한을 주므로 정책이 막는다. 로그인하지 않은 사람도 권한이 없는 사람과 같다 */
+const SERVICES: typeof TABLES = [
+  ['select * from storage.objects', 1, 0],
+  ["insert into storage.objects (bucket_id, name) values ('photos', 'b.png')", 1, DENIED],
+  ["insert into storage.objects (bucket_id, name) values ('other', 'b.png')", DENIED, DENIED],
+  ["update storage.objects set name = 'c.png'", 0, 0],
+  ['delete from storage.objects', 0, 0],
+  ['select * from storage.buckets', 0, 0],
+  ['select * from realtime.messages', 1, 0],
+  ["insert into realtime.messages (topic) values ('x')", DENIED, DENIED],
+];
+
+test('명단에 있는 구글 계정만 읽고 고친다', async () => {
+  await db.exec("delete from public.editors where email = 'removed@example.org'");
+  for (const [sql, editor, outsider] of [...TABLES, ...SERVICES]) {
+    assert.equal(await run('editor', sql), editor, `editor: ${sql}`);
+    for (const who of OUTSIDERS) assert.equal(await run(who, sql), outsider, `${who}: ${sql}`);
+  }
+});
+
+test('로그인하지 않으면 아무것도 되지 않는다', async () => {
+  for (const [sql] of TABLES) assert.equal(await run('anon', sql), DENIED, sql);
+  for (const [sql, , outsider] of SERVICES) assert.equal(await run('anon', sql), outsider, sql);
+  assert.equal(await run('anon', 'select private.editor()'), DENIED);
+});
+
+test('명단에서 빼면 같은 로그인으로도 바로 막힌다', async () => {
+  assert.equal(await run('editor', 'select * from public.drafts'), 2);
+  await db.exec("delete from public.editors where email = 'editor@example.org'");
+  assert.equal(await run('editor', 'select * from public.drafts'), 0);
+  await db.exec("insert into public.editors (email) values ('editor@example.org')");
+});
+
+/** 소유자가 아닌 역할이 가진 권한의 전부. [무엇, 역할, 할 수 있는 일] */
+const RIGHTS = [
+  ['drafts', 'authenticated', 'INSERT'], ['drafts', 'authenticated', 'SELECT'], ['drafts', 'authenticated', 'UPDATE'],
+  ['editor()', 'authenticated', 'EXECUTE'],
+  ['editors', 'authenticated', 'SELECT'],
+  ['only_editors()', 'supabase_auth_admin', 'EXECUTE'],
+  ['private', 'authenticated', 'USAGE'], ['private', 'supabase_auth_admin', 'USAGE'],
+  ['versions', 'authenticated', 'SELECT'],
+  ['versions.content', 'authenticated', 'INSERT'], ['versions.note', 'authenticated', 'INSERT'],
+];
+test('역할마다 가진 권한은 적어 둔 것뿐이다. 새 표를 자동으로 드러내는 프로젝트에서도, 아닌 곳에서도', async () => {
+  const rights = async (its: PGlite) => (await its.query<{ what: string; who: string; can: string }>(`
+    select what, case a.grantee when 0 then 'public' else a.grantee::regrole::text end as who, a.privilege_type as can from (
+      select relname::text as what, relowner as owner, coalesce(relacl, acldefault(case relkind when 'S' then 's' else 'r' end::"char", relowner)) as acl from pg_class where relnamespace = 'public'::regnamespace and relkind in ('r', 'v', 'm', 'S')
+      union all select c.relname || '.' || t.attname, c.relowner, t.attacl from pg_attribute t join pg_class c on c.oid = t.attrelid where c.relnamespace = 'public'::regnamespace
+      union all select proname || '()', proowner, coalesce(proacl, acldefault('f', proowner)) from pg_proc where pronamespace in ('public'::regnamespace, 'private'::regnamespace)
+      union all select nspname::text, nspowner, coalesce(nspacl, acldefault('n', nspowner)) from pg_namespace where nspname = 'private'
+    ) its cross join aclexplode(acl) a where a.grantee <> owner order by what collate "C", who, can`)).rows.map(({ what, who, can }) => [what, who, can]);
+  const other = await open(false);
+  assert.deepEqual(await rights(db), RIGHTS);
+  assert.deepEqual(await rights(other), RIGHTS);
+  await other.close();
+});
+
+test('알리는 것은 초안과 버전의 더하기와 고치기뿐이다', async () => {
+  assert.deepEqual((await db.query('select schemaname, tablename from pg_publication_tables order by 2')).rows, ['drafts', 'versions'].map((tablename) => ({ schemaname: 'public', tablename })));
+  // 줄을 지운 것은 정책을 거치지 않고 알려진다
+  assert.deepEqual((await db.query('select pubname, puballtables, pubinsert, pubupdate, pubdelete, pubtruncate from pg_publication')).rows, [{ pubname: 'supabase_realtime', puballtables: false, pubinsert: true, pubupdate: true, pubdelete: false, pubtruncate: false }]);
+});
+
+test('버전의 시각과 사람, 초안의 시각은 서버가 적는다', async () => {
+  await db.transaction(async (tx) => {
+    await tx.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify({ sub: idOf('editor') })]);
+    await tx.exec('set local role authenticated');
+    const { rows: [version] } = await tx.query<{ by: string; now: boolean }>(`insert into public.versions (note, content) values ('', '{}') returning by, at = now() as now`);
+    assert.deepEqual(version, { by: 'editor@example.org', now: true });
+    for (const sql of [`insert into public.drafts (path, data, updated_at) values ('topics/t1', '{"id": "t1"}', '2000-01-01')`, `update public.drafts set updated_at = '2000-01-01' where path = 'topics/t1'`]) {
+      assert.deepEqual((await tx.query(`${sql} returning updated_at >= now() as now`)).rows, [{ now: true }]);
+    }
+    // 한 트랜잭션에서 다시 고쳐도 시각이 커진다. 안쪽의 select는 고치기 전의 줄을 본다
+    await new Promise((done) => setTimeout(done, 20));
+    const again = await tx.query(`update public.drafts set data = data where path = 'topics/t1' returning updated_at > (select updated_at from public.drafts where path = 'topics/t1') as later`);
+    assert.deepEqual(again.rows, [{ later: true }]);
+    await tx.rollback();
+  });
+});
+
+test('초안의 자리와 내용', async () => {
+  const save = (path: string, data: unknown) => db.query('insert into public.drafts (path, data) values ($1, $2) on conflict (path) do update set data = excluded.data', [path, JSON.stringify(data)]);
+  const long = 'a'.repeat(40);
+  for (const path of ['main', 'professor', 'about', 'recruitment', 'contact']) await save('site/' + path, { name: 'x' });
+  for (const list of ['topics', 'papers', 'members']) for (const id of ['otfs', 'deep-learning', long]) await save(`${list}/${id}`, { id, order: 1 });
+  await save('papers/p01', { id: 'p01', title: 'a'.repeat(199_000) });
+  // 지운 항목은 비우고, 다시 적으면 살아난다. 연구실 정보처럼 하나뿐인 것은 비울 수 없다
+  await db.exec("update public.drafts set data = null where path in ('papers/p01', 'topics/otfs')");
+  await save('papers/p01', { id: 'p01' });
+  await assert.rejects(db.exec("update public.drafts set data = null where path = 'site/main'"), { code: '23514' });
+  const wrong: [string, unknown][] = [
+    ['', {}], ['site', {}], ['site/other', {}], ['versions/v1', { id: 'v1' }], ['papers/', { id: '' }], ['papers/P01', { id: 'P01' }], ['papers/a/b', { id: 'a/b' }], ['papers/p01\n', { id: 'p01\n' }], ['/papers/p01', { id: 'p01' }], [`papers/${long}a`, { id: long + 'a' }],
+    ['papers/p01', { id: 'p02' }], ['papers/p01', {}], ['papers/p01', { id: null }], ['papers/1', { id: 1 }],
+    ['papers/p01', []], ['papers/p01', null], ['site/main', 'x'], ['site/main', null],
+    ['papers/p01', { id: 'p01', title: 'a'.repeat(200_000) }], ['papers/p01', { id: 'p01', title: '가'.repeat(67_000) }],
+  ];
+  for (const [path, data] of wrong) await assert.rejects(save(path, data), { code: '23514' }, `${path} ${JSON.stringify(data).slice(0, 40)}`);
+});
+
+test('버전의 내용은 객체다', async () => {
+  for (const content of ['[]', '"x"', 'null', null]) await assert.rejects(db.query('insert into public.versions (by, content) values ($1, $2)', ['', content]), { code: content ? '23514' : '23502' }, String(content));
+});
+
+test('명단의 이메일은 소문자이고 빈칸이 없다', async () => {
+  for (const email of ['Editor@example.org', ' editor@example.org', 'editor@example.org ', 'editor@example.org\n', 'editor', '']) await assert.rejects(db.query('insert into public.editors (email) values ($1)', [email]), { code: '23514' }, email);
+});
+
+test('hook: 명단에 없는 이메일은 계정을 만들지 않고, 돌려주는 글에 이메일이 없다', async () => {
+  await db.exec('set role supabase_auth_admin');
+  const answer = async (user: object) => (await db.query<{ its: { error?: { message: string } } }>('select private.only_editors($1) as its', [JSON.stringify({ metadata: {}, user })])).rows[0]!.its;
+  assert.deepEqual(await answer({ email: 'Editor@Example.org' }), {});
+  for (const user of [{ email: 'stranger@example.org' }, { email: '' }, { phone: '010' }]) assert.deepEqual(await answer(user), { error: { http_code: 403, message: REFUSED } });
+  await db.exec('reset role');
+});
+
+test('사진은 공개하지 않고, 정한 종류와 크기만 받는다', async () => {
+  assert.deepEqual((await db.query("select * from storage.buckets where id <> 'other'")).rows, [{ id: 'photos', name: 'photos', public: false, file_size_limit: 10 * 1024 * 1024, allowed_mime_types: ['image/png', 'image/jpeg', 'image/webp', 'image/gif', 'image/svg+xml'] }]);
+});

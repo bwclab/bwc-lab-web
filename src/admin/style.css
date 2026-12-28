@@ -1,0 +1,61 @@
+/* 수정 화면. 이름과 값은 시험판의 것이고, 카드 안의 글은 홈의 파란 카드를 따른다. 밝은 테마 하나다 */
+@font-face { font-family: 'BWC Sans'; src: url('../site/fonts/bwc-sans.woff2') format('woff2'); font-weight: 400 1000; font-display: swap; }
+:root { color-scheme: light; --ink: #0E1B33; --sub: #55627B; --blue: #153974; --edit: #2563EB; --well: #F3F5F9; --line: #DCE2EC; --board: #E4E9F2; --warn: #A8480E; --mist: #C9D6EC; --ease: cubic-bezier(.16, 1, .3, 1); }
+* { box-sizing: border-box; min-width: 0; }
+html, body, .app { height: 100%; }
+body { margin: 0; background: #FFFFFF; color: var(--ink); font: 16px/1.5 'BWC Sans', Pretendard, 'Apple SD Gothic Neo', 'Malgun Gothic', system-ui, sans-serif; word-break: keep-all; overflow-wrap: anywhere; -webkit-font-smoothing: antialiased; }
+button { border: 0; background: none; padding: 0; font: inherit; color: inherit; cursor: pointer; }
+button:disabled { cursor: default; }
+:focus-visible { outline: 2px solid var(--edit); outline-offset: 2px; }
+h1, h2, p { margin: 0; }
+
+.app { display: flex; flex-direction: column; }
+.bar { display: flex; align-items: flex-end; min-height: 64px; padding: 12px 20px 0 28px; }
+.bar h1 { padding-bottom: 14px; font-size: 18px; font-weight: 600; letter-spacing: -.01em; white-space: nowrap; }
+.board { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) 420px; gap: 16px; min-height: 0; margin: 0 16px 16px; padding: 16px; border-radius: 24px; background: var(--board); }
+
+.card { display: grid; container-type: inline-size; border-radius: 18px; background: var(--blue); color: #FFFFFF; }
+.card > div { display: flex; flex-direction: column; justify-content: space-between; gap: 40px; padding: 44px 48px; }
+.title { font-size: min(112px, 10.6cqw); font-weight: 600; line-height: 1.12; letter-spacing: -.028em; }
+.also { font-size: 24px; font-weight: 500; line-height: 1.125; letter-spacing: -.01em; text-wrap: balance; }
+.school { margin-top: 6px; font-size: 18px; line-height: 1.5; color: var(--mist); }
+
+.panel { display: flex; flex-direction: column; overflow: hidden auto; padding: 0 24px 24px; border-radius: 18px; background: #FFFFFF; scrollbar-width: thin; scrollbar-color: #B9C4D8 transparent; }
+/* 화면 읽기 프로그램에만 들리는 글 */
+.said { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.view { animation: view .35s var(--ease); }
+@keyframes view { from { opacity: 0; transform: translateY(8px); } }
+.panel header { display: flex; align-items: center; min-height: 76px; padding: 14px 0 10px; }
+.panel h2 { font-size: 22px; font-weight: 600; line-height: 1.25; letter-spacing: -.02em; }
+.lead, .note { font-size: 15px; line-height: 1.55; color: var(--sub); }
+.lead:first-child { padding-top: 24px; }
+.note { font-weight: 600; color: var(--warn); }
+.note + .lead { margin-top: 4px; }
+.google { display: flex; align-items: center; justify-content: center; gap: 12px; width: 100%; min-height: 52px; margin-top: 24px; border: 1px solid #747775; border-radius: 14px; background: #FFFFFF; color: #1F1F1F; font-weight: 600; }
+.google img { flex: none; }
+.rows { margin-top: 12px; }
+.row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; }
+.row b { font-weight: 500; line-height: 1.4; }
+.row small { flex: none; font-size: 14px; line-height: 1.4; color: var(--sub); font-variant-numeric: tabular-nums; }
+.panel footer { margin-top: auto; padding-top: 16px; border-top: 1px solid var(--line); font-size: 15px; color: var(--sub); }
+.who { display: flex; align-items: center; justify-content: space-between; gap: 24px; }
+.text { display: inline-flex; flex: none; align-items: center; min-height: 44px; margin: 0 -12px; padding: 0 12px; border-radius: 12px; font-size: 15px; font-weight: 600; color: var(--edit); text-decoration: none; white-space: nowrap; }
+.text:hover { background: var(--well); }
+
+@media (max-width: 1180px) { .board { grid-template-columns: minmax(0, 1fr) 380px; } }
+@media (max-width: 900px) {
+  .app { height: auto; min-height: 100%; }
+  .bar { align-items: center; min-height: 52px; padding: 8px 16px 0; }
+  .bar h1 { padding: 0; }
+  .board { display: flex; flex-direction: column; gap: 0; margin: 0; padding: 12px 12px 0; border-radius: 0; }
+  .card { flex: 1; margin-bottom: 12px; }
+  .card > div { padding: 26px 24px; }
+  .title { font-size: 12.4cqw; }
+  .also { font-size: 18px; line-height: 1.5; }
+  .school { font-size: 15px; line-height: calc(22 / 15); }
+  .panel { margin: 0 -12px; border-radius: 20px 20px 0 0; box-shadow: 0 -8px 32px rgba(14, 27, 51, .12); }
+  .panel header { min-height: 64px; padding: 14px 0 6px; }
+  .panel footer { margin-top: 24px; padding-top: 8px; }
+}
+@media (max-width: 480px) { .panel { padding: 0 20px 12px; } }
+@media (prefers-reduced-motion: reduce) { .view { animation: none; } }
