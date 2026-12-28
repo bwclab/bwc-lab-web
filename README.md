@@ -16,6 +16,10 @@ npm run compare   # 만든 사이트를 시안과 픽셀로 비교(아래)
 npm run film      # 움직이는 도중을 시안과 픽셀로 비교(아래)
 ```
 
+빌드할 때 환경 변수 `SITE_URL`에 사이트의 주소(`https://example.org`)를 주면 페이지마다 `<head>`에 `canonical`, `og:url`, 다른 언어의 주소(`hreflang`)가 들어갑니다. 주지 않으면 이것만 빠집니다.
+
+없는 주소에는 정적 호스팅이 `dist/404.html`을 돌려줍니다. 이 파일 하나에 두 언어의 화면이 있고, 주소가 `/ko`이거나 `/ko/`로 시작하면 한국어가 나옵니다. `npm run preview`에서도 볼 수 있습니다.
+
 `npm run compare`와 `npm run film`에는 크롬과 `bwc-lab-handoff/` 폴더(저장소에 없음)가 필요합니다. 고를 수 있는 것은 `npm run compare -- --help`로 봅니다.
 
 ```
@@ -37,9 +41,9 @@ npm run film -- --press "#to-all > .back"
 | 위치 | 내용 |
 |---|---|
 | `content/` | 사이트의 내용(JSON 8개) |
-| `public/` | 글꼴(BWC Sans, OFL), 그림(`content/images/`), 논문의 코드 파일(`content/code/`) |
+| `public/` | 글꼴(BWC Sans, OFL), 그림(`content/images/`), 논문의 코드 파일(`content/code/`), 탭의 아이콘(`favicon.svg`, `favicon.ico`)과 휴대폰 홈 화면의 아이콘(`apple-touch-icon.png`). 아이콘의 글자는 BWC Sans의 윤곽 |
 | `src/lab/` | 내용의 타입, 읽기, 정리, 길이와 형식 확인 |
-| `src/site/` | 화면의 React 컴포넌트, 고정 문구(`copy.ts`), 주소(`paths.ts`) |
+| `src/site/` | 화면의 React 컴포넌트, 고정 문구(`copy.ts`), 주소(`paths.ts`), 페이지마다의 제목과 설명(`head.ts`) |
 | `src/site/styles/` | CSS. 색은 `colors.css`에만 적음 |
 | `src/site/behavior/` | 완성된 HTML에 붙는 동작(메뉴 표시, 페이지 사이의 움직임, 보던 자리, 테마, 논문 고르기, 구성원 팝업) |
 | `src/layouts/`, `src/pages/` | 페이지의 틀과 주소 |

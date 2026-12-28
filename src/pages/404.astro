@@ -1,0 +1,33 @@
+---
+// 없는 주소로 왔을 때의 화면(dist/404.html). 정적 호스팅은 어느 주소에서든 이 파일 하나를 돌려주므로 두 언어의 화면을 모두 넣고, 주소가 /ko이거나 /ko/로 시작하면 한국어를 보인다.
+// 자바스크립트가 없으면 영어다.
+import { load } from '../lab/load.ts';
+import Page from '../layouts/Page.astro';
+import { lostTitle } from '../site/head.ts';
+import { LostPage } from '../site/LostPage.tsx';
+
+const lab = load();
+---
+
+<Page lang="en" title={lostTitle(lab, 'en')}>
+  {/* 화면이 그려지기 전에 언어와 제목을 정한다. 본문이 다 오기 전에 그려져도 다른 언어가 보이지 않는다(styles/lost.css) */}
+  <script is:inline slot="head" data-title={lostTitle(lab, 'ko')}>
+    if (/^\/ko(\/|$)/.test(location.pathname)) {
+      document.documentElement.lang = 'ko';
+      document.title = document.currentScript.dataset.title;
+    }
+  </script>
+  <LostPage lab={lab} lang="en" />
+  <div hidden><LostPage lab={lab} lang="ko" /></div>
+  {/* 하나만 남기고, 언어 버튼을 지금 주소에 맞춘다 */}
+  <script is:inline>
+    {
+      const box = document.currentScript.previousElementSibling, ko = document.documentElement.lang === 'ko';
+      if (ko) box.previousElementSibling.replaceWith(box.firstElementChild);
+      box.remove();
+      const to = new URL(location.href); // 글로 이어 붙이면 /ko//example.org에서 다른 사이트의 주소가 된다
+      to.pathname = ko ? to.pathname.slice(3) : '/ko' + to.pathname;
+      document.querySelector('.swap').href = to.href;
+    }
+  </script>
+</Page>

@@ -4,13 +4,14 @@ import { kindIn } from '../paths.ts';
 import { follow } from './follow.js';
 import { themes } from './theme.ts';
 import { places, type Spot } from './place.ts';
+import { travel } from './travel.js';
 import { keep, ways } from './ways.ts';
 
 /** page: 가장 바깥 요소(.bwc). 돌려주는 함수는 붙인 것을 모두 뗀다 */
 export const start = (page: HTMLElement) => {
   const doc = page.ownerDocument, view = doc.defaultView!;
   const all = (q: string) => [...page.querySelectorAll<HTMLElement>(q)];
-  const store = keep(page);
+  const store = page.querySelector('.lost') ? null : keep(page); // 없는 주소의 화면(LostPage.tsx)에서는 모든 링크를 브라우저가 연다. 주소는 있는 페이지의 것처럼 생겼을 수 있어 문서를 본다
   const button = page.querySelector<HTMLElement>('button.menu')!, menu = page.querySelector<HTMLElement>('nav.menu')!;
 
   const fresh = { part: 0, loose: false };
@@ -67,6 +68,14 @@ export const start = (page: HTMLElement) => {
     if (spot) settle(spot); else if (to) enter(to); else if (view.history.state?.spot) walk.rise();
   };
 
+  // 옮겨 다니지 않는 화면의 travel: 테마의 움직임만 남는다. 주소의 # 뒤만 바뀌었을 때 travel이 페이지를 옮기지 않게 먼저 받는다
+  const stay = () => {
+    const ear = new view.AbortController();
+    view.addEventListener('popstate', (e) => e.stopImmediatePropagation(), { signal: ear.signal });
+    const trip = travel(page, walk, () => {}, () => ({ view: '', door: '', who: '' }));
+    return { ...trip, stop() { ear.abort(); trip.stop(); } };
+  };
+
   const state = doc.documentElement.dataset, was = state.wait ?? state.plain;
   let way: ReturnType<typeof ways> | undefined;
   const spots = places(page, () => way?.body.picked());
@@ -89,17 +98,18 @@ export const start = (page: HTMLElement) => {
     button.removeEventListener('click', toggle);
   };
   try {
-    way = ways(page, walk, store, () => open(false), mark, spots, stand);
-    ends.push(way.stop);
-    ends.push(themes(page, way.trip));
+    way = store ? ways(page, walk, store, () => open(false), mark, spots, stand) : undefined;
+    const trip = way?.trip ?? stay();
+    ends.push(way?.stop ?? trip.stop);
+    ends.push(themes(page, trip));
     button.addEventListener('click', toggle);
     spots.here(); // 아래에서 주소를 고칠 수 있으므로 먼저 한다
-    way.begin(kept ? kept.inner : 0); // 팝업이 열린 채로 시작하면 초점이 정해진다. 아래에서 그것을 읽으므로 먼저 한다
+    way?.begin(kept ? kept.inner : 0); // 팝업이 열린 채로 시작하면 초점이 정해진다. 아래에서 그것을 읽으므로 먼저 한다
     const to = asked(view.location.href), active = doc.activeElement as HTMLElement;
     // 늦게 시작할 때 제자리에 둘 것: 내용에서 초점을 두고 온전히 보고 있던 것, 없으면 읽던 곳. 팝업은 창에 붙어 있어 기준이 되지 못한다
     const { top: y, bottom } = active.getBoundingClientRect(), held = page.querySelector('main')!.contains(active) && !active.closest('.pop') && y >= Math.max(0, page.querySelector('.top')!.getBoundingClientRect().bottom) && bottom <= view.innerHeight;
     const at = 'plain' in state && (held ? { e: active, y } : walk.reading());
-    way.body.choose(kindIn(view.location.search), kept ? kept.picked ?? {} : undefined); // 연구 실적의 전체 목록
+    way?.body.choose(kindIn(view.location.search), kept ? kept.picked ?? {} : undefined); // 연구 실적의 전체 목록
     state.wait = 'ready'; // 여기까지 와야 시작한 것이다. 동작이 없는 모습은 이제 뗀다. 메뉴가 접혀도 읽던 글은 제자리에 둔다
     delete state.plain;
     if (spot) settle(spots.aim(popup)!); // 논문을 고르기 전에 찾은 것은 다른 논문일 수 있다

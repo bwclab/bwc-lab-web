@@ -1,6 +1,7 @@
 // 사이트의 페이지마다의 HTML. 주소의 경로마다 하나씩 받아 문서가 열려 있는 동안 기억한다. 처음 연 문서의 것도 동작을 붙이기 전에 복사해 둔다.
 // 모두 창이 없는 문서에 두고 손대지 않는다. 보여 줄 때마다 새로 복사하므로(ways.ts) 앞 방문의 흔적이 따라오지 않는다.
 import { pageAt, paths } from '../paths.ts';
+import { heading } from './heading.ts';
 
 /** page: 가장 바깥 요소(.bwc). path: 처음 연 문서의 경로. 구성원의 주소로 열었으면 스크롤 페이지의 경로 */
 export const pages = (page: HTMLElement, path: string) => {
@@ -25,8 +26,12 @@ export const pages = (page: HTMLElement, path: string) => {
 
   const first = doc.implementation.createHTMLDocument();
   first.replaceChild(first.importNode(doc.documentElement, true), first.documentElement);
-  first.querySelector('.pop')?.removeAttribute('open'); // 구성원의 주소로 연 HTML은 팝업이 열려 있는 것만 스크롤 페이지와 다르다
-  first.querySelector('.pop .profile')?.remove();
+  const open = first.querySelector('.pop[open]');
+  if (open) { // 구성원의 주소로 연 HTML은 팝업이 열려 있는 것과 <head>만 스크롤 페이지와 다르다
+    open.removeAttribute('open');
+    open.querySelector('.profile')?.remove();
+    heading(first, page.lang === 'ko' ? 'ko' : 'en', { view: 'home' }, '');
+  }
   first.querySelector('.lamp')?.setAttribute('aria-checked', 'false'); // 고른 테마가 다크이면 Page.astro가 이미 켜 두었다
   keep(path, first);
 

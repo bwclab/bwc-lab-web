@@ -66,6 +66,9 @@ export const WORDS = {
     backHome: ['Back to Home', '홈으로 돌아가기'],
     backToResearch: ['Back to Research', '연구 분야로 돌아가기'],
     backToAbout: ['Back to About', '연구실 소개로 돌아가기'],
+    /** 없는 주소로 왔을 때 */
+    lost: ['Page not found', '페이지를 찾을 수 없습니다'],
+    lostWhy: ['The address is wrong, or the page has been removed.', '주소가 잘못되었거나 삭제된 페이지입니다.'],
   }),
   codes: (n: number): Pair => [`${n} code release${n === 1 ? '' : 's'}`, `공개 코드 ${n}건`],
   whole: (n: number): Pair => [`All ${n} papers`, `논문 ${n}편 전체 보기`],

@@ -31,10 +31,11 @@ const Lamp = ({ lang }: { lang: Lang }) => (
 // 세부 페이지가 속한 메뉴
 const PART = { home: 'home', topic: 'home', professor: 'professor', publications: 'publications' };
 
-export const Header = ({ lang, page }: { lang: Lang; page: Page }) => {
-  const at = page.view === 'member' ? { view: 'home' as const } : page; // 메뉴와 언어 버튼은 팝업을 닫은 뒤에 쓰므로 구성원의 주소에서도 스크롤 페이지의 것이다
+/** page: 없는 주소의 화면이면 없다. 홈에 속하고, 언어 버튼은 다른 언어의 홈으로 간다(pages/404.astro가 지금 주소의 것으로 고친다) */
+export const Header = ({ lang, page }: { lang: Lang; page?: Page }) => {
+  const at = !page || page.view === 'member' ? { view: 'home' as const } : page; // 메뉴와 언어 버튼은 팝업을 닫은 뒤에 쓰므로 구성원의 주소에서도 스크롤 페이지의 것이다
   const part = NAV.findIndex((n) => n.id === PART[at.view]), current = (i: number) => (i === part ? 'true' : 'false');
-  const to = (id: string) => (at.view === 'home' ? '#' + id : paths.part(lang, id));
+  const to = (id: string) => (page && at.view === 'home' ? '#' + id : paths.part(lang, id));
   return (
     <header className="top" data-loose="no">
       <nav className="tabs" data-now={part} aria-label="Main">

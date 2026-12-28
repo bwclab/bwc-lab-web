@@ -4,6 +4,7 @@ import type { Page } from '../../lab/pages.ts';
 import { kindIn, pageAt, paths } from '../paths.ts';
 import { choose } from './choose.ts';
 import type { follow } from './follow.js';
+import { heading } from './heading.ts';
 import type { Chosen } from './library.js';
 import { members } from './members.ts';
 import { pages } from './pages.ts';
@@ -78,11 +79,16 @@ export const ways = (page: HTMLElement, walk: ReturnType<typeof follow>, store: 
       all('.sub, .back').forEach((e, i) => copy(e, links[i]!, 'href', 'aria-current'));
     } else main.replaceChildren(...fresh.childNodes);
     here = next;
-    doc.title = html.title;
     backs();
     bar(html);
     body.meet();
     body.choose(next.kind);
+  };
+
+  // ---- 탭의 제목과 <head>의 주소. 화면이 바뀌는 두 곳(페이지와 팝업의 show, 언어의 swap)과 화면은 그대로인 채 항목만 바뀌는 곳(arrived)이 부르고, 무엇인지는 보이는 것에서 읽는다 ----
+  const head = () => {
+    const id = who();
+    heading(doc, lang(), id ? { view: 'member', id } : pageOf(here), page.querySelector(id ? '.pop .whose' : '.page h1')?.textContent ?? '');
   };
 
   // ---- travel.js가 부르는 것 ----
@@ -99,13 +105,15 @@ export const ways = (page: HTMLElement, walk: ReturnType<typeof follow>, store: 
       if (also) { stand(true); crew?.show(also); also = ''; }
     }
     page.querySelector('#home')?.setAttribute('data-still', 'yes'); // 다시 떠오르지 않는다
+    if (!late) head(); // 이미 뒤로 갔으면 지금 항목은 다른 페이지의 것이다. 뒤이어 arrived가 그 페이지를 보이며 적는다
     walk.read();
     done();
     busy = leaving = false; turned = true;
     spots.here(!late);
     if (late) view.setTimeout(() => arrived());
   };
-  const pathOf = (s: Sight) => paths.of(lang(), !s.view ? { view: 'home' } : s.view === 'topic' ? { view: 'topic', id: s.id! } : { view: s.view } as Page);
+  const pageOf = (s: Sight) => (!s.view ? { view: 'home' } : s.view === 'topic' ? { view: 'topic', id: s.id! } : { view: s.view }) as Page;
+  const pathOf = (s: Sight) => paths.of(lang(), pageOf(s));
 
   // ---- 주소. travel.js가 기록에 상태를 적은 바로 뒤에 부른다 ----
   let written = Boolean(history.state?.bwc); // 지금 항목의 상태를 travel.js가 적었다
@@ -115,10 +123,12 @@ export const ways = (page: HTMLElement, walk: ReturnType<typeof follow>, store: 
   };
   // unseen: 기다리는 동안 누른 것이라 아직 나오지 않았다(나오면 place.ts의 here가 뗀다). 이어 누르면 쌓지 않고 갈아 쓴다: 마지막에 누른 것만 남는다
   const push = (bwc: object, unseen = false) => { try { history[history.state?.unseen ? 'replaceState' : 'pushState']({ bwc, unseen }, ''); } catch { /* 같다 */ } };
-  /** 지금 항목의 주소를 보이는 언어의 것으로 고친다 */
+  /** 지금 항목의 주소를 보이는 언어의 것으로 고친다. 페이지가 나오기 전에 떠날 수 있으므로 제목도 함께 고친다. 이름은 아직 몰라 연구실의 온 이름만 적고, 페이지가 나오면 head가 다시 적는다 */
   const localize = () => {
     const to = sightOf(location);
-    if (to && to.lang !== lang()) address(paths.of(lang(), to.page) + location.search + location.hash);
+    if (!to || to.lang === lang()) return;
+    address(paths.of(lang(), to.page) + location.search + location.hash);
+    heading(doc, lang(), to.page, '');
   };
 
   // ---- 받을 때까지 기다리기. 그동안 페이지는 그대로 쓸 수 있고, 다른 것을 누르거나 뒤로 가면 앞의 것은 잊는다 ----
@@ -194,7 +204,7 @@ export const ways = (page: HTMLElement, walk: ReturnType<typeof follow>, store: 
     const open = () => location.assign(link.href);
     reach(path, link, () => {
       busy = speaking = true;
-      translated(store.at(pathOf(here))!, store.at(path)!, (ok) => { if (ok) localize(); else open(); }, () => {
+      translated(store.at(pathOf(here))!, store.at(path)!, (ok) => { if (ok) { localize(); if (!late) head(); } else open(); }, () => {
         const more = twice;
         busy = speaking = twice = false;
         if (late) arrived(); else if (more) link.click();
@@ -239,6 +249,7 @@ export const ways = (page: HTMLElement, walk: ReturnType<typeof follow>, store: 
     localize();
     const { sight } = to, same = sight.view === here.view && sight.door === door() && (sight.who ?? '') === who();
     if (same && (revived || !sight.view || !was || !state)) { // 주소의 # 뒤만 바뀌었다
+      head();
       if (!revived && !sight.who) stand();
       return spots.here();
     }

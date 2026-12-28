@@ -1,10 +1,15 @@
 ---
 import '../site/styles/index.css';
+import type { Page } from '../lab/pages.ts';
 import type { Lang } from '../lab/types.ts';
+import type { Head } from '../site/head.ts';
+import { addressOf } from '../site/title.ts';
 
 interface Props {
   lang: Lang;
   title: string;
+  /** 검색과 공유에 쓰는 것. 없는 주소의 화면(404)은 넘기지 않는다 */
+  about?: Head & { page: Page };
   /** 주소의 # 뒤로 바로 갈 수 있는 곳(메뉴의 부분, 주제의 카드)의 id. 맨 위의 홈과, 그런 곳이 없는 세부 페이지는 넘기지 않는다 */
   parts?: string[];
   /** 주소의 ? 뒤에 따라 처음 모습이 달라지는 페이지(연구 실적의 ?kind=) */
@@ -12,7 +17,8 @@ interface Props {
   /** 구성원의 팝업이 열린 채로 시작하는 페이지 */
   popup?: boolean;
 }
-const { lang, title, parts = [], asks = false, popup = false } = Astro.props;
+const { lang, title, about, parts = [], asks = false, popup = false } = Astro.props;
+const to = (l: Lang) => addressOf(Astro.site!, l, about!.page);
 ---
 
 <!doctype html>
@@ -21,6 +27,30 @@ const { lang, title, parts = [], asks = false, popup = false } = Astro.props;
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
+    {about && (
+      <>
+        {about.description && <meta name="description" content={about.description} />}
+        <meta property="og:type" content="website" />
+        {about.lab && <meta property="og:site_name" content={about.lab} />}
+        {title && <meta property="og:title" content={title} />}
+        {about.description && <meta property="og:description" content={about.description} />}
+        <meta property="og:locale" content={lang === 'ko' ? 'ko_KR' : 'en_US'} />
+        {/* 사이트의 주소를 알 때만(astro.config.mjs의 SITE_URL) */}
+        {Astro.site && (
+          <>
+            <link rel="canonical" href={to(lang)} />
+            <meta property="og:url" content={to(lang)} />
+            <link rel="alternate" hreflang="en" href={to('en')} />
+            <link rel="alternate" hreflang="ko" href={to('ko')} />
+            <link rel="alternate" hreflang="x-default" href={to('en')} />
+          </>
+        )}
+      </>
+    )}
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <slot name="head" />
     {/* 화면이 그려지기 전에: 동작이 없는 모습(data-plain)을 떼고, 떠오르며 나타날 것을 동작이 준비될 때까지 가려 두고(base.css의 data-wait), 고른 테마를 붙인다.
         data-wait는 start가 할 일을 마치면 ready가 되고, 떠오르게 할 것이 정해지면 떨어진다. 그 전에 오류가 나거나 3초가 지나면(HTML이 끊기면 아무 일도 오지 않는다) 동작이 없는 모습으로 돌아간다.
         3초는 첫 장면(CSS와 본문이 온 뒤)부터 센다. 오류가 나도 바로 바꾸지 않고 다음 장면에서 바꾼다: 새로 고칠 때 브라우저가 되돌리는 자리가 펼친 메뉴만큼 밀리기 때문이다.

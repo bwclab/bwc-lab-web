@@ -5,7 +5,8 @@ import { Footer } from './Footer.tsx';
 import { Header } from './Header.tsx';
 import type { View } from './view.tsx';
 
-export const Shell = ({ children, page, ...view }: View & { page: Page; children: ReactNode }) => (
+/** page: 없는 주소의 화면이면 없다 */
+export const Shell = ({ children, page, ...view }: View & { page?: Page; children: ReactNode }) => (
   <div className="bwc" lang={view.lang}>
     <div className="margins">
       <div className="floor">
