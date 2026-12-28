@@ -9,6 +9,7 @@ import { keep, ways } from './ways.ts';
 
 /** 수정 화면이 주는 것. store: 다른 페이지의 HTML을 받는 대신 그 자리에서 그린다. soft(): 지금은 팝업이 초점을 가져가지 않는다 */
 export interface Own { store: ReturnType<typeof keep>; soft(): boolean }
+const RING = 5; // 초점선이 요소의 밖으로 나가는 만큼(base.css의 :focus-visible)
 /** page: 가장 바깥 요소(.bwc). 돌려주는 것의 stop은 붙인 것을 모두 뗀다. 나머지는 수정 화면이 쓴다 */
 export const start = (page: HTMLElement, own?: Own) => {
   const doc = page.ownerDocument, view = doc.defaultView!;
@@ -37,6 +38,25 @@ export const start = (page: HTMLElement, own?: Own) => {
   const toggle = () => open(Boolean(menu.hidden));
   let on = true; // 떼고 나면 예약해 둔 것도 하지 않는다
   const next = (act: () => void) => { view.requestAnimationFrame(() => { if (on) act(); }); };
+  // 키보드로 옮긴 초점이 펼친 메뉴나 메뉴 줄에 가리지 않게 한다. 다음 장면은 브라우저가 초점을 옮기고 스크롤한 뒤이고 아직 그리기 전이다
+  const keyed = ({ key }: KeyboardEvent) => {
+    const was = doc.activeElement;
+    if (key === 'Escape' && !menu.hidden) {
+      open(false);
+      if (menu.contains(was)) button.focus({ preventScroll: true });
+    }
+    if (/^(Tab|Arrow(Left|Right)|Home|End)$/.test(key)) next(() => {
+      const now = doc.activeElement as HTMLElement | null, bar = page.querySelector('.top')!;
+      if (!now || now === was || bar.contains(now)) return;
+      open(false);
+      const low = bar.getBoundingClientRect().bottom;
+      // 팝업은 메뉴 줄보다 위에 뜬다. tabIndex가 -1인 것(메뉴의 부분, 제목)에는 그사이에 누른 링크가 초점을 두었고 자리도 정했다
+      if (top(now) >= low || now.tabIndex < 0 || now.closest('dialog')) return;
+      const card = now.matches('.into') && now.offsetParent; // 초점선이 카드를 두른다. 창에 다 들어오지 않는 카드이면 링크만 보인다
+      const e = card && low + card.clientHeight + 2 * RING < view.innerHeight ? card : now;
+      walk.put(e, low + RING + spots.lift(e));
+    });
+  };
   // 주소의 # 뒤가 가리키는 곳: 메뉴의 부분이나 주제의 카드
   const asked = (url: string) => { const e = doc.getElementById(new URL(url).hash.slice(1)); return e?.matches('[data-part], .door') ? e : null; };
   const whole = doc.scrollingElement as HTMLElement, end = () => whole.scrollHeight - whole.clientHeight;
@@ -98,6 +118,7 @@ export const start = (page: HTMLElement, own?: Own) => {
     ends.forEach((end) => end());
     walk.stop(); seen?.disconnect();
     button.removeEventListener('click', toggle);
+    doc.removeEventListener('keydown', keyed, true);
   };
   try {
     way = store ? ways(page, walk, store, () => open(false), mark, spots, stand, own?.soft) : undefined;
@@ -105,6 +126,7 @@ export const start = (page: HTMLElement, own?: Own) => {
     ends.push(way?.stop ?? trip.stop);
     ends.push(themes(page, trip));
     button.addEventListener('click', toggle);
+    doc.addEventListener('keydown', keyed, true); // 방향키는 받는 쪽이 그 자리에서 초점을 옮기므로 그보다 먼저 받는다
     spots.here(); // 아래에서 주소를 고칠 수 있으므로 먼저 한다
     way?.begin(kept ? kept.inner : 0); // 팝업이 열린 채로 시작하면 초점이 정해진다. 아래에서 그것을 읽으므로 먼저 한다
     const to = asked(view.location.href), active = doc.activeElement as HTMLElement;

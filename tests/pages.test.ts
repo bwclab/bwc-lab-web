@@ -78,7 +78,7 @@ test('주제의 탭은 세부 페이지가 있는 주제들이고, 옆 주제로
   assert.deepEqual(all(html, /href="([^"]*)" aria-current="page"/g), ['/research/c']);
 });
 
-test('한 페이지에서 탐색 영역의 이름은 저마다 다르다. 같은 것은 넓은 폭과 좁은 폭의 메뉴뿐이고 둘 가운데 하나만 보인다', () => {
+test('메뉴 둘을 빼면 한 페이지에서 탐색 영역의 이름은 저마다 다르다', () => {
   const lab = load('content');
   for (const lang of LANGS) for (const p of pagesOf(lab)) {
     const [wide, ...names] = all(draw(lab, lang, p), /<nav [^>]*aria-label="([^"]*)"/g);

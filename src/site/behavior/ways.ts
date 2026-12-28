@@ -138,9 +138,9 @@ export const ways = (page: HTMLElement, walk: ReturnType<typeof follow>, store: 
   };
 
   // ---- 받을 때까지 기다리기. 그동안 페이지는 그대로 쓸 수 있고, 다른 것을 누르거나 뒤로 가면 앞의 것은 잊는다 ----
-  let round = 0, waiting: unknown = null, handed = false; // handed: 브라우저가 열고 있다
+  let round = 0, waiting: unknown = null, handed = false, rest = 0; // handed: 브라우저가 열고 있다. rest: 누르고 있던 방향키가 멈추기를 기다린다
   const forget = () => {
-    round++; waiting = null;
+    round++; waiting = null; view.clearTimeout(rest);
     if (handed) { handed = false; view.stop(); }
   };
   const reach = (path: string, what: unknown, go: () => void, give: () => void) => {
@@ -204,6 +204,20 @@ export const ways = (page: HTMLElement, walk: ReturnType<typeof follow>, store: 
       const next = { ...sight, from: here.from, left: here.left };
       go(() => { if (link.matches('.sub')) trip.swap(next); else trip.beside(act, next); });
     }, () => location.assign(href));
+  };
+  // 주제의 탭 줄에서 방향키, Home, End: 초점을 옮기고 그 링크를 누른다. 연구 실적의 종류는 library.js가 받는다
+  const keys = (e: KeyboardEvent) => {
+    if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    const its = all('a.sub'), at = its.indexOf(e.target as HTMLElement), n = its.length;
+    const link = at < 0 ? undefined : its[({ ArrowRight: (at + 1) % n, ArrowLeft: (at - 1 + n) % n, Home: 0, End: n - 1 } as Record<string, number>)[e.key] ?? -1];
+    if (!link) return;
+    e.preventDefault();
+    if (busy) return; // 누름도 듣지 않는 동안이다. 초점만 가면 나온 주제와 어긋난다
+    link.focus();
+    if (!e.repeat) return link.click();
+    // 누르고 있는 동안에는 초점만 옮긴다. 그때마다 주소를 고치면 브라우저가 너무 잦다고 거절해서 멈춘 뒤의 주소가 틀린다
+    forget();
+    rest = view.setTimeout(() => { if (doc.activeElement === link) link.click(); }, 100);
   };
   // ---- 언어 버튼. 방문 기록에 새 항목을 쌓지 않는다 ----
   let speaking = false, twice = false; // speaking: 다른 언어가 아직 나오지 않았다. twice: 그사이에 또 눌렀다
@@ -279,6 +293,7 @@ export const ways = (page: HTMLElement, walk: ReturnType<typeof follow>, store: 
   try {
     for (const kind of ['mousedown', 'click'] as const) page.addEventListener(kind, again, { capture: true, signal });
     page.addEventListener('click', press, { signal });
+    page.addEventListener('keydown', keys, { signal });
     for (const kind of ['pointerover', 'pointerdown', 'focusin']) page.addEventListener(kind, soon, { passive: true, signal });
     view.addEventListener('pageshow', revive, { signal });
   } catch (e) { stop(); throw e; }

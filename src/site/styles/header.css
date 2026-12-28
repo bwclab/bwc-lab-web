@@ -62,24 +62,31 @@
 
 /* ---- 좁은 화면의 메뉴 버튼과 펼친 메뉴 ---- */
 .bwc .menu { display: none; }
-.bwc button.menu { align-items: center; justify-content: center; width: 44px; height: 44px; margin: 0 -11px 0 -16px; padding: 0; border: 0; background: none; color: var(--bwc-ink); cursor: pointer; }
+.bwc button.menu { flex: none; align-items: center; justify-content: center; width: 44px; height: 44px; margin: 0 -11px 0 -16px; padding: 0; border: 0; background: none; color: var(--bwc-ink); cursor: pointer; }
 .bwc .menu[aria-expanded="false"] .shut, .bwc .menu[aria-expanded="true"] .open { display: none; }
 .bwc nav.menu { position: absolute; z-index: 2; left: 0; right: 0; top: calc(100% + 8px); flex-direction: column; padding: 10px 0; border-radius: 20px; background: var(--bwc-raised); box-shadow: 0 16px 48px var(--bwc-shade); }
 .bwc .menu a { padding: 11px 24px; font-size: 17px; font-weight: 500; text-decoration: none; }
 .bwc .menu a[aria-current="true"] { font-weight: 700; }
+/* 펼친 메뉴의 아래 끝(446.5px)보다 낮은 창(가로로 눕힌 휴대폰): 창 안에서 끝나고 그 안에서 스크롤된다. 100%는 메뉴 줄의 높이다. 스크롤 상자가 초점선을 자르므로 안쪽에 그린다.
+   scroll-padding은 한 줄의 높이다: 파이어폭스는 초점이 간 줄이 조금이라도 보이면 스크롤하지 않아서, 잘린 줄을 보이지 않는 것으로 치게 한다 */
+@media (max-height: 446px) {
+  html:not([data-plain]) .bwc nav.menu { max-height: calc(100dvh - 100% - 16px); overflow-y: auto; overscroll-behavior: contain; scroll-padding: 48px 0; }
+  html:not([data-plain]) .bwc nav.menu a { outline-offset: -6px; }
+}
 
 @container (max-width: 1039.98px) {
   .bwc .menu:not([hidden]) { display: flex; }
-  /* 지금 부분의 탭 하나만 남는다 */
-  .bwc .tabs { flex: 0 0 auto; min-width: 148px; display: block; }
-  .bwc .tab { padding-inline: 36px; }
+  /* 지금 부분의 탭 하나만 남는다. 자리가 모자라면(글자를 키웠을 때) 이 탭이 줄고 이름의 뒤쪽이 잘린다. ::before는 보통 때의 가장 좁은 폭이다: min-width로 적으면 모자랄 때에도 줄지 않는다 */
+  .bwc .tabs { flex: 0 1 auto; min-width: 0; display: block; }
+  .bwc .tabs::before { content: ''; display: block; width: 148px; }
+  .bwc .tab { justify-content: safe center; padding-inline: 36px; overflow: clip; }
   .bwc .tab:not([aria-current="true"]), .bwc .ghost, .bwc .mark i { display: none; }
   .bwc .tabs[data-now] .mark { width: 100%; transform: none; }
   .bwc [data-loose="yes"] .mark::before { inset-inline: 0; }
 }
 @container (max-width: 639.98px) {
   .bwc .top { top: -10px; padding-top: 16px; }
-  .bwc .tabs { min-width: 116px; }
+  .bwc .tabs::before { width: 116px; }
   .bwc .tab { height: 56px; padding-inline: 26px; }
   .bwc [data-loose="yes"] .mark::before { inset-block: 6px; }
 }
@@ -92,7 +99,7 @@
 }
 @container (max-width: 279.98px) {
   .bwc .top { gap: 12px; }
-  .bwc .tabs { min-width: 0; }
+  .bwc .tabs::before { content: none; }
   .bwc .tab { padding-inline: 12px; }
   .bwc .tab, .bwc .swap { font-size: 14px; }
 }
