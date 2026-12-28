@@ -25,15 +25,15 @@ beforeEach(() => {
 });
 afterEach(() => {
   mock.timers.reset();
-  for (const name of ['document', 'addEventListener', 'removeEventListener', 'confirm', 'alert']) delete (globalThis as Record<string, unknown>)[name];
+  for (const name of ['document', 'addEventListener', 'removeEventListener', 'confirm', 'alert', 'Image']) delete (globalThis as Record<string, unknown>)[name];
 });
 
 const setup = async (first: State = A) => {
   let state = first;
-  const heard = new Set<() => void>(), log: string[] = [], server = { ...memory({ site: { name: '처음' }, topics: [], papers: [] }), memory: false }, { read, save } = server;
-  const its = { down: false, refuse: false, long: false, slow: undefined as Promise<void> | undefined, out: undefined as Promise<void> | undefined, stay: false };
+  const heard = new Set<() => void>(), log: string[] = [], server = { ...memory({ site: { name: '처음' }, topics: [], papers: [] }), memory: false }, { read, save, publish } = server;
+  const its = { down: false, refuse: false, long: false, slow: undefined as Promise<void> | undefined, out: undefined as Promise<void> | undefined, stay: false, refused: () => {} };
   const check = async () => { await its.slow; if (its.refuse) throw new Refused(); if (its.down) throw new Error('끊김'); };
-  Object.assign(server, { read: async () => { await check(); return read(); }, save: async (items: Parameters<typeof save>[0]) => { await check(); return its.long ? items.map(([path]) => ({ path, why: 'long' as const })) : save(items); } });
+  Object.assign(server, { upload: check, publish: async (...x: Parameters<typeof publish>) => { await check(); return publish(...x); }, read: async () => { await check(); return read(); }, save: async (items: Parameters<typeof save>[0]) => { await check(); return its.long ? items.map(([path]) => ({ path, why: 'long' as const })) : save(items); } });
   const login = {
     get: () => state, subscribe: (f: () => void) => { heard.add(f); return () => { heard.delete(f); }; },
     leave: async () => { log.push('로그아웃'); await its.out; if (its.stay) throw new Error('못 나감'); to({ at: 'out' }); return { error: null }; },
@@ -41,7 +41,7 @@ const setup = async (first: State = A) => {
   const to = (next: State) => { state = next; heard.forEach((f) => f()); };
   let n = 0, live = 0;
   const desk = createDesk(login, () => {
-    const store = createStore(server), id = ++n, { open, close } = store;
+    const store = createStore(server, () => its.refused()), id = ++n, { open, close } = store;
     return Object.assign(store, {
       open() { log.push(`${id} 엶`); assert.equal(++live, 1, '저장소가 둘 열려 있다'); open(); },
       close() { const now = desk.get(); assert.ok(now.at !== 'in' || now.store !== store, '화면이 쓰는 저장소를 닫는다'); log.push(`${id} 닫음`); live--; close(); },
@@ -277,4 +277,68 @@ test('묻는 사이에 다른 탭에서 로그아웃했어도, 버리기로 했�
   await left;
   await pass(0);
   assert.deepEqual([t.log, asked.length, told], [['1 엶', '로그아웃', '1 닫음'], 1, []]);
+});
+
+test('반영하는 동안 로그아웃하면 반영이 끝난 뒤에 나간다', async () => {
+  const t = await setup();
+  let release = () => {};
+  t.its.slow = new Promise((r) => { release = r; });
+  t.type('반영할 글');
+  const { store } = t.now(), log: string[] = [], done = store.publish('연구실 이름').then((how) => log.push(how)), left = t.desk.leave().then(() => log.push('나감'));
+  await flush();
+  assert.deepEqual([log, t.log, t.now().leaving], [[], ['1 엶'], true]);
+  release();
+  await Promise.all([done, left]);
+  assert.deepEqual([log, t.log, asked, (await store.history()).length], [['done', '나감'], ['1 엶', '로그아웃', '1 닫음'], [], 2]);
+});
+
+test('반영하는 동안 로그인이 풀리면 끝날 때까지 두고, 저장하지 못한 것이 없으면 알리지 않는다', async () => {
+  const t = await setup();
+  let release = () => {};
+  t.its.slow = new Promise((r) => { release = r; });
+  t.type('반영할 글');
+  const done = t.now().store.publish('연구실 이름');
+  await t.to({ at: 'out' });
+  assert.deepEqual(t.log, ['1 엶']);
+  release();
+  assert.equal(await done, 'done');
+  await flush();
+  await pass(0);
+  assert.deepEqual([t.log, told], [['1 엶', '1 닫음'], []]);
+});
+
+test('권한이 없어 그림을 올리지 못했으면, 저장하지 못한 변경이 있다고 한 번 더 알리지 않는다', async () => {
+  const t = await setup(), { store } = t.now();
+  // 저장소가 권한이 없다고 알리면 로그인이 권한 없음이 된다
+  t.its.refused = () => { void t.to({ at: 'no' }); };
+  t.its.refuse = true;
+  Object.assign(globalThis, { Image: class { naturalWidth = 1; naturalHeight = 1; decode = async () => {}; } });
+  assert.deepEqual(await store.upload(new File(['<svg '], 'x', { type: 'image/svg+xml' })), { why: 'failed' });
+  await flush();
+  await pass(0);
+  assert.deepEqual([t.log, told, t.desk.get().at], [['1 엶', '1 닫음'], [], 'no']);
+});
+
+test('다 저장하고 반영하는 동안 권한이 없어지면, 잃은 것이 없으므로 사라졌다고 하지 않는다', async () => {
+  const t = await setup();
+  t.type('반영할 글');
+  await pass(700);
+  t.its.slow = new Promise(() => {});
+  void t.now().store.publish('연구실 이름');
+  await flush();
+  assert.equal(t.now().store.get().publishing, true);
+  await t.to({ at: 'no' });
+  await pass(0);
+  assert.deepEqual([t.log, told, await t.saved()], [['1 엶', '1 닫음'], [], { name: '반영할 글' }]);
+});
+
+test('그림을 올리는 동안 권한이 없어지면 사라졌다고 알린다', async () => {
+  const t = await setup();
+  t.its.slow = new Promise(() => {});
+  Object.assign(globalThis, { Image: class { naturalWidth = 1; naturalHeight = 1; decode = async () => {}; } });
+  void t.now().store.upload(new File(['<svg '], 'x', { type: 'image/svg+xml' }));
+  await flush();
+  await t.to({ at: 'no' });
+  await pass(0);
+  assert.deepEqual(told, ['저장하지 못한 변경이 사라졌습니다.']);
 });

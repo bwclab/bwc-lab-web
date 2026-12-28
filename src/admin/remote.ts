@@ -3,6 +3,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import type { RawContent } from '../lab/types.ts';
 import { type Draft, readDrafts } from './drafts.ts';
 import { steady } from './fetch.ts';
+import type { Past } from './types.ts';
 
 /** 항목 하나와 그 자리(drafts.path). null이면 지운 것이다 */
 export type Item = readonly [path: string, data: object | null];
@@ -24,6 +25,15 @@ export interface Remote {
   save(items: Item[]): Promise<Saved[]>;
   /** 다른 창의 변경을 듣는다. 그만둘 때 부를 것을 돌려준다 */
   listen(ears: Ears): () => void;
+  /** 버전을 하나 남긴다. 대답이 끊기면 남았는지 모른다 */
+  publish(note: string, content: RawContent): Promise<Omit<Version, 'content'>>;
+  /** 가장 최근 버전으로 사이트를 다시 만들라고 알린다 */
+  build(): Promise<void>;
+  /** 지금 사이트에 나온 버전의 번호와 그때 서버의 시계(ms) */
+  site(): Promise<{ id: number; now: number }>;
+  /** 최근 것부터 10개. 내용은 없다 */
+  history(): Promise<Past[]>;
+  past(id: number): Promise<RawContent>;
   upload(name: string, blob: Blob): Promise<void>;
   download(name: string): Promise<Blob>;
 }
@@ -43,13 +53,18 @@ const lasting: typeof fetch = async (to, init) => {
   try { return await steady(to, { ...init, keepalive }); } finally { held -= size; }
 };
 
+const DAY = 86_400_000;
 interface Ticket { sender: string; turn: number }
 /** 이 브라우저의 이름과 마지막으로 보낸 차례를 적는 자리 */
 const KEY = 'bwc-sender', KEPT = /^([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}) (\d{1,15})$/;
 /** 저장소를 쓸 수 없는 브라우저에서는 이 창 안에서만 이어 간다 */
 const tickets = () => {
   let mine: Ticket = { sender: crypto.randomUUID(), turn: 0 };
-  const read = (): Ticket => { const [, sender = mine.sender, last = 0] = KEPT.exec(localStorage.getItem(KEY) ?? '') ?? []; return { sender, turn: Math.max(mine.turn, Number(last)) }; };
+  /** 모양이 다르거나 하루 넘게 앞선 차례가 적혀 있으면 없는 것으로 본다 */
+  const read = (): Ticket => {
+    const [, sender = '', last] = KEPT.exec(localStorage.getItem(KEY) ?? '') ?? [];
+    return sender && Number(last) <= Date.now() + DAY ? { sender, turn: Math.max(mine.turn, Number(last)) } : mine;
+  };
   const keep = (its: Ticket) => { localStorage.setItem(KEY, `${its.sender} ${its.turn}`); mine = its; };
   const after = ({ sender, turn }: Ticket): Ticket => ({ sender, turn: Math.max(Date.now(), turn + 1) });
   return {
@@ -111,6 +126,37 @@ export const supabase = (db: SupabaseClient): Remote => {
         clearTimeout(timer);
         db.removeChannel(channel);
       };
+    },
+    async publish(note, content) {
+      const { data, error, status } = await db.from('versions').insert({ note, content }).select('id, at, by').single().retry(false).overrideTypes<Omit<Version, 'content'>, { merge: false }>();
+      if (error) throw wrong(error, status);
+      return data;
+    },
+    async build() {
+      const { data: { session } } = await db.auth.getSession();
+      // 함수가 DB와 호스팅을 차례로 기다리므로 다른 것보다 오래 기다리고, 창이 닫혀도 끝까지 보낸다
+      const { status } = await steady('/api/publish', { method: 'POST', headers: { authorization: `Bearer ${session?.access_token ?? ''}` }, keepalive: true, signal: AbortSignal.timeout(30_000) });
+      if (status !== 202) throw wrong({ message: `publish ${status}` }, status);
+    },
+    async site() {
+      const answer = await steady('/admin/version.json', { cache: 'no-store' }), its: unknown = answer.ok ? (await answer.json()).id : null;
+      if (!Number.isInteger(its)) throw new Error(`version ${answer.status}`);
+      return { id: Number(its), now: Date.parse(answer.headers.get('date') ?? '') || Date.now() };
+    },
+    async history() {
+      const [versions, editors] = await Promise.all([
+        db.from('versions').select('id, at, by, note').order('id', { ascending: false }).limit(10).retry(false).overrideTypes<(Omit<Version, 'content'> & { note: string })[], { merge: false }>(),
+        db.from('editors').select('email, name').retry(false).overrideTypes<{ email: string; name: string }[], { merge: false }>(),
+      ]);
+      if (versions.error) throw wrong(versions.error, versions.status);
+      if (editors.error) throw wrong(editors.error, editors.status);
+      const names = new Map(editors.data.map(({ email, name }) => [email, name]));
+      return versions.data.map(({ id, at, by, note }) => ({ id, at: by ? at : null, name: names.get(by) || by, note }));
+    },
+    async past(id) {
+      const { data, error, status } = await db.from('versions').select('content').eq('id', id).single().retry(false).overrideTypes<Pick<Version, 'content'>, { merge: false }>();
+      if (error) throw wrong(error, status);
+      return data.content;
     },
     async upload(name, blob) {
       const { error } = await photos.upload(name, blob, { contentType: blob.type, upsert: false });

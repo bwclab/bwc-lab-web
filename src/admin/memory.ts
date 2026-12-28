@@ -3,7 +3,7 @@ import type { RawContent } from '../lab/types.ts';
 import type { Draft } from './drafts.ts';
 import { split } from './edit.ts';
 import type { Remote } from './remote.ts';
-import type { Content } from './types.ts';
+import type { Content, Past } from './types.ts';
 
 const listed = <T extends object>(list: T[] = []) => list.map((x, i) => ({ order: i + 1, ...x }));
 /** first: 처음 내용(content/*.json). 목록에 차례(order)가 없으면 적힌 차례대로다 */
@@ -17,10 +17,25 @@ export const memory = (first: RawContent): Remote => {
   };
   const start = { ...first, topics: listed(first.topics), papers: listed(first.papers), members: listed(first.members) } as Content;
   for (const [path, item] of split(start)) if (item) write(path, item);
+  /** 반영한 것도 이 창 안에만 있고, 사이트에는 바로 나온 것으로 본다 */
+  const versions: (Past & { content: RawContent })[] = [{ id: 1, at: null, name: '', note: '', content: start }];
+  const last = () => versions[0]!, about = ({ id, at }: Past) => ({ id, at: at ?? '', by: at ? '-' : '' });
   return {
     memory: true,
     read: async () => [...rows.values()],
-    version: async (since) => (since < 1 ? { id: 1, at: '', by: '', content: start } : null),
+    version: async (since) => (last().id > since ? { ...about(last()), content: last().content } : null),
+    async publish(note, content) {
+      versions.unshift({ id: last().id + 1, at: new Date().toISOString(), name: '', note, content });
+      return about(last());
+    },
+    build: async () => {},
+    site: async () => ({ id: last().id, now: Date.now() }),
+    history: async () => versions.slice(0, 10),
+    async past(id) {
+      const its = versions.find((v) => v.id === id);
+      if (!its) throw new Error(String(id));
+      return its.content;
+    },
     save: async (items) => items.map(([path, data]) => write(path, data)),
     listen: () => () => {},
     upload: async (name, blob) => { photos.set(name, blob); },

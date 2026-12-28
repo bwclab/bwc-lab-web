@@ -5,10 +5,12 @@ import { nameOf } from '../edit.ts';
 import { useEdit } from '../fields.tsx';
 import { ABOUT, CONTACT, RECRUITMENT } from '../names.ts';
 import { Add, Head, Order, Row, type Open } from './parts.tsx';
-import { amount, crew } from './values.ts';
+import { amount, crew, when } from './values.ts';
 
-export const List = ({ open, openPapers, addTopic, addPaper, addMember, email, leaving, leave }: {
+export const List = ({ open, openPapers, addTopic, addPaper, addMember, at, email, leaving, leave }: {
   open: Open; openPapers(): void; addTopic(): void; addPaper(topics: string[]): void; addMember(): void;
+  /** 마지막으로 반영한 때. 처음 내용이면 없다 */
+  at: string | null | undefined;
   /** 로그인한 사람. 저장하지 않는 창에서는 '' */
   email: string; leaving: boolean; leave(): void;
 }) => {
@@ -58,6 +60,10 @@ export const List = ({ open, openPapers, addTopic, addPaper, addMember, email, l
       <section>
         <h3>연락처</h3>
         <Row title="주소와 연락 방법" sub={Object.values(CONTACT).join(', ')} onClick={() => open({ name: 'contact' }, 'contact/address')} />
+      </section>
+      <section>
+        <h3>기록</h3>
+        <Row title="반영한 기록" sub={at ? `최근 ${when(at)}` : '아직 없음'} onClick={() => open({ name: 'history' })} />
       </section>
       {email && <footer><p className="who"><span>{email}</span><button type="button" className="text" ref={out} onClick={leave}>{leaving ? '로그아웃 중' : '로그아웃'}</button></p></footer>}
     </>

@@ -60,6 +60,9 @@ export const wrongLink = (v: string) => (v && !/^10\.\d{4,}\/\S+$/.test(v) && !W
 /** 코드의 주소: 다른 사이트이거나 이 사이트에 올려 둔 파일(content/code/…) */
 export const isCode = (v: string) => WEB.test(v) || FILE.test(v) || FILE.test('/' + v);
 
+// ---- 반영한 때
+export const when = (iso: string) => new Date(iso).toLocaleString('ko-KR', { month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+
 // ---- 구성원
 export const personName = (m: RawMember) => nameOf(m.name) || '이름 없음';
 export const courseName = (id: RawMember['course']) => {

@@ -12,7 +12,8 @@ h1, h2, h3, p, fieldset, legend { margin: 0; padding: 0; border: 0; }
 
 /* ---- 위쪽 줄. 고른 모드는 아래의 바탕과 한 덩어리다 */
 .app { display: flex; flex-direction: column; }
-.bar { display: flex; align-items: flex-end; gap: 28px; padding: 12px 20px 0 28px; }
+/* 글자를 키워 한 줄에 들어가지 않으면 단추들이 윗줄로 간다 */
+.bar { display: flex; flex-wrap: wrap-reverse; align-items: end; gap: 0 28px; padding: 12px 20px 0 28px; }
 .bar h1 { padding-bottom: 14px; font-size: 18px; font-weight: 600; letter-spacing: -.01em; white-space: nowrap; }
 .modes { display: flex; }
 .modes button { position: relative; height: 52px; padding: 0 26px; font-weight: 500; color: var(--sub); white-space: nowrap; transition: color .2s; }
@@ -24,12 +25,18 @@ h1, h2, h3, p, fieldset, legend { margin: 0; padding: 0; border: 0; }
 .device { display: flex; gap: 2px; margin-bottom: 8px; padding: 4px; border-radius: 14px; background: var(--well); }
 .device button { height: 36px; padding: 0 14px; border-radius: 10px; font-size: 15px; color: var(--sub); white-space: nowrap; transition: background-color .2s, color .2s; }
 .device [aria-pressed=true] { background: #FFFFFF; color: var(--ink); font-weight: 600; box-shadow: 0 1px 3px rgba(14, 27, 51, .12); }
-.tools { display: flex; align-items: center; justify-content: flex-end; flex: 1; gap: 10px; min-height: 52px; padding-bottom: 8px; }
+.tools { display: flex; align-items: center; justify-content: flex-end; flex: 1; min-width: min-content; gap: 10px; min-height: 52px; padding-bottom: 8px; }
 .status { margin-right: 8px; font-size: 15px; color: var(--sub); text-align: right; }
-.status.error, .status.long, .status.memory, .status.late { color: var(--warn); }
-.soft { flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 16px 0 14px; border-radius: 14px; background: var(--well); font-size: 15px; font-weight: 600; white-space: nowrap; transition: background-color .2s, color .2s, transform .2s; }
+.status.saved, .status.saving { flex: none; white-space: nowrap; }
+.status.error, .status.long, .status.memory, .status.late { min-width: 7em; color: var(--warn); }
+.main, .soft { flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 18px; border-radius: 14px; font-weight: 600; white-space: nowrap; transition: background-color .2s, color .2s, transform .2s; }
+.main { background: var(--blue); color: #FFFFFF; }
+.main:hover:enabled { background: #1C4A94; }
+.main:active:enabled, .soft:active:enabled { transform: scale(.98); }
+.main:disabled { background: var(--line); color: #6A7690; }
+.main b { display: grid; place-items: center; min-width: 24px; min-height: 24px; margin-right: -6px; padding: 0 7px; border-radius: 12px; background: #FFFFFF; color: var(--blue); font-size: 14px; font-variant-numeric: tabular-nums; }
+.soft { padding: 0 16px 0 14px; background: var(--well); font-size: 15px; }
 .soft:hover:enabled { background: var(--hover); }
-.soft:active:enabled { transform: scale(.98); }
 .soft:disabled { color: #8A94A8; }
 .text { min-height: 44px; padding: 0 12px; border-radius: 12px; font-size: 15px; font-weight: 600; color: var(--edit); white-space: nowrap; }
 .text:hover { background: var(--well); }
@@ -56,7 +63,7 @@ h1, h2, h3, p, fieldset, legend { margin: 0; padding: 0; border: 0; }
 h3 { margin-bottom: 6px; font-size: 16px; font-weight: 600; }
 h3 span { margin-left: 4px; color: var(--sub); font-variant-numeric: tabular-nums; }
 .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: calc(100% + 24px); min-height: 56px; margin: 0 -12px; padding: 9px 8px 9px 12px; border-radius: 14px; text-align: left; transition: background-color .2s; }
-.row:hover { background: var(--well); }
+button.row:hover { background: var(--well); }
 .row b { display: block; font-size: 16px; font-weight: 500; line-height: 1.4; }
 .row small { display: block; margin-top: 1px; font-size: 14px; line-height: 1.4; color: var(--sub); }
 .row svg { flex: none; color: #8D98AD; }
@@ -69,6 +76,8 @@ h3 span { margin-left: 4px; color: var(--sub); font-variant-numeric: tabular-num
 .order button:disabled { color: #C3CBD9; }
 .panel section > .soft, fieldset > .soft { margin-top: 10px; }
 .act { margin-top: 24px; }
+.act .main { width: 100%; min-height: 52px; }
+.now { padding-left: 8px; font-size: 14px; font-weight: 600; color: var(--sub); white-space: nowrap; }
 .panel footer { margin-top: 40px; padding-top: 16px; border-top: 1px solid var(--line); }
 .who { display: flex; align-items: center; justify-content: space-between; gap: 24px; font-size: 15px; color: var(--sub); }
 .who .text { flex: none; margin: 0 -12px; }
@@ -98,6 +107,7 @@ textarea:hover, input[type=search]:hover { background: var(--hover); }
 textarea:focus, input[type=search]:focus { background: #FFFFFF; outline-color: var(--edit); }
 ::placeholder { color: #6E7A92; opacity: 1; }
 .note { grid-column: 1 / -1; font-size: 14px; line-height: 1.5; color: var(--warn); }
+.note.block { margin-top: 12px; }
 .two { display: grid; grid-template-columns: 1fr 1fr; gap: 0 8px; }
 .three { display: grid; grid-template-columns: 1fr 1fr 2fr; gap: 0 8px; clear: both; }
 /* 두 언어의 글이 여럿 있는 목록의 한 칸 */
@@ -168,18 +178,18 @@ legend + .chips { padding-top: 10px; }
 
 /* ---- 좁은 창: 패널이 페이지의 아래로 간다 */
 @media (max-width: 1180px) {
-  .bar { gap: 16px; padding-left: 20px; }
+  .bar { gap: 0 16px; padding-left: 20px; }
   .board { grid-template-columns: minmax(0, 1fr) 380px; }
   .undo span, .status.saved, .status.saving { display: none; }
   .undo { padding: 0 12px; }
 }
 @media (max-width: 900px) {
-  .bar { container: bar / inline-size; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; padding: 8px 16px 0; }
+  .bar { container: bar / inline-size; display: grid; grid-template-columns: auto minmax(44px, 1fr) max-content; gap: 4px 12px; padding: 8px 16px 0; }
   .bar h1 { align-self: center; padding: 0; }
-  .tools { grid-column: 2; grid-row: 1; padding: 0; min-height: 44px; }
-  .modes { grid-area: 2 / 1 / auto / 3; justify-self: start; margin-left: 4px; }
+  .tools { grid-area: 1 / 2 / auto / 4; padding: 0; min-height: 44px; }
+  .modes { grid-area: 2 / 1 / auto / 4; justify-self: start; margin-left: 4px; }
   .modes button { height: 46px; padding: 0 20px; }
-  .device { grid-area: 2 / 1 / auto / 3; justify-self: end; margin-bottom: 6px; }
+  .device { grid-area: 2 / 1 / auto / 4; justify-self: end; margin-bottom: 6px; }
   .status { display: flex; align-items: center; font-size: 13px; line-height: 1.3; text-wrap: balance; }
   .status:not(.error, .long, .memory, .late) { display: none; }
   .board { display: flex; flex-direction: column; gap: 0; margin: 0; padding: 12px 12px 0; border-radius: 0; }
@@ -203,18 +213,35 @@ legend + .chips { padding-top: 10px; }
   .login .panel header { min-height: 64px; padding: 14px 0 6px; }
   .login .panel footer { margin-top: 24px; padding-top: 8px; }
 }
-/* 글자를 키워 상태 글이 단추와 겹칠 만큼 좁으면 다음 줄로 내린다 */
-@container bar (max-width: 16.25em) {
-  .bar h1 { white-space: normal; }
+/* 상태 글이 들어갈 자리가 없으면 다음 줄로 내린다 */
+@container bar (max-width: 32em) {
   .bar:has(.error, .long, .memory, .late) .tools { display: contents; }
   .bar .undo { grid-area: 1 / 2; justify-self: end; }
-  .bar .status { grid-area: 2 / 1 / auto / 3; flex-wrap: wrap; column-gap: 12px; margin: 0; text-align: left; }
+  .bar .main { grid-area: 1 / 3; }
+  .bar .status { grid-area: 2 / 1 / auto / 4; flex-wrap: wrap; column-gap: 12px; margin: 0; text-align: left; }
   .bar .status .text { margin-left: -12px; }
   .bar:has(.error, .long, .memory, .late) :is(.modes, .device) { grid-row: 3; }
 }
-@container bar (max-width: 8.5em) { .modes button { padding: 0 10px; } }
+@container bar (max-width: 20.5em) {
+  .bar h1 { white-space: normal; }
+  .bar .tools { display: contents; }
+}
+/* 반영 단추도 제목과 한 줄에 들어가지 않는다 */
+@container bar (max-width: 18.6em) {
+  .bar .undo { grid-column: 2 / 4; }
+  .bar .main { grid-area: 2 / 1 / auto / 4; }
+  .bar .status { grid-row: 3; }
+  .bar:has(.main) :is(.modes, .device) { grid-row: 3; }
+  .bar:has(.error, .long, .memory, .late) :is(.modes, .device) { grid-row: 4; }
+}
+@media (min-width: 481px) {
+  /* 탭과 크기 단추도 한 줄에 들어가지 않는다 */
+  @container bar (max-width: 16.5em) { .app .bar .device { grid-row: 4; } .app .bar .modes { grid-row: 5; } }
+}
+@container bar (max-width: 10.6em) { .modes button { padding: 0 10px; } }
 @media (max-width: 480px) {
   .device { display: none; }
+  .main { padding: 0 14px; }
   .view { padding: 0 20px 32px; }
   .panel header { margin: 0 -20px; padding: 0 20px 8px; }
   .login .panel { padding: 0 20px 12px; }

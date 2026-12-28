@@ -1,6 +1,7 @@
 // 수정 화면: 위쪽 줄, 왼쪽의 실제 페이지, 오른쪽의 입력 칸. 저장은 Store가, 페이지는 Page가 맡는다.
-import { useCallback, useDeferredValue, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { add, byId, drop, get, LINE, nameOf, put, type Item, type Kind } from './edit.ts';
+import { useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import type { RawContent } from '../lab/types.ts';
+import { add, byId, changes, drop, get, LINE, nameOf, put, recall, summary, type Item, type Kind } from './edit.ts';
 import { Edit, Icon, type Editing } from './fields.tsx';
 import { AboutForm } from './forms/About.tsx';
 import { ContactForm } from './forms/Contact.tsx';
@@ -10,13 +11,15 @@ import { PaperForm } from './forms/Paper.tsx';
 import { Papers, type Find } from './forms/Papers.tsx';
 import type { Open, Single, View } from './forms/parts.tsx';
 import { ProfessorForm } from './forms/Professor.tsx';
+import { Go, History, Publish, spoken } from './forms/Publish.tsx';
 import { RecruitmentForm } from './forms/Recruitment.tsx';
 import { SiteForm } from './forms/Site.tsx';
 import { TopicForm } from './forms/Topic.tsx';
+import { when } from './forms/values.ts';
 import { name } from './names.ts';
 import { Page } from './Page.tsx';
 import { pictured } from './pictures.ts';
-import type { Hand, PageProps, Status, Store } from './types.ts';
+import type { Hand, PageProps, Published, Status, Store } from './types.ts';
 
 const STATUS: Record<Status, string> = {
   loading: '불러오는 중', late: '저장소가 응답하지 않습니다', saved: '저장됨', saving: '저장 중', error: '저장하지 못했습니다',
@@ -31,18 +34,18 @@ const TEXTS = ['title', 'authors', 'venue', 'doi', 'url', 'code', 'name', 'depar
 const isEmpty = (x: Partial<Item<'paper'> & Item<'member'>>) => !TEXTS.some((k) => nameOf(x[k])) && !x.photo && !x.links?.length;
 
 const fresh = () => Math.random().toString(36).slice(2, 10);
-const when = (iso: string) => new Date(iso).toLocaleString('ko-KR', { month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 const matches = (query: string) => matchMedia(query).matches;
 
 /** 초점을 옮길 칸. all: 글을 모두 고른다, still: 패널이 열리는 것을 기다린 뒤 보이는 데까지만 스크롤한다 */
 interface Aim { path: string; all?: boolean; still?: boolean }
 
 export const Editor = ({ store, email, leaving, leave }: { store: Store; email: string; leaving: boolean; leave(): void }) => {
-  const { content, live, photos, status, undo: steps } = useSyncExternalStore(store.subscribe, store.get);
+  const state = useSyncExternalStore(store.subscribe, store.get, store.get), { content, live, photos, status, undo: steps, arrived } = state;
   const [mode, setMode] = useState<'edit' | 'visit'>('edit'), [device, setDevice] = useState<PageProps['device']>('wide');
   const [view, setView] = useState<View>(LIST), [line, setLine] = useState<string | null>(null), [aim, setAim] = useState<Aim | null>(null);
-  const [up, setUp] = useState(false), [toast, setToast] = useState<{ text: string; n: number } | null>(null); // up: 좁은 화면에서 패널이 펼쳐졌는지
+  const [up, setUp] = useState(false), [toast, setToast] = useState<{ text: string; n: number; undo: boolean } | null>(null); // up: 좁은 화면에서 패널이 펼쳐졌는지
   const [find, setFind] = useState<Find>({ word: '', lack: '', all: false });
+  const [failed, setFailed] = useState<Published | null>(null), diff = useMemo(() => (content && live ? changes(live.content, content) : []), [content, live]);
   const panel = useRef<HTMLElement>(null), page = useRef<Hand>(null);
   /** 지금의 화면과, 화면마다 떠날 때 스크롤된 자리 */
   const now = useRef<{ view: View; tops: Partial<Record<View['name'], number>> }>({ view: LIST, tops: {} });
@@ -55,6 +58,7 @@ export const Editor = ({ store, email, leaving, leave }: { store: Store; email: 
   }, []);
   const open = useCallback<Open>((next, path) => {
     const { view, tops } = now.current;
+    if (view.name === 'publish') setFailed(null); // 떠나 있는 동안 알게 된 까닭은 돌아왔을 때 보인다
     tops[view.name] = panel.current?.scrollTop;
     now.current.view = next;
     store.pause();
@@ -63,7 +67,10 @@ export const Editor = ({ store, email, leaving, leave }: { store: Store; email: 
     setUp(true);
     if (path) show(path); else page.current?.show(null);
   }, [store, show]);
-  useLayoutEffect(() => { panel.current?.scrollTo(0, (view.back && now.current.tops[view.name]) || 0); }, [view.name, view.id]);
+  useLayoutEffect(() => { panel.current?.scrollTo(0, (view.back && now.current.tops[view.name]) || 0); }, [view.name, view.id, view.done]);
+  useEffect(() => {
+    if (arrived && now.current.view.name === 'publish') setView(now.current.view = { name: 'publish', done: store.get().live });
+  }, [store, arrived]);
 
   const jump = useCallback((path: string): void => {
     const [kind = '', id = ''] = path.split('/'), { view } = now.current, { content } = store.get();
@@ -93,7 +100,7 @@ export const Editor = ({ store, email, leaving, leave }: { store: Store; email: 
     if (aim.still) setTimeout(into, 450, 'nearest'); else into('start');
   }, [aim]);
 
-  const say = useCallback((text: string) => setToast({ text, n: Date.now() }), []);
+  const say = useCallback((text: string, undo = true) => setToast({ text, n: Date.now(), undo }), []);
   useEffect(() => {
     if (!toast) return;
     const t = setTimeout(() => setToast(null), 6000);
@@ -150,6 +157,14 @@ export const Editor = ({ store, email, leaving, leave }: { store: Store; email: 
     }
     open(view.from ?? LIST);
   };
+  const publish = () => {
+    setFailed(null);
+    store.publish(summary(diff)).then(setFailed);
+  };
+  const load = (old: RawContent) => {
+    say('그때 내용을 불러왔습니다.', store.edit((c) => recall(c, old), null, '')); // 지금 것과 같으면 되돌릴 것이 없다
+    open({ name: 'publish' });
+  };
   const body = () => {
     const topic = view.name === 'topic' && byId(content, 'topic', view.id), paper = view.name === 'paper' && byId(content, 'paper', view.id), member = view.name === 'member' && byId(content, 'member', view.id);
     if (topic) return <TopicForm topic={topic} back={toList} open={open} addPaper={addPaper} remove={() => remove('topic', topic.id, `${nameOf(topic.name)} 주제를 지웠습니다.`)} />;
@@ -163,7 +178,9 @@ export const Editor = ({ store, email, leaving, leave }: { store: Store; email: 
       case 'contact': return <ContactForm back={toList} />;
       case 'papers': return <Papers find={find} setFind={setFind} back={toList} open={open} addPaper={addPaper} />;
       case 'members': return <Members back={toList} open={open} addMember={addMember} />;
-      default: return <List open={open} openPapers={() => { open({ name: 'papers' }); page.current?.papers(); }} addTopic={addTopic} addPaper={addPaper} addMember={addMember} email={email} leaving={leaving} leave={leave} />;
+      case 'publish': return <Publish diff={diff} state={state} failed={failed} done={view.done === live} back={toList} go={publish} visit={() => keep(() => setMode('visit'))} />;
+      case 'history': return <History state={state} back={toList} load={load} />;
+      default: return <List open={open} openPapers={() => { open({ name: 'papers' }); page.current?.papers(); }} addTopic={addTopic} addPaper={addPaper} addMember={addMember} at={live?.at} email={email} leaving={leaving} leave={leave} />;
     }
   };
   /** 창의 모습이 바뀌어도 읽고 있던 곳이 그 자리에 있게 한다 */
@@ -172,6 +189,7 @@ export const Editor = ({ store, email, leaving, leave }: { store: Store; email: 
   return (
     <Edit value={{ store, content, photos, set, show, line, setLine, jump, say }}>
       <div className={`app ${mode}${up ? ' up' : ''}`} inert={leaving}>
+        <p className="said" role="status">{spoken(state)}</p>
         <header className="bar">
           <h1>홈페이지 수정</h1>
           <div className="modes" role="tablist" aria-label="화면">
@@ -185,6 +203,7 @@ export const Editor = ({ store, email, leaving, leave }: { store: Store; email: 
               <>
                 <p className={`status ${status}`} role="status">{STATUS[status]}{status === 'error' && <button type="button" className="text" onClick={() => store.retry()}>다시 저장</button>}</p>
                 <button type="button" className="soft undo" aria-label="되돌리기" disabled={!steps} onClick={undo}><Icon of="undo" /><span>되돌리기</span></button>
+                <Go count={diff.length} state={state} onClick={() => open({ name: 'publish' })} />
               </>
             ) : <p className="status">{live?.at ? `${when(live.at)}에 반영한 화면` : '처음 내용'}</p>}
           </div>
@@ -196,10 +215,10 @@ export const Editor = ({ store, email, leaving, leave }: { store: Store; email: 
           {editing && (
             <aside className="panel" aria-label="입력 칸" ref={panel}>
               <button type="button" className="grip" aria-expanded={up} onClick={() => setUp(!up)}>{up ? '접기' : '내용 펼치기'}</button>
-              <div className="view" key={view.name + (view.id ?? '')}>{body()}</div>
+              <div className="view" key={view.name + (view.id ?? '') + (view.done ? 'done' : '')}>{body()}</div>
             </aside>
           )}
-          {toast && <div className="toast" key={toast.n} role="status">{toast.text}<button type="button" onClick={undo}>되돌리기</button></div>}
+          {toast && <div className="toast" key={toast.n} role="status">{toast.text}{toast.undo && <button type="button" onClick={undo}>되돌리기</button>}</div>}
         </div>
       </div>
     </Edit>

@@ -49,8 +49,9 @@ export const createDesk = (login: Login, make: () => Opened) => {
   const look = () => {
     const now = login.get();
     if (!mine) { if (now.at === 'in') return turn(now.email); return tell(); }
+    // left: 기다릴 것이 있다. 반영하고 있는 것도 든다
     const left = /^(saving|error|long)$/.test(mine.store.get().status);
-    if (now.at === 'no') return turn(null, left && !mine.given);
+    if (now.at === 'no') return turn(null, left && mine.store.isLeft() && !mine.given);
     if (now.at === 'out' || now.at === 'failed') {
       if (!left || mine.given) return turn(null);
       mine.away = true;

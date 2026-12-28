@@ -3,11 +3,12 @@ import assert from 'node:assert/strict';
 import { afterEach, beforeEach, mock, test } from 'node:test';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import type { Draft } from '../src/admin/drafts.ts';
-import { add, byId, drop, get, move, put } from '../src/admin/edit.ts';
+import { add, byId, changes, drop, get, move, put } from '../src/admin/edit.ts';
 import { steady } from '../src/admin/fetch.ts';
 import { memory } from '../src/admin/memory.ts';
 import { type Ears, type Item, Refused, type Remote, type Saved, supabase, type Version } from '../src/admin/remote.ts';
 import { createStore } from '../src/admin/store.ts';
+import type { Published } from '../src/admin/types.ts';
 
 const FIRST: Item[] = [
   ['site/main', { name: '연구실' }], ['site/professor', { name: '교수' }], ['site/about', {}], ['site/contact', { phone: '1' }],
@@ -42,6 +43,14 @@ const server = (first = FIRST) => {
     /** 서버에 닿기 전, 적은 뒤 대답하기 전, 읽은 뒤 대답하기 전에 기다릴 것 */
     before: undefined as Promise<void> | undefined, after: undefined as Promise<void> | undefined, slow: undefined as Promise<void> | undefined,
     versions: [{ id: 1, at: '2026-01-01T00:00:00+00:00', by: '', content: { site: {}, topics: [], papers: [] } }] as Version[],
+    /** 버전을 더한다 */
+    release(content: Version['content'], by: string) { const made = { id: its.versions.at(-1)!.id + 1, at: new Date(Date.now() + its.ahead).toISOString(), by, content: structuredClone(content) }; its.versions.push(made); return made; },
+    /** 남기려 한 버전의 글, 다시 만들라고 부른 횟수, 사이트의 번호를 본 횟수 */
+    sent: [] as string[], builds: 0, looks: 0,
+    /** 사이트에 나온 번호(없으면 읽지 못한다), 서버의 시계가 앞선 만큼, 버전을 남기거나 알리는 데 걸릴 것 */
+    out: 1 as number | undefined, ahead: 0, hold: undefined as Promise<void> | undefined,
+    /** 버전의 대답이 끊긴다: 남기 전에, 남은 뒤에 */
+    unheard: undefined as 'before' | 'after' | undefined, unbuilt: undefined as Error | undefined,
     lost: false,
     /** 적고 나서 대답하지 못한다 */
     mute: false,
@@ -74,6 +83,19 @@ const server = (first = FIRST) => {
       return all;
     },
     listen(to) { ears = to; return () => { its.stopped++; }; },
+    async publish(note, content) {
+      its.sent.push(note);
+      await its.hold;
+      if (its.unheard === 'before') throw new Error('cut');
+      if (its.broken) throw its.broken;
+      const { id, at, by } = its.release(content, 'one@example.org');
+      if (its.unheard === 'after') throw new Error('cut');
+      return { id, at, by };
+    },
+    async build() { its.builds++; await its.hold; if (its.unbuilt) throw its.unbuilt; },
+    async site() { its.looks++; if (its.out === undefined) throw new Error('404'); return { id: its.out, now: Date.now() + its.ahead }; },
+    history: async () => its.versions.toReversed().map(({ id, at }) => ({ id, at, name: '', note: '' })),
+    past: async (id) => { if (its.broken) throw its.broken; return its.versions.find((v) => v.id === id)!.content; },
     async upload(name, blob) { await its.before; if (its.broken) throw its.broken; photos.set(name, blob); },
     async download(name) {
       got.push(name);
@@ -968,6 +990,16 @@ test('적힌 것의 모양이 다르면 새 이름을 짓는다. DB가 받지 �
   }
 });
 
+test('하루 넘게 앞선 차례가 적혀 있으면 모양이 다른 것과 같게 새 이름을 짓는다', async () => {
+  const frame = frames(), day = 86_400_000;
+  browser(`${NAME} ${NOON + day}`);
+  assert.deepEqual(await frame()(), [NAME, NOON + day + 1]);
+  for (const turn of [NOON + day + 1, NOON + 1000 * day, 999_999_999_999_999]) {
+    const its = browser(`${NAME} ${turn}`), [sender, sent] = await frame()();
+    assert.deepEqual([sender !== NAME, sent, its.kept], [true, NOON, `${sender} ${NOON}`], String(turn));
+  }
+});
+
 test('저장소를 읽거나 적지 못해도 저장되고, 이 창 안에서는 차례가 커진다', async () => {
   const frame = frames();
   for (const how of ['blind', 'full'] as const) {
@@ -1167,4 +1199,900 @@ test('알림: 준비되었을 때, 내용이 빠졌을 때, 새 버전에는 다
   made[1]!.state('CLOSED');
   await pass(60_000);
   assert.deepEqual([made.length, removed], [2, [made[1]]]);
+});
+
+// ---- 반영하기
+const NOTE = '연구실 이름';
+/** 처음 버전이 초안과 같다 */
+const level = () => {
+  const its = server();
+  its.versions[0]!.content = { site: { name: '연구실' }, professor: { name: '교수' }, contact: { phone: '1' }, topics: [{ id: 't1', name: '주제' }], papers: [{ id: 'p1', title: 'A', topics: ['t1'] }, { id: 'p2', title: 'B' }] };
+  return its;
+};
+/** 시계까지 흉내 내고, 고친 것이 하나 있는 창을 연다 */
+const ready = async (its = server(), refused = () => {}) => {
+  mock.timers.reset();
+  mock.timers.enable({ apis: ['setTimeout', 'Date'], now: Date.UTC(2026, 11, 28, 12) });
+  const all = await open(its, refused);
+  all.type('site/name', '새 이름');
+  return { ...all, site: () => all.store.get().site, made: () => its.versions.slice(1).map((v) => v.content.site.name) };
+};
+
+test('반영: 남은 것을 먼저 저장하고, 보이던 내용으로 버전을 하나 남기고, 다시 만들라고 한 번 알리고, 나올 때까지 3초마다 본다', async () => {
+  const { its, store, site, status, seen } = await ready(), wait = gate();
+  its.hold = wait.shut;
+  its.looks = 0; // 열 때 한 번 본다
+  const content = store.get().content, done = store.publish(NOTE);
+  assert.equal(store.publish('두 번째'), done);
+  await flush();
+  assert.deepEqual([its.at('site/main')?.name, its.sent, store.get().publishing, status(), guards], ['새 이름', [NOTE], true, 'saving', 1]);
+  await wait.open();
+  assert.deepEqual([await done, its.sent, its.builds, its.versions.length], ['done', [NOTE], 1, 2]);
+  assert.deepEqual([its.versions[1]!.content, store.get().live?.content, typeof store.get().live?.at], [content, content, 'string']);
+  await flush();
+  assert.deepEqual([store.get().publishing, site(), store.get().arrived, status(), guards, its.looks], [false, 'making', 0, 'saved', 0, 1]);
+  await pass(2999);
+  assert.equal(its.looks, 1);
+  await pass(1);
+  assert.equal(its.looks, 2);
+  its.out = 2;
+  await pass(3000);
+  assert.deepEqual([site(), store.get().arrived, its.looks], ['out', 1, 3]);
+  await pass(60_000);
+  assert.deepEqual([its.looks, seen], [3, ['loading', 'saved', 'saving', 'saved']]);
+});
+
+test('반영: 저장하지 못한 것이 있으면 남기지 않는다', async () => {
+  for (const how of ['cut', 'long', 'odd'] as const) {
+    const { its, store, status } = await ready();
+    if (how === 'cut') its.broken = new Error('cut'); else its.refuse = ([path]) => (path === 'site/main' ? how : undefined);
+    assert.equal(await store.publish(NOTE), 'unsaved', how);
+    assert.deepEqual([its.sent, its.builds, store.get().publishing, status()], [[], 0, false, { cut: 'saving', long: 'long', odd: 'error' }[how]]);
+    [its.broken, its.refuse] = [undefined, () => undefined];
+    store.retry();
+    await flush();
+    assert.equal(await store.publish(NOTE), 'done', how);
+    store.close();
+  }
+});
+
+test('반영: 누른 뒤에 고친 것은 기다리지 않고 들어가지도 않는다. 올리는 중인 그림도 기다리지 않는다', async () => {
+  const { its, store, type, status, made } = await ready(), slow = gate(), hold = gate();
+  canvas(300, 200);
+  its.before = slow.shut;
+  const up = store.upload(photo('image/png'));
+  await flush();
+  its.before = undefined;
+  its.hold = hold.shut;
+  const done = store.publish(NOTE);
+  await flush();
+  type('site/name', '더 새 이름');
+  type('contact/phone', '2');
+  await hold.open();
+  assert.equal(await done, 'done');
+  assert.deepEqual([made(), its.versions[1]!.content.contact, store.get().content?.site.name, status()], [['새 이름'], { phone: '1' }, '더 새 이름', 'saving']);
+  await slow.open();
+  await up;
+  await pass(700);
+  assert.deepEqual([its.at('site/main')?.name, its.at('site/contact')?.phone, status(), its.sent.length], ['더 새 이름', '2', 'saved', 1]);
+});
+
+test('반영: 저장하는 도중에 다른 항목을 저장하지 못하게 되어도, 보이던 것이 다 저장되었으면 반영한다', async () => {
+  const { its, store, type, made } = await ready(), slow = gate();
+  its.after = slow.shut;
+  const done = store.publish(NOTE);
+  await flush();
+  its.refuse = ([path]) => (path === 'site/contact' ? 'long' : undefined);
+  type('contact/phone', '아주 긴 글');
+  await slow.open();
+  assert.deepEqual([await done, made()], ['done', ['새 이름']]);
+});
+
+test('반영: 그사이 다른 사람이 반영했으면 멈추고, 그것과 다시 견주게 한다', async () => {
+  const { its, store, site } = await ready();
+  its.release({ site: { name: '남이 반영함' }, topics: [], papers: [] }, 'two@example.org');
+  assert.deepEqual([await store.publish(NOTE), its.sent, its.builds, store.get().live?.content.site.name], ['newer', [], 0, '남이 반영함']);
+  assert.equal(await store.publish(NOTE), 'done');
+  await flush();
+  assert.deepEqual([its.versions.map((v) => v.id), its.builds, site()], [[1, 2, 3], 1, 'making']);
+  // 누른 뒤, 저장하는 동안에 알게 된 것도 그렇다
+  const two = await ready(), slow = gate();
+  two.its.after = slow.shut;
+  const done = two.store.publish(NOTE);
+  await flush();
+  two.its.release({ site: { name: '남이 반영함' }, topics: [], papers: [] }, 'two@example.org');
+  two.its.stale();
+  await flush();
+  await slow.open();
+  assert.deepEqual([await done, two.its.sent], ['newer', []]);
+});
+
+test('반영: 버전의 대답이 끊기면 남았는지 읽어 보고, 같은 것을 두 번 남기지 않는다', async () => {
+  const one = await ready();
+  one.its.unheard = 'after';
+  assert.deepEqual([await one.store.publish(NOTE), one.its.versions.length, one.its.builds], ['done', 2, 1]);
+  // 남지 않았다. 바로, 1초 뒤, 다시 2초 뒤에 읽어 보고 그만둔다
+  const two = await ready();
+  two.its.unheard = 'before';
+  const gone = two.store.publish(NOTE);
+  await flush();
+  await pass(1000);
+  await pass(1999);
+  assert.equal(two.store.get().publishing, true);
+  await pass(1);
+  assert.deepEqual([await gone, two.its.versions.length, two.its.builds, two.store.get().publishing], ['failed', 1, 0, false]);
+  // 그사이 늦게 남았으면 다시 눌러도 하나다
+  two.its.release(two.store.get().content!, 'one@example.org');
+  assert.deepEqual([await two.store.publish(NOTE), two.its.versions.length, two.its.builds, two.its.sent.length], ['done', 2, 1, 1]);
+  // 읽는 것도 한동안 끊겼다
+  const three = await ready(), { version } = three.its.remote;
+  let cuts = 0;
+  three.its.unheard = 'after';
+  three.its.remote.version = async (since) => { if (three.its.sent.length && cuts++ < 2) throw new Error('cut'); return version(since); };
+  const done = three.store.publish(NOTE);
+  await flush();
+  await pass(1000);
+  assert.equal(three.store.get().publishing, true);
+  await pass(2000);
+  assert.deepEqual([await done, three.its.versions.length, cuts], ['done', 2, 3]);
+  // 대답이 끊긴 사이에 다른 사람이 반영했다
+  const four = await ready(), { publish } = four.its.remote;
+  four.its.unheard = 'before';
+  four.its.remote.publish = (...x) => { four.its.release({ site: { name: '남' }, topics: [], papers: [] }, 'two@example.org'); return publish(...x); };
+  assert.deepEqual([await four.store.publish(NOTE), four.its.versions.length, four.its.builds], ['newer', 2, 0]);
+});
+
+test('반영: 다시 만들라고 알리지 못했으면 멈춘 것이고, 다시 하면 새 버전 없이 알리기만 한다', async () => {
+  const { its, store, site } = await ready();
+  its.unbuilt = new Error('502');
+  assert.equal(await store.publish(NOTE), 'done');
+  await flush();
+  assert.deepEqual([site(), its.versions.length, its.builds, store.get().arrived], ['stuck', 2, 1, 0]);
+  its.unbuilt = undefined;
+  store.remake();
+  assert.deepEqual([store.get().publishing, site()], [true, 'making']);
+  await flush();
+  assert.deepEqual([store.get().publishing, site(), its.versions.length, its.builds], [false, 'making', 2, 2]);
+  its.out = 2;
+  await pass(3000);
+  assert.deepEqual([site(), store.get().arrived], ['out', 1]);
+});
+
+test('반영: 알리지 못한 것으로 보였어도 실제로 나왔으면 나온 것이다', async () => {
+  const { its, store, site } = await ready();
+  its.unbuilt = new Error('cut');
+  await store.publish(NOTE);
+  await flush();
+  assert.equal(site(), 'stuck');
+  its.out = 2;
+  await pass(30_000);
+  assert.equal(site(), 'out');
+});
+
+test('반영: 권한이 없다고 하면 끝난 다음에 로그인에 한 번 알린다', async () => {
+  for (const where of ['version', 'publish', 'build'] as const) {
+    const told: [boolean, string, number][] = [], its = server(), all = await ready(its, () => told.push([all.store.get().publishing, all.status(), guards]));
+    await pass(700);
+    if (where === 'build') its.unbuilt = new Refused('x'); else its.remote[where] = async () => { throw new Refused('x'); };
+    assert.equal(await all.store.publish(NOTE), where === 'build' ? 'done' : 'failed', where);
+    await flush();
+    assert.deepEqual([told, its.versions.length], [[[false, 'saved', 0]], where === 'build' ? 2 : 1], where);
+    all.store.close();
+  }
+});
+
+test('반영: 3분이 지나도 나오지 않으면 멈춘 것이고, 다시 하면 3분을 새로 센다. 늦게 나와도 안다', async () => {
+  // 서버와 이 PC의 시계가 달라도 그렇다
+  for (const ahead of [0, 600_000, -600_000]) {
+    const its = server();
+    its.ahead = ahead;
+    const { store, site } = await ready(its), run = async (n: number) => { for (let i = 0; i < n; i++) await pass(3000); };
+    await store.publish(NOTE);
+    await flush();
+    await run(59);
+    assert.equal(site(), 'making', String(ahead));
+    await run(2);
+    assert.equal(site(), 'stuck', String(ahead));
+    store.remake();
+    await flush();
+    await run(59);
+    assert.deepEqual([site(), its.versions.length, its.builds], ['making', 2, 2], String(ahead));
+    await run(2);
+    assert.equal(site(), 'stuck', String(ahead));
+    its.out = 2;
+    await run(10);
+    assert.deepEqual([site(), store.get().arrived], ['out', 1], String(ahead));
+    store.close();
+  }
+});
+
+test('반영: 사이트의 번호를 읽지 못하면 앞의 상태 그대로다', async () => {
+  const { its, store, site } = await ready();
+  its.out = undefined;
+  await flush();
+  assert.equal(site(), 'out');
+  await store.publish(NOTE);
+  await flush();
+  assert.equal(site(), 'making');
+  await pass(3000);
+  assert.deepEqual([site(), its.looks > 1], ['making', true]);
+  its.out = 2;
+  await pass(3000);
+  assert.equal(site(), 'out');
+});
+
+test('반영: 다시 열었을 때 아직 나오지 않았으면 이어서 기다리고, 오래되었으면 멈춘 것이다. 번호를 읽지 못하면 모르는 것이고, 모르다가 안 것은 방금 나온 것이 아니다', async () => {
+  for (const [ago, out, was] of [[10_000, 1, 'making'], [200_000, 1, 'stuck'], [200_000, 2, 'out'], [10_000, undefined, 'unknown']] as const) {
+    const its = level();
+    its.ahead = -ago;
+    mock.timers.reset();
+    mock.timers.enable({ apis: ['setTimeout', 'Date'], now: Date.UTC(2026, 11, 28, 12) });
+    its.release(its.versions[0]!.content, 'one@example.org');
+    [its.ahead, its.out] = [0, out];
+    const { store } = await open(its), waits = was === 'making' || was === 'stuck';
+    assert.deepEqual([store.get().site, store.get().said, store.get().arrived, its.builds], [was, waits ? was : '', 0, 0], `${ago} ${out}`);
+    its.out = 2;
+    await pass(was === 'stuck' ? 30_000 : 3000);
+    assert.deepEqual([store.get().site, store.get().said, store.get().arrived], ['out', waits ? 'done' : '', waits ? 1 : 0], `${ago} ${out}`);
+    store.close();
+  }
+});
+
+test('반영: 가려진 동안에는 쉬고, 돌아오면 바로 본다. 다른 사람이 반영한 것도 나올 때까지 본다', async () => {
+  const { its, site } = await ready();
+  its.looks = 0;
+  its.release({ site: { name: '남' }, topics: [], papers: [] }, 'two@example.org');
+  its.stale();
+  await flush();
+  assert.deepEqual([site(), its.looks], ['making', 1]);
+  page.hidden = true;
+  await pass(3000);
+  await pass(60_000);
+  assert.equal(its.looks, 1);
+  its.out = 2;
+  await look(false);
+  assert.equal(site(), 'out');
+  its.looks = 0;
+  await look(false); // 이미 나왔으면 다시 보지 않는다
+  assert.equal(its.looks, 0);
+  // 기다리는 동안 또 반영되면 마지막 것이 나와야 나온 것이다
+  for (const name of ['셋', '넷']) { its.release({ site: { name }, topics: [], papers: [] }, 'two@example.org'); its.stale(); await flush(); }
+  its.out = 3;
+  await pass(3000);
+  assert.equal(site(), 'making');
+  its.out = 4;
+  await pass(3000);
+  assert.equal(site(), 'out');
+});
+
+test('반영: 로그아웃하기 전의 저장은 반영이 끝난 뒤에 끝나고, 닫으면 더 보지 않는다', async () => {
+  const { its, store } = await ready(), wait = gate(), log: string[] = [];
+  its.hold = wait.shut;
+  const done = store.publish(NOTE).then(() => log.push('반영')), left = store.settle().then((all) => log.push(`저장 ${all}`));
+  await flush();
+  assert.deepEqual(log, []);
+  await wait.open();
+  await Promise.all([done, left]);
+  assert.deepEqual(log, ['반영', '저장 true']);
+  const { looks } = its;
+  store.close();
+  await pass(60_000);
+  assert.deepEqual([its.looks, guards], [looks, 0]);
+});
+
+test('저장하지 않는 창에서도 반영되고 기록이 남는다', async () => {
+  const store = createStore(memory({ site: { name: '연구실' }, topics: [], papers: [] }));
+  store.open();
+  await flush();
+  store.edit((c) => put(c, 'site/name', '새 이름'), null, '');
+  assert.equal(await store.publish(NOTE), 'done');
+  await flush();
+  assert.deepEqual([store.get().site, store.get().arrived, store.get().status, store.get().live?.content.site.name], ['out', 1, 'memory', '새 이름']);
+  const all = await store.history();
+  assert.deepEqual(all.map(({ id, at, note }) => [id, at !== null, note]), [[2, true, NOTE], [1, false, '']]);
+  assert.equal((await store.past(1)).site.name, '연구실');
+  for (let i = 0; i < 11; i++) await store.publish(String(i));
+  const last = await store.history();
+  assert.deepEqual([last.length, last[0]?.note, last.at(-1)?.note], [10, '10', '1']);
+});
+
+test('기록을 받지 못하면 던지고, 권한이 없다는 것은 로그인에 알린다', async () => {
+  let told = 0;
+  const { its, store } = await open(server(), () => { told++; });
+  assert.deepEqual(await store.past(1), its.versions[0]!.content);
+  its.broken = new Error('cut');
+  await assert.rejects(store.past(1));
+  assert.equal(told, 0);
+  its.broken = new Refused('x');
+  await assert.rejects(store.past(1));
+  assert.equal(told, 1);
+});
+
+test('권한이 없어 올리지 못한 그림은 남은 것에서 뺀 다음에 알린다', async () => {
+  const told: [string, number][] = [], its = server(), { store, status } = await open(its, () => told.push([status(), guards]));
+  canvas(300, 200);
+  its.broken = new Refused('x');
+  assert.deepEqual([await store.upload(photo('image/png')), told], [{ why: 'failed' }, [['saved', 0]]]);
+});
+
+test('여러 줄 가운데 일부만 대답에 빠졌으면 빠진 것만 다시 보낸다', async () => {
+  const { its, store, type, status } = await open(), { save } = its.remote;
+  its.remote.save = async (items) => { its.remote.save = save; return (await save(items)).filter(({ path }) => path !== 'papers/p2'); };
+  type('paper/p1/title', '하나');
+  type('paper/p2/title', '둘');
+  type('site/name', '셋');
+  await pass(700);
+  assert.deepEqual([its.paths(), status(), guards], [[['site/main', 'papers/p1', 'papers/p2']], 'saving', 1]);
+  await pass(700);
+  assert.deepEqual([its.paths(), status(), guards, its.at('papers/p2')?.title], [[['papers/p2']], 'saved', 0, '둘']);
+  store.close();
+});
+
+// ---- 반영할 때 보내는 것
+test('버전은 글과 내용만 보내고, 기록은 10개를 이름과 함께 받는다', async () => {
+  const at = '2026-12-28T00:00:00+00:00', { sent, remote } = through(({ method, url }) => {
+    if (method === 'POST') return [201, { id: 7, at, by: 'one@example.org' }];
+    if (url.pathname.endsWith('/editors')) return [200, [{ email: 'one@example.org', name: '하나' }, { email: 'two@example.org', name: '' }]];
+    return [200, url.searchParams.get('select') === 'content' ? { content: { site: {} } } : [{ id: 7, at, by: 'one@example.org', note: 'x' }, { id: 6, at, by: 'two@example.org', note: 'y' }, { id: 5, at, by: 'gone@example.org', note: 'z' }, { id: 1, at, by: '', note: '처음 내용' }]];
+  });
+  assert.deepEqual(await remote.publish('x', { site: {}, topics: [], papers: [] }), { id: 7, at, by: 'one@example.org' });
+  assert.deepEqual([sent[0]!.url.pathname, sent[0]!.url.searchParams.get('select'), sent[0]!.rows], ['/rest/v1/versions', 'id,at,by', { note: 'x', content: { site: {}, topics: [], papers: [] } }]);
+  assert.deepEqual(await remote.history(), [{ id: 7, at, name: '하나', note: 'x' }, { id: 6, at, name: 'two@example.org', note: 'y' }, { id: 5, at, name: 'gone@example.org', note: 'z' }, { id: 1, at: null, name: '', note: '처음 내용' }]);
+  const asked = sent.find((x) => x.url.searchParams.has('limit'))!.url.searchParams;
+  assert.deepEqual([asked.get('select'), asked.get('order'), asked.get('limit')], ['id,at,by,note', 'id.desc', '10']);
+  assert.deepEqual([await remote.past(6), sent.at(-1)!.url.searchParams.get('id')], [{ site: {} }, 'eq.6']);
+});
+
+test('기록의 이름은 명단에서 이메일로 찾고, 명단을 받지 못하면 기록도 받지 못한 것이다', async () => {
+  let answer: [number, unknown] = [200, []];
+  const { sent, remote } = through(({ url }) => (url.pathname.endsWith('/editors') ? answer : [200, [{ id: 1, at: 'x', by: 'one@example.org', note: '' }]]));
+  await remote.history();
+  assert.equal(sent.find((x) => x.url.pathname.endsWith('/editors'))!.url.searchParams.get('select'), 'email,name');
+  for (const [status, refused] of [[500, false], [403, true]] as const) {
+    answer = [status, { message: 'x' }];
+    await assert.rejects(remote.history(), (e) => e instanceof Refused === refused, String(status));
+  }
+});
+
+test('다시 만들라고 알릴 때는 로그인을 함께 보내고, 202만 받은 것이다. 사이트의 번호는 캐시 없이 읽는다', async () => {
+  const asked: [string, RequestInit | undefined][] = [], waits: number[] = [];
+  let answer = () => new Response('{}', { status: 202 });
+  mock.method(globalThis, 'fetch', async (to: string, init?: RequestInit) => { asked.push([to, init]); return answer(); });
+  mock.method(AbortSignal, 'timeout', (ms: number) => { waits.push(ms); return new AbortController().signal; });
+  const remote = supabase({ storage: { from: () => ({}) }, auth: { getSession: async () => ({ data: { session: { access_token: 'abc' } } }) } } as unknown as SupabaseClient);
+  await remote.build();
+  const [to, init] = asked[0]!;
+  assert.deepEqual([to, init?.method, new Headers(init?.headers).get('authorization'), init?.keepalive, waits], ['/api/publish', 'POST', 'Bearer abc', true, [30_000]]);
+  for (const [status, refused] of [[401, true], [403, true], [200, false], [404, false], [429, false], [502, false], [503, false]] as const) {
+    answer = () => new Response('{}', { status });
+    await assert.rejects(remote.build(), (e) => e instanceof Refused === refused, String(status));
+  }
+  answer = () => new Response('{"id":7}', { headers: { date: 'Mon, 28 Dec 2026 12:00:00 GMT' } });
+  assert.deepEqual(await remote.site(), { id: 7, now: NOON });
+  assert.deepEqual([asked.at(-1)![0], asked.at(-1)![1]?.cache], ['/admin/version.json', 'no-store']);
+  for (const [body, status] of [['{"id":7}', 404], ['<!doctype html>', 200], ['{}', 200], ['{"id":"7"}', 200], ['{"id":null}', 200]] as const) {
+    answer = () => new Response(body, { status });
+    await assert.rejects(remote.site(), Error, body);
+  }
+});
+
+test('번호를 한 번도 읽지 못했으면 읽을 때까지 다시 본다. 읽자마자 나오지 않은 것을 안다', async () => {
+  const its = server();
+  mock.timers.reset();
+  mock.timers.enable({ apis: ['setTimeout', 'Date'], now: Date.UTC(2026, 11, 28, 12) });
+  its.release({ site: {}, topics: [], papers: [] }, 'one@example.org');
+  its.out = undefined;
+  const { store } = await open(its);
+  assert.deepEqual([store.get().site, its.looks], ['unknown', 1]);
+  its.out = 1;
+  await pass(3000);
+  assert.deepEqual([store.get().site, its.looks], ['making', 2]);
+  its.out = 2;
+  await pass(3000);
+  assert.deepEqual([store.get().site, its.looks], ['out', 3]);
+  await pass(600_000);
+  assert.equal(its.looks, 3);
+});
+
+test('번호를 모르는 창에서 반영해도 나올 때까지 기다린다', async () => {
+  const its = server();
+  its.out = undefined;
+  const { store, site } = await ready(its);
+  await store.publish(NOTE);
+  await flush();
+  assert.equal(site(), 'making');
+  its.out = 2;
+  await pass(3000);
+  assert.deepEqual([site(), store.get().arrived], ['out', 1]);
+});
+
+test('자꾸 읽지 못하면 30초마다 보고, 다시 읽히거나 창으로 돌아오면 3초마다 본다', async () => {
+  const { its, store, site } = await ready();
+  its.out = undefined;
+  its.looks = 0;
+  await store.publish(NOTE);
+  await flush();
+  for (let i = 0; i < 3; i++) await pass(3000);
+  await pass(29_999);
+  assert.equal(its.looks, 4);
+  its.out = 1;
+  await pass(1);
+  assert.equal(its.looks, 5);
+  await pass(3000);
+  assert.deepEqual([site(), its.looks], ['making', 6]);
+  its.out = undefined;
+  for (let i = 0; i < 5; i++) await pass(3000);
+  assert.equal(its.looks, 10);
+  await look(false);
+  await pass(3000);
+  assert.equal(its.looks, 12);
+});
+
+test('번호를 읽지 못하는 채로 3분이 지나도 멈춘 것은 제때 보인다', async () => {
+  const { its, store, site } = await ready();
+  its.out = undefined;
+  await store.publish(NOTE);
+  await flush();
+  for (let i = 0; i < 179; i++) await pass(1000);
+  assert.equal(site(), 'making');
+  await pass(1000);
+  await pass(1000);
+  assert.equal(site(), 'stuck');
+});
+
+test('멈춘 뒤에는 30초마다 보고, 다시 하면 3초마다 본다', async () => {
+  const { its, store, site } = await ready();
+  its.unbuilt = new Error('502');
+  await store.publish(NOTE);
+  await flush();
+  its.looks = 0;
+  await pass(29_999);
+  assert.deepEqual([site(), its.looks], ['stuck', 0]);
+  await pass(1);
+  assert.equal(its.looks, 1);
+  its.unbuilt = undefined;
+  store.remake();
+  await flush();
+  await pass(3000);
+  assert.deepEqual([site(), its.looks], ['making', 3]);
+});
+
+// ---- 다른 사람이 반영한 것을 알림 없이 알게 될 때
+/** 다른 사람이 고쳐서 반영했다. 이 창에는 알림이 오지 않는다 */
+const their = (its: ReturnType<typeof server>, name: string) => {
+  its.write('site/main', { name });
+  const { content } = its.versions.at(-1)!;
+  return its.release({ ...content, site: { name } }, 'two@example.org');
+};
+const mineIn = ({ content, live }: ReturnType<Awaited<ReturnType<typeof open>>['store']['get']>) => changes(live!.content, content!).map((x) => x.text);
+
+test('모르는 버전이 사이트에 나와 있으면, 그 내용까지 받은 다음에야 나온 것이다', async () => {
+  const { its, store, site } = await ready(), wait = gate();
+  await store.publish(NOTE);
+  await flush();
+  its.slow = wait.shut;
+  its.out = their(its, '남의 이름').id;
+  await pass(3000);
+  assert.deepEqual([site(), store.get().arrived, store.get().content?.site.name], ['making', 0, '새 이름']);
+  const { reads } = its;
+  await pass(3000);
+  assert.equal(its.reads, reads); // 볼 때마다 또 읽지 않는다
+  await wait.open();
+  assert.deepEqual([site(), store.get().arrived, store.get().content?.site.name, store.get().live?.content.site.name, mineIn(store.get())], ['out', 1, '남의 이름', '남의 이름', []]);
+});
+
+test('그사이 반영된 것을 반영하기 전에 알게 되면 초안까지 받는다. 한 번 더 반영해도 남의 글은 그대로이고, 나올 때까지 본다', async () => {
+  const its = level(), store = createStore(its.remote);
+  mock.timers.reset();
+  mock.timers.enable({ apis: ['setTimeout', 'Date'], now: Date.UTC(2026, 11, 28, 12) });
+  store.open();
+  await flush();
+  store.edit((c) => put(c, 'contact/phone', '2'), null, '');
+  await pass(700);
+  const { id } = their(its, '남의 이름');
+  // 초안을 읽지 못했으면 새 버전을 안 것으로 하지 않는다
+  its.broken = new Error('cut');
+  assert.deepEqual([await store.publish(NOTE), store.get().live?.content.site.name], ['failed', '연구실']);
+  its.broken = undefined;
+  assert.deepEqual([await store.publish(NOTE), its.sent, store.get().content?.site.name, mineIn(store.get())], ['newer', [], '남의 이름', ['연락처의 전화번호']]);
+  await flush();
+  assert.equal(store.get().site, 'making');
+  its.out = id;
+  await pass(3000);
+  assert.equal(store.get().site, 'out');
+  assert.equal(await store.publish(NOTE), 'done');
+  assert.deepEqual([its.versions.at(-1)!.content.site.name, its.versions.at(-1)!.content.contact], ['남의 이름', { phone: '2' }]);
+});
+
+test('버전을 읽은 다음에 초안을 읽는다: 버전에 들어간 글이 초안에 빠져 있지 않다', async () => {
+  const { its, store } = await open(), { version } = its.remote, wait = gate();
+  its.remote.version = async (since) => { await wait.shut; return version(since); };
+  its.stale();
+  await flush();
+  their(its, '남의 이름');
+  await wait.open();
+  assert.deepEqual([store.get().live?.content.site.name, store.get().content?.site.name], ['남의 이름', '남의 이름']);
+});
+
+test('늦게 온 옛 버전은 그 뒤에 반영한 것을 되돌리지 않는다', async () => {
+  const { its, store, site } = await ready(), { version } = its.remote, wait = gate();
+  let first = true;
+  its.remote.version = async (since) => { const found = await version(since); if (first) { first = false; await wait.shut; } return found; };
+  their(its, '남의 이름');
+  its.stale();
+  await flush();
+  assert.deepEqual([await store.publish(NOTE), await store.publish(NOTE), store.get().live?.content.site.name], ['newer', 'done', '새 이름']);
+  await wait.open();
+  its.out = 2;
+  await pass(3000);
+  assert.deepEqual([store.get().live?.content.site.name, site()], ['새 이름', 'making']);
+});
+
+test('사이트의 번호가 저장소보다 계속 크면 초안을 한 번만 더 읽고, 30초마다 본다', async () => {
+  const its = server();
+  its.out = 9;
+  const { store } = await open(its);
+  assert.deepEqual([store.get().site, its.reads], ['unknown', 2]);
+  for (let i = 0; i < 3; i++) await pass(3000);
+  assert.equal(its.looks, 4);
+  await pass(29_999);
+  assert.equal(its.looks, 4);
+  await pass(1);
+  assert.deepEqual([store.get().site, its.looks, its.reads], ['unknown', 5, 2]);
+  // 모르는 번호가 또 바뀌었으면 다시 읽는다
+  its.out = 10;
+  await pass(30_000);
+  await pass(30_000);
+  assert.deepEqual([its.looks, its.reads], [7, 3]);
+});
+
+test('기록의 맨 위에 모르는 버전이 있으면 읽는다', async () => {
+  const { its, store } = await open();
+  await store.history();
+  await flush();
+  assert.equal(its.reads, 1);
+  their(its, '남의 이름');
+  await store.history();
+  await flush();
+  assert.deepEqual([store.get().live?.content.site.name, store.get().content?.site.name, store.get().site], ['남의 이름', '남의 이름', 'making']);
+});
+
+test('반영: 대답이 끊긴 뒤 늦게 남아도 3초 안이면 찾아서 이어 간다', async () => {
+  const { its, store } = await ready();
+  its.unheard = 'before';
+  const { publish } = its.remote;
+  its.remote.publish = (note, content) => { setTimeout(() => its.release(content, 'one@example.org'), 1800); return publish(note, content); };
+  const done = store.publish(NOTE);
+  await flush();
+  for (const ms of [1000, 800, 1200]) await pass(ms);
+  assert.deepEqual([await done, its.versions.length, its.sent.length, its.builds], ['done', 2, 1, 1]);
+});
+
+test('반영: 그만둔 뒤에 남은 것이 나타나면 바로 멈춘 것이다. 저절로 알리지 않고, 다시 누르면 잊는다', async () => {
+  const lose = async () => {
+    const all = await ready();
+    all.its.unheard = 'before';
+    const done = all.store.publish(NOTE);
+    await flush();
+    await pass(1000);
+    await pass(2000);
+    assert.equal(await done, 'failed');
+    all.its.unheard = undefined;
+    return all;
+  };
+  const one = await lose();
+  one.its.release(one.store.get().content!, 'one@example.org');
+  one.its.stale();
+  await flush();
+  assert.deepEqual([one.site(), one.its.builds], ['stuck', 0]);
+  one.store.remake();
+  await flush();
+  assert.deepEqual([one.site(), one.its.builds, one.its.versions.length], ['making', 1, 2]);
+  // 먼저 나타난 것이 다른 사람이 반영한 것이면 멈춘 것이 아니다
+  const other = await lose();
+  their(other.its, '남의 이름');
+  other.its.stale();
+  await flush();
+  assert.equal(other.site(), 'making');
+  // 더 고쳐서 다시 반영한 뒤에, 그때의 내용을 다른 사람이 반영했다
+  const two = await lose(), { content } = two.store.get();
+  two.type('contact/phone', '2');
+  assert.equal(await two.store.publish(NOTE), 'done');
+  two.its.release(content!, 'two@example.org');
+  two.its.stale();
+  await flush();
+  assert.equal(two.site(), 'making');
+});
+
+test('반영: 남은 것을 알림으로 먼저 알았으면, 버전의 대답과 확인이 모두 끊겨도 이어서 알린다', async () => {
+  for (const back of [true, false]) {
+    const { its, store, site } = await ready(), { publish, version } = its.remote, wait = gate();
+    let down = false;
+    its.remote.publish = async (...x) => { await publish(...x); its.stale(); await wait.shut; down = true; throw new Error('cut'); };
+    its.remote.version = async (since) => { if (down) throw new Error('cut'); return version(since); };
+    if (!back) its.unbuilt = new Error('cut');
+    const done = store.publish(NOTE);
+    await flush();
+    assert.deepEqual([store.get().publishing, store.get().live?.content.site.name], [true, '새 이름']);
+    await wait.open();
+    assert.equal(store.get().publishing, false); // 다시 읽으며 기다리지 않는다
+    assert.deepEqual([await done, its.versions.length, its.builds, site()], ['done', 2, 1, back ? 'making' : 'stuck']);
+    [down, its.unbuilt] = [false, undefined];
+    store.wake();
+    await flush();
+    assert.deepEqual([site(), its.builds], [back ? 'making' : 'stuck', 1]);
+    if (!back) store.remake();
+    await flush();
+    assert.deepEqual([site(), its.versions.length, its.sent.length, its.builds], ['making', 2, 1, back ? 1 : 2]);
+    // 나중에 남이 같은 내용을 또 반영해도 멈춘 것이 아니다
+    const { content } = its.versions[1]!;
+    their(its, '남의 이름');
+    its.release(content, 'two@example.org');
+    its.stale();
+    await flush();
+    assert.equal(site(), 'making');
+    store.close();
+  }
+});
+
+test('반영: 대답이 끊긴 뒤 확인하는 동안에 알림으로 알면 이어서 한 번 알린다. 확인이 끝난 뒤에 알면 멈춘 것이다', async () => {
+  // 확인은 바로, 1초 뒤, 다시 2초 뒤에 한다
+  for (const when of ['첫째와 둘째 사이', '둘째와 셋째 사이', '셋째 도중', '끝난 뒤'] as const) {
+    for (const cut of [false, true]) {
+      const { its, store, words } = await speaking(), { version } = its.remote, wait = gate(), at = when + cut, late = when === '끝난 뒤';
+      const heard = async () => { its.release(store.get().content!, 'one@example.org'); its.stale(); await flush(); };
+      if (cut) its.unbuilt = new Error('cut');
+      its.unheard = 'before';
+      const done = store.publish(NOTE);
+      await flush();
+      await pass(400);
+      if (when === '첫째와 둘째 사이') await heard();
+      await pass(600);
+      await pass(500);
+      if (when === '둘째와 셋째 사이') await heard();
+      if (when === '셋째 도중') its.remote.version = async () => { await wait.shut; throw new Error('cut'); };
+      await pass(1500);
+      its.remote.version = version;
+      if (when === '셋째 도중') await heard();
+      await wait.open();
+      if (late) await heard();
+      assert.deepEqual([await done, its.versions.length, its.builds, store.get().site], late ? ['failed', 2, 0, 'stuck'] : ['done', 2, 1, cut ? 'stuck' : 'making'], at);
+      assert.deepEqual(words, late ? ['stuck'] : cut ? ['making', 'stuck'] : ['making'], at);
+      store.close();
+    }
+  }
+});
+
+test('반영: 확인하는 동안 권한이 없다고 하면 로그인에 한 번 알린다. 그 뒤에 남은 것이 나타나면 멈춘 것이다', async () => {
+  let denied = 0;
+  const { its, store } = await ready(level(), () => { denied++; }), { version } = its.remote;
+  await pass(700);
+  its.unheard = 'before';
+  const done = store.publish(NOTE);
+  await flush();
+  its.remote.version = async () => { throw new Refused('x'); };
+  await pass(1000);
+  assert.deepEqual([await done, denied], ['failed', 1]);
+  its.remote.version = version;
+  its.release(store.get().content!, 'one@example.org');
+  its.stale();
+  await flush();
+  assert.deepEqual([store.get().site, its.builds], ['stuck', 0]);
+});
+
+test('반영: 마지막 확인이 끊기는 사이에 남의 다른 버전을 알았으면 반영하지 못한 것이고, 같은 내용이 이미 나왔으면 다시 만들지 않는다', async () => {
+  for (const same of [false, true]) {
+    const one = await speaking(), { its, store } = one, { version } = its.remote, wait = gate();
+    its.unheard = 'before';
+    const done = store.publish(NOTE);
+    await flush();
+    await pass(1000);
+    its.remote.version = async () => { await wait.shut; throw new Error('cut'); };
+    await pass(2000);
+    its.remote.version = version;
+    if (!same) await one.other();
+    else {
+      its.release(store.get().content!, 'two@example.org');
+      its.stale();
+      await flush();
+      its.out = 2;
+      store.wake();
+      await flush();
+    }
+    await wait.open();
+    assert.deepEqual([await done, its.builds, one.all()], same ? ['done', 0, [['making', 'done'], 1, 0]] : ['failed', 0, [[], 0, 1]], String(same));
+    store.close();
+  }
+});
+
+// ---- 읽어 주는 것
+/** 고친 것이 하나 있는 창. words: 읽어 줄 것이 바뀐 차례. 반영이 끝나기 전에 멈췄다고 하면 '이르다'가 들어간다 */
+const speaking = async () => {
+  const its = level(), all = await ready(its), { store, type, site } = all, words: string[] = [];
+  store.subscribe(() => { const { said } = store.get(); if (said !== (words.at(-1) ?? '')) words.push(said === 'stuck' && store.get().publishing ? '이르다' : said); });
+  await pass(700);
+  /** 남이 다른 칸을 고쳐서 반영했다 */
+  const theirs = () => { const professor = { name: '남' }; its.write('site/professor', professor); its.release({ ...its.versions.at(-1)!.content, professor }, 'two@example.org'); };
+  const press = async (will: Published) => {
+    if (will === 'failed') its.unheard = 'before';
+    if (will === 'unsaved') { its.refuse = () => 'long'; type('contact/phone', '아주 긴 글'); }
+    if (will === 'newer') theirs();
+    const before = words.length, done = store.publish(NOTE), at = store.get().said;
+    await flush();
+    if (will === 'failed') { await pass(1000); await pass(2000); }
+    assert.deepEqual([await done, at], [will, ''], will);
+    await flush();
+    return words.slice(before);
+  };
+  return {
+    its, store, type, press, words,
+    /** 남이 반영했고 알림이 왔다 */
+    other: async () => { theirs(); its.stale(); await flush(); },
+    out: async (id = its.versions.at(-1)!.id) => { its.out = id; await pass(3000); assert.equal(site(), id < its.versions.at(-1)!.id ? 'making' : 'out'); },
+    more: async () => { type('contact/phone', '2'); await pass(700); },
+    cancel: () => { for (const { back } of changes(store.get().live!.content, store.get().content!)) store.edit(back, null, ''); },
+    all: () => [words, store.get().arrived, mineIn(store.get()).length],
+  };
+};
+
+test('이 창이 반영한 것은 나올 때까지 읽어 준다. 기다리는 동안 더 고치거나 남이 또 반영해도 그렇다', async () => {
+  const one = await speaking();
+  await one.press('done');
+  await one.out();
+  assert.deepEqual(one.all(), [['making', 'done'], 1, 0]);
+  // 고쳤다가 되돌려도 다시 읽지 않는다
+  await one.more();
+  one.store.undo();
+  await pass(700);
+  assert.deepEqual(one.all(), [['making', 'done'], 1, 0]);
+  const two = await speaking();
+  await two.press('done');
+  await two.more();
+  await two.out();
+  assert.deepEqual(two.all(), [['making', 'done'], 1, 1]);
+  // 누르고 끝나기 전에 고쳤다
+  const three = await speaking(), wait = gate();
+  three.its.hold = wait.shut;
+  const done = three.store.publish(NOTE);
+  await flush();
+  three.type('contact/phone', '2');
+  await wait.open();
+  assert.equal(await done, 'done');
+  await three.out();
+  assert.deepEqual(three.all(), [['making', 'done'], 1, 1]);
+  for (const left of [0, 1]) {
+    const its = await speaking();
+    await its.press('done');
+    if (left) await its.more();
+    await its.other();
+    await its.out(2);
+    await its.out();
+    assert.deepEqual(its.all(), [['making', 'done'], 1, left]);
+  }
+});
+
+test('남이 반영한 것은 반영할 것이 남아 있으면 읽어 주지 않는다. 나온 뒤에 남은 것을 취소해도 그렇다', async () => {
+  for (const pressed of [true, false]) {
+    const its = await speaking();
+    if (pressed) await its.press('newer'); else await its.other();
+    assert.deepEqual(its.all(), [[], 0, 1], String(pressed));
+    await its.out();
+    its.cancel();
+    await pass(700);
+    assert.deepEqual(its.all(), [[], 0, 0], String(pressed));
+  }
+  // 이 창이 반영한 것이 나온 다음이어도 그렇다
+  const its = await speaking();
+  await its.press('done');
+  await its.out();
+  await its.more();
+  await its.other();
+  await its.out();
+  assert.deepEqual(its.all(), [['making', 'done', ''], 1, 1]);
+});
+
+test('남이 반영한 것이 멈춰도, 반영할 것이 남아 있으면 읽어 주지 않는다', async () => {
+  const its = await speaking();
+  await its.other();
+  await pass(181_000);
+  assert.equal(its.store.get().site, 'stuck');
+  assert.deepEqual(its.all(), [[], 0, 1]);
+});
+
+test('기다리는 동안 받은 새 버전으로 남은 것이 없어지면 그때부터 읽어 준다. 취소하거나 아는 버전을 다시 읽는 것으로는 바뀌지 않는다', async () => {
+  for (const first of ['done', 'newer'] as const) {
+    const its = await speaking(), before = first === 'done' ? ['making', ''] : [];
+    await its.press(first);
+    if (first === 'done') { await its.more(); assert.equal(await its.press('unsaved').then(() => its.store.get().said), ''); }
+    its.its.refuse = () => undefined;
+    its.store.retry();
+    await flush();
+    assert.deepEqual(its.all(), [before, 0, 1], first);
+    // 남의 버전에 내 글도 들어 있다
+    const professor = { name: '남의 새 이름' };
+    its.its.write('site/professor', professor);
+    its.its.release({ ...its.store.get().content!, professor }, 'two@example.org');
+    assert.equal(await its.store.publish(NOTE), 'newer', first);
+    await flush();
+    assert.deepEqual(its.all(), [[...before, 'making'], 0, 0], first);
+    await its.out();
+    assert.deepEqual(its.all(), [[...before, 'making', 'done'], 1, 0], first);
+  }
+  const its = await speaking();
+  await its.other();
+  its.cancel();
+  await pass(700);
+  its.its.stale();
+  await flush();
+  assert.deepEqual(its.all(), [[], 0, 0]);
+  // 누르고 끝나기 전에 모두 취소했다
+  const last = await speaking();
+  await last.other();
+  last.its.unheard = 'before';
+  const done = last.store.publish(NOTE);
+  await flush();
+  last.cancel();
+  await pass(1000);
+  await pass(2000);
+  assert.deepEqual([await done, last.store.get().site, last.all()], ['failed', 'making', [[], 0, 0]]);
+});
+
+test('남이 반영했고 남은 것이 없으면 읽어 준다', async () => {
+  const one = await speaking();
+  one.store.undo();
+  await pass(700);
+  await one.other();
+  await one.out();
+  assert.deepEqual(one.all(), [['making', 'done'], 1, 0]);
+  // 남의 버전에 내 글도 들어 있다
+  const two = await speaking();
+  two.its.write('site/contact', { phone: '9' });
+  two.its.release({ ...two.store.get().content!, contact: { phone: '9' } }, 'two@example.org');
+  assert.equal(await two.store.publish(NOTE), 'newer');
+  await flush();
+  await two.out();
+  assert.deepEqual(two.all(), [['making', 'done'], 1, 0]);
+});
+
+test('반영하는 동안에는 멈췄다고 읽어 주지 않는다. 끝난 다음에도 멈춰 있으면 그때 읽어 준다', async () => {
+  for (const cut of [false, true]) {
+    const { its, store, words } = await speaking(), wait = gate();
+    its.hold = wait.shut;
+    if (cut) its.unbuilt = new Error('cut');
+    const { build } = its.remote;
+    its.remote.build = async () => { await pass(181_000); return build(); };
+    const done = store.publish(NOTE);
+    await flush();
+    await wait.open();
+    await done;
+    await flush();
+    assert.deepEqual([store.get().site, words], ['stuck', ['making', 'stuck']], String(cut));
+  }
+});
+
+test('다시 누르면 앞의 것은 더 읽어 주지 않는다', async () => {
+  for (const will of ['newer', 'failed', 'unsaved'] as const) {
+    // 앞의 것을 기다리는 동안
+    const one = await speaking();
+    await one.press('done');
+    await one.more();
+    assert.deepEqual(await one.press(will), [''], will);
+    await one.out(2);
+    await one.out();
+    assert.deepEqual(one.all(), [['making', ''], 0, 1], will);
+    // 앞의 것이 나온 뒤
+    const two = await speaking();
+    await two.press('done');
+    await two.out();
+    await two.more();
+    assert.deepEqual(await two.press(will), [''], will);
+    await pass(60_000);
+    assert.deepEqual(two.all().slice(0, 2), [['making', 'done', ''], 1], will);
+  }
+});
+
+test('고친 것이 있었는지 돌려준다', async () => {
+  const { store } = await open(), name = (text: string) => store.edit((c) => put(c, 'site/name', text), null, '');
+  assert.deepEqual([name('연구실'), name('새 이름'), name('새 이름')], [false, true, false]);
+  for (let i = 0; i < 101; i++) assert.equal(name(String(i)), true);
 });

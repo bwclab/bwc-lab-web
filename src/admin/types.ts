@@ -14,6 +14,8 @@ export interface Content extends RawContent {
   papers: Listed<RawPaper>[];
   members: Listed<RawMember>[];
 }
+/** 방문자 화면과 달라진 곳 하나. path: 그 칸의 자리(지운 것에는 없다), back: 그것만 취소한다 */
+export interface Change { path?: string; text: string; back(content: Content): Content }
 
 // ---- 저장 ----
 /**
@@ -31,7 +33,19 @@ export interface State {
   undo: number;
   /** 올린 그림을 이 창에서 열 주소. 내용에 적힌 것(photos/…)으로 찾는다. 아직 받지 못한 것은 없다 */
   photos: Photos;
+  /** 반영하고 있다(저장하고, 버전을 남기고, 다시 만들라고 알리는 동안) */
+  publishing: boolean;
+  /** 마지막으로 반영한 것이 사이트에 나왔는지. making: 만들어지는 중, stuck: 오래 나오지 않거나 다시 만들라고 알리지 못했다, unknown: 사이트의 번호를 아직 읽지 못했다 */
+  site: 'out' | 'making' | 'stuck' | 'unknown';
+  /** 읽어 줄 것. done: 기다리던 것이 나왔다. 남이 반영했고 반영할 것이 남아 있으면 비어 있다 */
+  said: '' | 'making' | 'stuck' | 'done';
+  /** said가 done이 된 횟수 */
+  arrived: number;
 }
+/** done: 버전이 남았다. 사이트에 나왔는지는 State.site로 안다. unsaved: 저장하지 못한 것이 있음, newer: 그사이 다른 것이 반영됨 */
+export type Published = 'done' | 'unsaved' | 'newer' | 'failed';
+/** 반영한 기록의 한 줄. at: 처음 내용이면 null, name: 반영한 사람 */
+export interface Past { id: number; at: string | null; name: string; note: string }
 export type Photos = Readonly<Record<string, string>>;
 /** src: 내용에 적을 것(photos/…). w, h: 그림의 크기. 모르면 0. why가 있으면 올리지 못했다(large: 너무 큼, kind: 올릴 수 없는 형식, closed: 그사이 저장소가 닫힘) */
 export type Upload = { src: string; w: number; h: number } | { why: 'large' | 'kind' | 'failed' | 'closed' };
@@ -39,14 +53,22 @@ export interface Store {
   /** 바뀌지 않았으면 같은 것을 돌려준다 */
   get(): State;
   subscribe(heard: () => void): () => void;
-  /** 내용을 바꾼다. key: 잇달아 온 같은 key의 변경(한 칸에 글을 적는 것)은 되돌리기 한 번이 된다. spot: 되돌렸을 때 보여 줄 곳. 없으면 '' */
-  edit(change: (content: Content) => Content, key: string | null, spot: string): void;
+  /** 내용을 바꾼다. key: 잇달아 온 같은 key의 변경(한 칸에 글을 적는 것)은 되돌리기 한 번이 된다. spot: 되돌렸을 때 보여 줄 곳. 없으면 ''. 달라진 것이 있었는지를 돌려준다 */
+  edit(change: (content: Content) => Content, key: string | null, spot: string): boolean;
   /** 한 칸에 적는 것이 끝났다. 다음 변경은 key가 같아도 따로 되돌린다 */
   pause(): void;
   /** 하나를 되돌리고 보여 줄 곳을 돌려준다. 되돌릴 것이 없으면 null */
   undo(): string | null;
   /** 저장하지 못한 것을 다시 저장한다 */
   retry(): void;
+  /** 지금 보이는 내용을 사이트에 반영한다. 그 뒤에 고친 것은 들어가지 않는다. note: 달라진 곳. 반영하는 중에 또 부르면 그것을 함께 기다린다 */
+  publish(note: string): Promise<Published>;
+  /** 마지막으로 반영한 것으로 사이트를 다시 만들라고 한 번 더 알린다 */
+  remake(): void;
+  /** 반영한 기록. 최근 것부터 10개 */
+  history(): Promise<Past[]>;
+  /** 그때 반영한 내용 */
+  past(id: number): Promise<RawContent>;
   /** 그림을 올린다. most: 긴 변의 픽셀. 넘으면 줄인다 */
   upload(file: File, most?: number): Promise<Upload>;
 }
