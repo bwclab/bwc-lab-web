@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { entries, listOf, newest, pair, prepare, profiles, when } from '../src/lab/prepare.ts';
 import type { RawContent } from '../src/lab/types.ts';
+import { WRONG } from './wrong.ts';
 
 const empty: RawContent = { site: {}, topics: [], papers: [], members: [] };
 const lab = (some: Partial<RawContent>) => prepare({ ...empty, ...some });
@@ -60,6 +61,12 @@ test('논문의 링크와 목록에 나오지 않는 것', () => {
   assert.deepEqual([b?.link, b?.label, b?.title], ['https://doi.org/10.1/a%20b', '10.1/a b', 'Same']);
   const { papers, topics } = lab({ topics: [{ id: 't', name: 'T' }], papers: [{ id: 'c', kind: 'code', title: 'Code', topics: ['t'] }, { id: 'n', title: '' }, { id: 'p', title: 'P' }] });
   assert.deepEqual([papers.map((p) => p.id), topics[0]?.codes.map((c) => c.id)], [['p'], ['c']]);
+});
+
+test('논문의 코드는 다른 사이트의 주소이거나 이 사이트에 올려 둔 파일', () => {
+  const code = (v: string) => entries([{ title: 'T', code: v }])[0]?.code;
+  assert.deepEqual(['https://example.org/a b.zip', '/content/code/a.zip', '/content/code/가 b.zip'].map(code), ['https://example.org/a%20b.zip', '/content/code/a.zip', '/content/code/%EA%B0%80%20b.zip']);
+  for (const v of WRONG) assert.equal(code(v), undefined, v);
 });
 
 test('전화번호는 한국어 화면에 국내, 영어 화면에 해외에서 거는 번호로 나온다', () => {

@@ -34,6 +34,9 @@ export const address = (u: unknown): string => {
   return /^https?:\/\/[^\s/]+\.\S/.test(s) ? s : /^[\w-]+(\.[\w-]+)+([/?#]\S*)?$/.test(s) ? 'https://' + s : '';
 };
 
+/** 논문의 코드로 이 사이트에 올려 둔 파일의 주소. 내용에는 앞의 / 없이 적고 load.ts가 붙인다 */
+export const FILE = /^\/content\/code\/[^/\\?#%]*[^/\\?#%.]$/;
+
 /** both: 두 언어로 모두 적어야 하는 글인지 */
 const over = (where: string, v: RawText | undefined, [en, ko]: Readonly<Most>, both = true) => {
   const t = typeof v === 'object' && v ? v : { en: v as string | null | undefined, ko: undefined }, out: string[] = [];
@@ -109,7 +112,7 @@ const paper = (p: RawPaper) => [
   ...(p.kind === 'code' || KINDS.some((k) => k.id === p.kind) ? [] : [`paper ${p.id}.kind: "${p.kind || ''}" is not a kind of paper`]),
   ...(p.year ? [] : [`paper ${p.id}.year is missing, so it is listed as in press`]),
   ...(p.doi && !/^10\.\d{4,}\/\S+$/.test(p.doi) ? [`paper ${p.id}.doi: "${p.doi}" is not a DOI`] : []),
-  ...(['url', 'code'] as const).filter((k) => p[k] && !/^https?:\/\//.test(p[k]!)).map((k) => `paper ${p.id}.${k}: "${p[k]}" must start with https://`),
+  ...(['url', 'code'] as const).filter((k) => p[k] && !/^https?:\/\//.test(p[k]!) && !(k === 'code' && FILE.test(p[k]!))).map((k) => `paper ${p.id}.${k}: "${p[k]}" must start with https://`),
 ];
 
 export const check = ({ site, professor, about, recruitment, contact, topics, papers, members = [] }: RawContent, L = LIMITS): string[] => [

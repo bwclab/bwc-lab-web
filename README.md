@@ -37,7 +37,7 @@ npm run film -- --press "#to-all > .back"
 | 위치 | 내용 |
 |---|---|
 | `content/` | 사이트의 내용(JSON 8개) |
-| `public/` | 글꼴(BWC Sans, OFL)과 그림 |
+| `public/` | 글꼴(BWC Sans, OFL), 그림(`content/images/`), 논문의 코드 파일(`content/code/`) |
 | `src/lab/` | 내용의 타입, 읽기, 정리, 길이와 형식 확인 |
 | `src/site/` | 화면의 React 컴포넌트, 고정 문구(`copy.ts`), 주소(`paths.ts`) |
 | `src/site/styles/` | CSS. 색은 `colors.css`에만 적음 |

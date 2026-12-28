@@ -2,7 +2,7 @@
 // - 한 언어만 적힌 글은 두 언어에서 같이 쓰고, 둘 다 없으면 그 항목이 빠진다.
 // - 여기서는 글자만 다룬다. HTML로 안전하게 바꾸는 일은 React가 한다.
 import { COURSES, DEEDS, SITES, WORDS } from '../site/copy.ts';
-import { address, dial } from './rules.ts';
+import { address, dial, FILE } from './rules.ts';
 import type {
   Apply, Contact, Lab, Lang, Line, Link, Logo, Member, MemberList, Pair, PairOfLists, Paper, Picture, Position, Professor, Profile,
   RawAbout, RawApply, RawContact, RawContent, RawLine, RawMember, RawPaper, RawPicture, RawProfessor, RawSite, RawText, RawTold, RawTopic, Told,
@@ -43,6 +43,8 @@ const linked = (name: RawText, url: RawText): Link | null => {
 export const related = (papers: RawPaper[], id: string) =>
   papers.filter((p) => pair(p.title) && (p.topics || []).includes(id)).reverse().sort((a, b) => (Number(b.year) || 0) - (Number(a.year) || 0));
 const linkOf = (p: RawPaper) => (p.doi ? 'https://doi.org/' + safe(p.doi) : safe(web(p.url)));
+/** 코드는 다른 사이트의 주소이거나 이 사이트에 올려 둔 파일 */
+const codeOf = ({ code }: RawPaper) => safe(code && FILE.test(code) ? code : web(code));
 const labelOf = (p: RawPaper) => p.doi || host(p.url);
 
 /** 두 언어의 글이 같으면 글 하나로 */
@@ -65,7 +67,7 @@ const entry = (p: RawPaper) =>
   Object.fromEntries(
     Object.entries({
       id: p.id, kind: p.kind, year: Number(p.year) || 0, topics: p.topics || [], title: plain(p.title), authors: plain(p.authors), venue: plain(p.venue),
-      place: place(p), link: linkOf(p), label: labelOf(p), code: safe(web(p.code)),
+      place: place(p), link: linkOf(p), label: labelOf(p), code: codeOf(p),
     } satisfies Paper).filter(([, v]) => v !== ''),
   ) as unknown as Paper;
 /** 최신 연도부터, 같은 해에서는 나중에 적은 것이 먼저. 연도가 없으면(게재 예정) 맨 앞 */

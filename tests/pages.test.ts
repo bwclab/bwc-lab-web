@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { test } from 'node:test';
-import { load } from '../src/lab/load.ts';
+import { files, load } from '../src/lab/load.ts';
 import { pagesOf, type Page } from '../src/lab/pages.ts';
 import type { Lab, RawContent } from '../src/lab/types.ts';
 import { pageAt, paths } from '../src/site/paths.ts';
@@ -23,17 +23,18 @@ test('보여 줄 것이 있는 페이지만 있다', () => {
   assert.deepEqual(addresses(labOf({ members: [{ id: 'a', name: 'A', course: 'ms' }, { id: 'b', name: 'B', course: 'phd' }] })), ['/ko', '/ko/members/b', '/ko/members/a']); // 명단의 순서
 });
 
-test('사이트 안으로 가는 모든 링크에 페이지가 있고, # 뒤의 id가 그 페이지에 있다', () => {
-  const difficult: Partial<RawContent> = { ...some('a', 'b'), professor: { career: [{ what: 'x' }] }, about: { directions: [{ what: 'y', topics: ['a', 'c'] }] }, members: [{ id: 'm', name: 'M' }] };
+test('사이트 안으로 가는 모든 링크에 페이지나 파일이 있고, # 뒤의 id가 그 페이지에 있다', () => {
+  const difficult: Partial<RawContent> = { ...some('a', 'b'), professor: { career: [{ what: 'x' }] }, about: { directions: [{ what: 'y', topics: ['a', 'c'] }] }, members: [{ id: 'm', name: 'M' }] }, there = files();
   for (const lab of [load('content'), labOf(difficult), labOf(some('a')), labOf({ topics: [{ id: 'card', name: 'Card' }] })]) {
     const drawn = new Map(LANGS.flatMap((lang) => pagesOf(lab).map((p) => [paths.of(lang, p), draw(lab, lang, p)] as const)));
     for (const [from, html] of drawn) {
       const links = all(html, /<a [^>]*?href="([/#][^"]*)"/g);
       assert.ok(links.length > 14, from); // 메뉴 둘과 언어 버튼
       for (const link of links) {
-        const [to, id] = link.split('#') as [string, string?], there = drawn.get(to.split('?')[0] || from);
-        assert.ok(there, `${from}: ${link}에 페이지가 없다`);
-        if (id) assert.ok(there.includes(` id="${id}"`), `${from}: ${link}의 id가 없다`);
+        if (link.startsWith('/content/')) { assert.ok(there.has(decodeURIComponent(link)), `${from}: ${link}가 public/에 없다`); continue; } // 논문의 코드
+        const [to, id] = link.split('#') as [string, string?], other = drawn.get(to.split('?')[0] || from);
+        assert.ok(other, `${from}: ${link}에 페이지가 없다`);
+        if (id) assert.ok(other.includes(` id="${id}"`), `${from}: ${link}의 id가 없다`);
       }
     }
   }

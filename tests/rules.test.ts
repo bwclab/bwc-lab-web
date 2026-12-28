@@ -1,8 +1,12 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { test } from 'node:test';
 import { load } from '../src/lab/load.ts';
 import { address, check, dial } from '../src/lab/rules.ts';
 import type { RawContent, RawText } from '../src/lab/types.ts';
+import { WRONG } from './wrong.ts';
 
 const empty: RawContent = { site: {}, topics: [], papers: [], members: [] };
 
@@ -32,7 +36,30 @@ test('논문 제목은 250자까지 그대로 두고, 넘으면 알려 준다', 
   for (const [lang, title] of Object.entries(long)) assert.deepEqual([said(title(250)), said(title(251))], [[], [`paper p.title (${lang}): 251 characters, at most 250`]]);
 });
 
-test('저장소의 내용을 읽을 수 있고 그림이 모두 있다', (t) => {
+test('논문의 코드로 이 사이트의 파일도 받는다', () => {
+  const said = (code: string) => check({ ...empty, papers: [{ id: 'p', title: 'T', kind: 'intl-journal', year: 2020, code }] });
+  for (const v of ['', 'http://example.org/a', 'https://example.org/a.zip', '/content/code/a.zip']) assert.deepEqual(said(v), [], v);
+  for (const v of WRONG.filter(Boolean)) assert.deepEqual(said(v), [`paper p.code: "${v}" must start with https://`]);
+  assert.equal(check({ ...empty, papers: [{ id: 'p', title: 'T', kind: 'intl-journal', year: 2020, url: '/content/code/a.zip' }] }).length, 1); // 논문의 주소는 다른 사이트의 것만
+});
+
+test('코드 파일의 주소에는 앞에 /가 붙고, 그림이나 코드가 public/에 없거나 이름의 대소문자가 다르면 알려 준다', (t) => {
+  const warn = t.mock.method(console, 'warn', () => {}), dir = fs.mkdtempSync(path.join(os.tmpdir(), 'content-'));
+  t.after(() => fs.rmSync(dir, { recursive: true }));
+  const has = 'content/code/' + fs.readdirSync('public/content/code')[0];
+  const Case = has.replace(/[^/]+$/, (s) => (s === s.toLowerCase() ? s.toUpperCase() : s.toLowerCase())); // 이름의 대소문자만 다르다
+  const codes = [has, '/' + has, 'content/code/none.zip', '/content/code/none.zip', 'content/code/../code/none.zip', 'https://example.org/a.zip', Case];
+  for (const f of ['professor', 'about', 'recruitment', 'contact']) fs.writeFileSync(path.join(dir, f + '.json'), '{}');
+  fs.writeFileSync(path.join(dir, 'site.json'), JSON.stringify({ logo: { en: { src: 'content/images', dark: 'content/none/a.svg' } } })); // 폴더의 이름, 없는 폴더
+  for (const f of ['topics', 'members']) fs.writeFileSync(path.join(dir, f + '.json'), '[]');
+  fs.writeFileSync(path.join(dir, 'papers.json'), JSON.stringify(codes.map((code, i) => ({ id: 'p' + i, title: 'T', kind: 'intl-journal', year: 2020 - i, code }))));
+  assert.deepEqual(load(dir).papers.map((p) => p.code), ['/' + has, '/' + has, '/content/code/none.zip', '/content/code/none.zip', undefined, 'https://example.org/a.zip', '/' + Case]);
+  assert.deepEqual(String(warn.mock.calls[0]?.arguments[0]).split('\n  ').slice(1), [
+    'paper p4.code: "content/code/../code/none.zip" must start with https://', 'content/images is not in public/', 'content/none/a.svg is not in public/', 'content/code/none.zip is not in public/', '/content/code/none.zip is not in public/', `${Case} is not in public/`,
+  ]);
+});
+
+test('저장소의 내용을 읽을 수 있고 그림과 코드 파일이 모두 있다', (t) => {
   const warn = t.mock.method(console, 'warn', () => {}), lab = load('content');
   assert.ok(lab.topics.length && lab.papers.length && lab.members.length && Array.isArray(lab.site.logo) && lab.site.logo[0].src.startsWith('/content/images/'));
   assert.ok(!warn.mock.calls.some((c) => String(c.arguments[0]).includes('is not in public/')));
