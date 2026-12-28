@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 type Held = typeof import('../src/site/behavior/held.ts');
-/** 브라우저가 하는 일을 손으로 시킨다. shoot: 그림을 뜨고 콜백을 부른다. ready와 end: 움직임의 시작과 끝. fail: 움직임을 시작하지 못했다(finished는 끝나지 않는다). lose: 콜백이 실패해 finished도 거절된다. on: 부른 문서. made: 돌려준 전환 */
-type Move = { shoot(): unknown; ready(): void; fail(): void; end(): void; lose(): void; on: unknown; made: unknown };
+/** 브라우저가 하는 일을 손으로 시킨다. shoot: 그림을 뜨고 콜백을 부른다. ready와 end: 움직임의 시작과 끝. fail: 움직임을 시작하지 못했다(finished는 끝나지 않는다). lose: 콜백이 실패해 finished도 거절된다. cut: 사이트가 끊었는지. on: 부른 문서. made: 돌려준 전환 */
+type Move = { shoot(): unknown; ready(): void; fail(): void; end(): void; lose(): void; cut(): boolean; on: unknown; made: unknown };
 
 let copies = 0;
 /** 장면(16ms)을 손으로 넘기는 가짜 창. moves: 시작한 전환. auto: 전환을 시작하자마자 할 일. able: 전환을 아는 브라우저인지 */
@@ -13,8 +13,9 @@ const fake = async ({ safari = true, able = true, auto = (_: Move) => {} } = {})
   class Document {
     startViewTransition(make: () => unknown) {
       const ready = Promise.withResolvers<void>(), finished = Promise.withResolvers<void>();
-      const made = { ready: ready.promise, finished: finished.promise, skipTransition: finished.resolve }, fail = () => ready.reject(new Error());
-      const move = { shoot: make, ready: ready.resolve, fail, end: finished.resolve, lose() { fail(); finished.reject(new Error()); }, on: this, made };
+      let cut = false;
+      const made = { ready: ready.promise, finished: finished.promise, skipTransition() { cut = true; finished.resolve(); } }, fail = () => ready.reject(new Error());
+      const move = { shoot: make, ready: ready.resolve, fail, end: finished.resolve, lose() { fail(); finished.reject(new Error()); }, cut: () => cut, on: this, made };
       moves.push(move);
       auto(move);
       return made;
@@ -35,6 +36,8 @@ const fake = async ({ safari = true, able = true, auto = (_: Move) => {} } = {})
     close() { root.style.overflow = ''; tell(); },
     /** 사이트가 전환을 시작한다 */
     turn(make: () => unknown = () => {}) { doc.startViewTransition(make); return moves.at(-1)!; },
+    /** 전환이 움직임을 시작하고 두 장면이 지나도록 돈다 */
+    async draw(move: Move) { move.shoot(); move.ready(); assert.ok(all(await this.pass(2))); },
     /** 장면을 n번 넘기고, 넘길 때마다 잠겨 있었는지 돌려준다 */
     async pass(n: number) {
       const seen: boolean[] = [];
@@ -98,7 +101,7 @@ test('닫자마자 다시 띄우면 잠긴 채로 있고, 다시 닫으면 처�
   assert.deepEqual(await page.pass(2), [true, false]);
 });
 
-test('콜백이 불린 뒤에 실패한 전환이 있으면 빈 전환 하나가 움직임을 시작한 다음에 풀린다', async () => {
+test('콜백이 불린 뒤에 실패한 전환이 있으면 빈 전환 하나가 그려진 다음에 풀린다', async () => {
   const page = await fake();
   page.open();
   page.close();
@@ -107,7 +110,7 @@ test('콜백이 불린 뒤에 실패한 전환이 있으면 빈 전환 하나가
   assert.equal(page.moves.length, 2);
   assert.ok(all(await page.pass(20))); // 아직 움직임을 시작하지 못했다
   const empty = page.moves[1]!;
-  empty.shoot(); empty.ready(); // 시작하면 곧바로 건너뛴다
+  await page.draw(empty); // 그려졌으면 끝까지 돌리지 않고 끊는다
   assert.deepEqual(await page.pass(2), [true, false]);
   assert.equal(page.moves.length, 2);
 });
@@ -135,7 +138,7 @@ test('시작한 뒤에 끊겼으면 콜백이 아직 불리지 않았어도 빈 
   assert.equal(page.moves.length, 2);
 });
 
-test('실패한 뒤에 다른 전환이 돌고 있으면 빈 전환을 시작하지 않고, 그것이 움직이기 시작했으면 끝나고 바로 풀린다', async () => {
+test('실패한 뒤에 다른 전환이 돌고 있으면 빈 전환을 시작하지 않고, 그것이 그려졌으면 끝나고 바로 풀린다', async () => {
   const page = await fake();
   page.open();
   page.close();
@@ -144,7 +147,7 @@ test('실패한 뒤에 다른 전환이 돌고 있으면 빈 전환을 시작하
   const next = page.turn();
   assert.ok(all(await page.pass(20)));
   assert.equal(page.moves.length, 2);
-  next.shoot(); next.ready(); next.end();
+  await page.draw(next); next.end();
   assert.deepEqual(await page.pass(2), [true, false]);
   assert.equal(page.moves.length, 2);
 });
@@ -194,7 +197,7 @@ test('finished가 오지 않아도 움직임을 시작한 지 3초, 실패한 �
   await page.pass(15);
   assert.deepEqual([page.locked(), page.moves.length], [true, 3]);
   const empty = page.moves[2]!;
-  empty.shoot(); empty.ready();
+  await page.draw(empty);
   await page.pass(2);
   assert.equal(page.locked(), false);
 });
@@ -231,7 +234,7 @@ test('콜백이 실패해 finished가 거절된 전환도 끝난 것이다', asy
   assert.ok(all(await page.pass(2)));
   assert.equal(page.moves.length, 2); // 1초를 기다리지 않고 빈 전환을 시작했다
   const empty = page.moves[1]!;
-  empty.shoot(); empty.ready();
+  await page.draw(empty);
   assert.deepEqual(await page.pass(2), [true, false]);
 });
 
@@ -246,7 +249,7 @@ test('창의 크기가 바뀌는 동안에는 빈 전환을 시작하지 않고 
     assert.ok(all(await page.pass(2)));
     assert.equal(page.moves.length, 2);
     const empty = page.moves[1]!;
-    empty.shoot(); empty.ready();
+    await page.draw(empty);
     assert.deepEqual(await page.pass(2), [true, false]);
     assert.deepEqual([page.moves.length, page.waits()], [2, 0]);
   }
@@ -292,7 +295,7 @@ test('조용한 장면 하나가 지난 뒤에 크기가 바뀌면 그다음부�
   assert.deepEqual(await page.pass(3), [true, true, false]);
 });
 
-test('빈 전환이 움직임을 시작할 때마다 다른 전환이 또 실패하면, 몇 번이든 다시 빈 전환을 돌리고 나서 풀린다', async () => {
+test('빈 전환이 그려질 때마다 다른 전환이 또 실패하면, 몇 번이든 다시 빈 전환을 돌리고 나서 풀린다', async () => {
   const page = await fake();
   page.open();
   page.close();
@@ -301,25 +304,25 @@ test('빈 전환이 움직임을 시작할 때마다 다른 전환이 또 실패
     assert.ok(all(await page.pass(2)));
     assert.equal(page.moves.length, 2 + 2 * i);
     const empty = page.moves.at(-1)!;
-    empty.shoot(); empty.ready();
+    await page.draw(empty);
     await soon();
     await wreck(page.turn());
   }
   assert.ok(all(await page.pass(2)));
   const empty = page.moves.at(-1)!;
-  empty.shoot(); empty.ready();
+  await page.draw(empty);
   assert.deepEqual(await page.pass(2), [true, false]);
   assert.deepEqual([page.moves.length, page.waits()], [14, 0]);
 });
 
-test('빈 전환이 실패했어도 사이트의 전환이 움직임을 시작했으면, 그 뒤의 실패는 처음부터 센다', async () => {
+test('빈 전환이 실패했어도 사이트의 전환이 그려졌으면, 그 뒤의 실패는 처음부터 센다', async () => {
   const page = await fake();
   page.open();
   page.close();
   await wreck(page.turn());
   for (let i = 0; i < 2; i++) { await page.pass(2); await wreck(page.moves.at(-1)!); }
   const good = page.turn();
-  good.shoot(); good.ready(); good.end();
+  await page.draw(good); good.end();
   await soon();
   await wreck(page.turn());
   assert.equal(page.moves.length, 5);
@@ -343,4 +346,76 @@ test('세 번 실패해 푼 뒤에도 다시 띄웠다 닫으면 처음부터 �
   page.close();
   await page.pass(30);
   assert.deepEqual([page.locked(), page.moves.length], [false, 7]);
+});
+
+test('빈 전환은 움직임을 시작하고 두 장면이 지나기 전에는 끊지 않고, 지나면 끊는다', async () => {
+  const page = await fake();
+  page.open();
+  page.close();
+  await wreck(page.turn());
+  await page.pass(2);
+  const empty = page.moves[1]!;
+  empty.shoot(); empty.ready();
+  await page.pass(1);
+  await soon();
+  assert.equal(empty.cut(), false);
+  await page.pass(1);
+  await soon();
+  assert.equal(empty.cut(), true);
+});
+
+test('움직임을 시작했어도 두 장면이 지나기 전에 끊긴 전환으로는 낫지 않는다', async () => {
+  for (const frames of [0, 1]) {
+    const page = await fake();
+    page.open();
+    page.close();
+    await wreck(page.turn());
+    const next = page.turn();
+    next.shoot(); next.ready();
+    await page.pass(frames);
+    next.end();
+    assert.ok(all(await page.pass(3)));
+    assert.equal(page.moves.length, 3); // 빈 전환이 필요하다
+    await page.draw(page.moves[2]!);
+    assert.deepEqual(await page.pass(2), [true, false]);
+  }
+});
+
+test('성한 때에 시작한 전환은 움직임을 시작하자마자 끊겨도 빈 전환 없이 풀린다', async () => {
+  const page = await fake();
+  page.open();
+  const move = page.turn(() => page.close());
+  move.shoot(); move.ready(); move.end();
+  assert.deepEqual(await page.pass(2), [true, false]);
+  assert.equal(page.moves.length, 1);
+});
+
+test('빈 전환이 도는 동안 다시 띄우면 잠긴 채로 있고, 빈 전환은 그려지고 나서 끊긴다', async () => {
+  const page = await fake();
+  page.open();
+  page.close();
+  await wreck(page.turn());
+  await page.pass(2);
+  const empty = page.moves[1]!;
+  empty.shoot(); empty.ready();
+  page.open();
+  assert.ok(all(await page.pass(20)));
+  assert.deepEqual([empty.cut(), page.moves.length, page.waits()], [true, 2, 0]);
+  page.close();
+  assert.deepEqual(await page.pass(2), [true, false]);
+});
+
+test('빈 전환이 그려지기 전에 다른 전환이 끼어들어 둘 다 끊기면 빈 전환을 다시 돌린다', async () => {
+  const page = await fake();
+  page.open();
+  page.close();
+  await wreck(page.turn());
+  await page.pass(2);
+  const empty = page.moves[1]!, next = page.turn();
+  empty.shoot(); empty.ready(); empty.end();
+  await wreck(next);
+  assert.ok(all(await page.pass(2)));
+  assert.equal(page.moves.length, 4);
+  await page.draw(page.moves[3]!);
+  assert.deepEqual(await page.pass(2), [true, false]);
 });
