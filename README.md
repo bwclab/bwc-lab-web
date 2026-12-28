@@ -4,7 +4,7 @@
 
 ## 실행
 
-Node 24 이상이 필요합니다.
+Node 24가 필요합니다.
 
 ```
 npm ci
@@ -16,7 +16,14 @@ npm run compare   # 만든 사이트를 시안과 픽셀로 비교(아래)
 npm run film      # 움직이는 도중을 시안과 픽셀로 비교(아래)
 ```
 
-빌드할 때 환경 변수 `SITE_URL`에 사이트의 주소(`https://example.org`)를 주면 페이지마다 `<head>`에 `canonical`, `og:url`, 다른 언어의 주소(`hreflang`)가 들어갑니다. 주지 않으면 이것만 빠집니다.
+배포에 맞추는 환경 변수는 둘이고, 빌드할 때 읽습니다. 주지 않아도 빌드됩니다.
+
+| 환경 변수 | 주면 | 주지 않으면 |
+|---|---|---|
+| `SITE_URL` | 사이트의 주소(`https://example.org`). 페이지마다 `<head>`에 `canonical`, `og:url`, 다른 언어의 주소(`hreflang`), 공유용 그림(`og:image`)이 들어가고, `robots.txt`와 `sitemap.xml`을 만듦 | Vercel에서는 대표 주소(`VERCEL_PROJECT_PRODUCTION_URL`)를 씀. 그것도 없으면 왼쪽의 것이 모두 빠짐 |
+| `SITE_NOINDEX` | 값이 있으면(무엇이든) 검색에 나오지 않게 함. 404를 뺀 모든 페이지에 `noindex`가 들어가고, `robots.txt`와 `sitemap.xml`은 만들지 않음 | 검색에 나옴 |
+
+`dist/_astro/`의 파일(스타일시트, 글꼴, 나중에 받는 스크립트와 자료)은 이름에 내용의 해시가 있어 오래 캐시해도 됩니다.
 
 없는 주소에는 정적 호스팅이 `dist/404.html`을 돌려줍니다. 이 파일 하나에 두 언어의 화면이 있고, 주소가 `/ko`이거나 `/ko/`로 시작하면 한국어가 나옵니다. `npm run preview`에서도 볼 수 있습니다.
 
@@ -45,14 +52,23 @@ npm run film -- --press "#to-all > .back"
 | 위치 | 내용 |
 |---|---|
 | `content/` | 사이트의 내용(JSON 8개) |
-| `public/` | 글꼴(BWC Sans, OFL), 그림(`content/images/`), 논문의 코드 파일(`content/code/`), 탭의 아이콘(`favicon.svg`, `favicon.ico`)과 휴대폰 홈 화면의 아이콘(`apple-touch-icon.png`). 아이콘의 글자는 BWC Sans의 윤곽 |
+| `public/` | 그림(`content/images/`), 논문의 코드 파일(`content/code/`), 탭의 아이콘(`favicon.svg`, `favicon.ico`)과 휴대폰 홈 화면의 아이콘(`apple-touch-icon.png`). 아이콘의 글자는 BWC Sans의 윤곽. 공유용 그림(`share-en.png`, `share-ko.png`, 아래) |
 | `src/lab/` | 내용의 타입, 읽기, 정리, 길이와 형식 확인 |
-| `src/site/` | 화면의 React 컴포넌트, 고정 문구(`copy.ts`), 주소(`paths.ts`), 페이지마다의 제목과 설명(`head.ts`) |
+| `src/site/` | 화면의 React 컴포넌트, 고정 문구(`copy.ts`), 주소(`paths.ts`), 페이지마다의 제목과 설명(`head.ts`), `robots.txt`와 `sitemap.xml`의 글(`robots.ts`) |
+| `src/site/fonts/` | 글꼴(BWC Sans)과 라이선스(OFL) |
 | `src/site/styles/` | CSS. 색은 `colors.css`에만 적음 |
 | `src/site/campus.json` | 연락처의 지도에 쓰는 자료(아래) |
 | `src/site/behavior/` | 완성된 HTML에 붙는 동작(메뉴 표시, 페이지 사이의 움직임, 보던 자리, 테마, 논문 고르기, 구성원 팝업, 지도) |
 | `src/layouts/`, `src/pages/` | 페이지의 틀과 주소 |
-| `tests/`, `tools/` | 테스트, 시안과 비교하는 도구, 지도의 자료를 만드는 도구 |
+| `tests/`, `tools/` | 테스트, 시안과 비교하는 도구, 지도의 자료를 만드는 도구, 공유용 그림을 만드는 도구 |
+
+## 공유용 그림
+
+메신저에 주소를 보내면 제목, 설명과 함께 나오는 그림입니다(1200×630, 언어마다 하나). `tools/share.mjs`가 `content/site.json`의 이름과 소속, `colors.css`의 색으로 그립니다. 이름이나 소속이 바뀌면 다시 만듭니다. 크롬이 필요합니다.
+
+```
+node tools/share.mjs
+```
 
 ## 지도
 

@@ -1,7 +1,7 @@
 /* 글꼴, 바탕, 모든 부분이 함께 쓰는 규칙 */
 @font-face {
   font-family: 'BWC Sans';
-  src: url('/fonts/bwc-sans.woff2') format('woff2');
+  src: url('../fonts/bwc-sans.woff2') format('woff2');
   font-weight: 400 1000;
   font-display: swap;
 }

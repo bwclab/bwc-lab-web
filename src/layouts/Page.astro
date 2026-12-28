@@ -2,6 +2,7 @@
 import '../site/styles/index.css';
 import type { Page } from '../lab/pages.ts';
 import type { Lang } from '../lab/types.ts';
+import font from '../site/fonts/bwc-sans.woff2?url';
 import type { Head } from '../site/head.ts';
 import { addressOf } from '../site/title.ts';
 
@@ -35,7 +36,8 @@ const to = (l: Lang) => addressOf(Astro.site!, l, about!.page);
         {title && <meta property="og:title" content={title} />}
         {about.description && <meta property="og:description" content={about.description} />}
         <meta property="og:locale" content={lang === 'ko' ? 'ko_KR' : 'en_US'} />
-        {/* 사이트의 주소를 알 때만(astro.config.mjs의 SITE_URL) */}
+        {import.meta.env.NOINDEX && <meta name="robots" content="noindex" />}
+        {/* 사이트의 주소를 알 때만(astro.config.mjs) */}
         {Astro.site && (
           <>
             <link rel="canonical" href={to(lang)} />
@@ -43,6 +45,12 @@ const to = (l: Lang) => addressOf(Astro.site!, l, about!.page);
             <link rel="alternate" hreflang="en" href={to('en')} />
             <link rel="alternate" hreflang="ko" href={to('ko')} />
             <link rel="alternate" hreflang="x-default" href={to('en')} />
+            {/* 공유용 그림은 tools/share.mjs가 만든다 */}
+            <meta property="og:image" content={new URL(`/share-${lang}.png`, Astro.site).href} />
+            <meta property="og:image:width" content="1200" />
+            <meta property="og:image:height" content="630" />
+            {about.lab && <meta property="og:image:alt" content={about.lab} />}
+            <meta name="twitter:card" content="summary_large_image" />
           </>
         )}
       </>
@@ -88,7 +96,7 @@ const to = (l: Lang) => addressOf(Astro.site!, l, about!.page);
       window.navigation?.addEventListener('navigate', (e) => { if (e.destination.sameDocument && (e.userInitiated || e.navigationType === 'traverse')) mark(e.navigationType === 'traverse' ? 'used' : 'link'); });
       try { if (localStorage.getItem('bwc-theme') === 'dark') state.theme = 'dark'; } catch {}
     </script>
-    <link rel="preload" href="/fonts/bwc-sans.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href={font} as="font" type="font/woff2" crossorigin />
   </head>
   <body>
     <slot />
