@@ -19,6 +19,8 @@ export const marks = (edit = false) => (path: string) => (edit ? { 'data-edit': 
 export const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 /** 짧은 낱말이 줄 가운데서 나뉘지 않게 그린다 */
 export const whole = (s: string): ReactNode => pieces(s).map((p, i) => (p.whole ? <span className="whole" key={i}>{p.text}</span> : p.text));
+/** 긴 이름이 좁은 칸에서 괄호 앞에서 나뉘게 그린다: ETRI(한국전자통신연구원) */
+export const parted = (s: string): ReactNode => s.split(/(?=\()/).map((p, i) => <Fragment key={i}>{i > 0 && <wbr />}{p}</Fragment>);
 
 /**
  * 이어지는 글을 하나의 글로 합친다. {a} {b}처럼 따로 적으면 React가 그 사이에 주석을 넣어 글이 여러 조각이 되고,

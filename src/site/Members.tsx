@@ -3,7 +3,7 @@ import type { Member } from '../lab/types.ts';
 import { WORDS } from './copy.ts';
 import { Mail, Nothing, Part, Under } from './parts.tsx';
 import { paths } from './paths.ts';
-import { marks, pick, whole, type View } from './view.tsx';
+import { joined, marks, parted, pick, whole, type View } from './view.tsx';
 
 const WIDE = 5; // 카드에서 한 줄에 놓이는 사람 수
 
@@ -19,11 +19,13 @@ export const MemberPhoto = ({ member: m, lang, edit, now }: One & { now?: boolea
 
 const Peer = ({ member: m, lang, edit }: One) => {
   const at = (field = '') => marks(edit)(`member/${m.id}${field}`);
+  const degree = m.degree && <span {...at('/degree')}>{pick(lang, m.degree)}</span>, affiliation = m.affiliation && <span {...at('/affiliation')}>{parted(pick(lang, m.affiliation))}</span>;
   return (
     <li className="peer" id={'who-' + m.id} {...at()}>
       <MemberPhoto member={m} lang={lang} edit={edit} />
       <p className="named" {...at('/name')}><a className="into" aria-haspopup="dialog" href={paths.member(lang, m.id)}>{pick(lang, m.name)}</a></p>
       {m.department && <p className="place" {...at('/department')}>{whole(pick(lang, m.department))}</p>}
+      {(degree || affiliation) && <p className="place">{joined(degree, degree && affiliation ? ', ' : '', affiliation)}</p>}
       {m.email && <p className="post" {...at('/email')}><Mail address={m.email} /></p>}
     </li>
   );

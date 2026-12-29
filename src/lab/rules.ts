@@ -1,5 +1,5 @@
 // 글마다의 권장 길이와 형식 확인. 넘어도 화면은 깨지지 않으므로 알려 주기만 한다. 빌드가 쓰고, 나중에 수정 화면도 같은 기준을 쓴다.
-import { COURSES, DEEDS, KINDS } from '../site/copy.ts';
+import { COURSES, DEEDS, DEGREES, KINDS } from '../site/copy.ts';
 import { RANGE, within } from './campus.ts';
 import type { RawAbout, RawContact, RawContent, RawMember, RawPaper, RawPlace, RawProfessor, RawRecruitment, RawText } from './types.ts';
 
@@ -22,7 +22,7 @@ export const LIMITS = {
   },
   // links.what은 지도에 표시할 이름의 길이이기도 하다
   contact: { address: [90, 45], room: [50, 24], links: { most: 3, what: [24, 12] } },
-  members: { name: [40, 20], department: [50, 25], links: 6 },
+  members: { name: [40, 20], department: [50, 25], affiliation: [60, 30], links: 6 },
 } as const satisfies Record<string, Record<string, unknown>>;
 
 export const MAIL = /^\S+@\S+\.\S+$/, WEB = /^https?:\/\/\S+\.\S+$/;
@@ -120,10 +120,12 @@ const people = (members: RawMember[], L = LIMITS.members) => members.flatMap((m,
   ...(ID.test(m.id || '') && members.findIndex((x) => x.id === m.id) === i ? [] : [`member ${i + 1}.id: "${m.id}" must be its own word in small letters, numbers and hyphens`]),
   ...over(`member ${m.id}.name`, m.name, L.name, false),
   ...over(`member ${m.id}.department`, m.department, L.department),
+  ...over(`member ${m.id}.affiliation`, m.affiliation, L.affiliation),
   ...mail(`member ${m.id}`, m.email),
   ...((m.links || []).length > L.links ? [`member ${m.id}.links: ${m.links!.length}, at most ${L.links}`] : []),
   ...(m.links || []).filter((u) => u && !address(u)).map((u) => `member ${m.id}.links: "${u}" is not an address, so it is not shown`),
   ...(COURSES.some((c) => c.id === m.course) ? [] : [`member ${m.id}.course: "${m.course || ''}" is not a course`]),
+  ...(m.degree && !DEGREES.some((d) => d.id === m.degree) ? [`member ${m.id}.degree: "${m.degree}" is not a degree`] : []),
 ]);
 
 const paper = (p: RawPaper) => [

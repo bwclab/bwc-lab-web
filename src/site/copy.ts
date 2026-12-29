@@ -45,6 +45,8 @@ export const WORDS = {
     send: ['Documents', '서류'],
     until: ['Deadline', '기한'],
     department: ['Department', '학과'],
+    degree: ['Degree', '학위'],
+    affiliation: ['Affiliation', '소속'],
     email: ['Email', '이메일'],
     links: ['Links', '링크'],
     address: ['Address', '주소'],
@@ -110,6 +112,13 @@ export const COURSES: { id: string; in?: string; many?: Pair; one: Pair }[] = [
   { id: 'bs-ms', in: 'ms', one: ['Joint BS/MS student', '학석사연계과정'] },
   { id: 'undergraduate', many: ['Undergraduate researchers', '학부연구생'], one: ['Undergraduate researcher', '학부연구생'] },
   { id: 'alumni', many: ['Alumni', '졸업생'], one: ['Former member', '졸업생'] },
+];
+
+/** 졸업생이 연구실에서 받은 학위 */
+export const DEGREES: { id: string; one: Pair }[] = [
+  { id: 'bs', one: ['BS', '학사'] },
+  { id: 'ms', one: ['MS', '석사'] },
+  { id: 'phd', one: ['PhD', '박사'] },
 ];
 
 /** 구성원의 링크가 가는 사이트. 링크도 이 순서로 놓인다. 맨 위는 여기에 없는 모든 주소. mark가 없는 사이트는 이름을 글자로 적는다 */

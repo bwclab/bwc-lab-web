@@ -9,7 +9,7 @@ import { GLOBE, SHAPES } from '../src/site/icons.ts';
 import { paths } from '../src/site/paths.ts';
 import { page } from './render.ts';
 
-const { Edit } = await import('../src/admin/fields.tsx'), { Members: Panel } = await import('../src/admin/forms/Members.tsx');
+const { Edit } = await import('../src/admin/fields.tsx'), { MemberForm, Members: Panel } = await import('../src/admin/forms/Members.tsx');
 
 const draw = (lang: Lang, members: RawMember[], who?: string, edit?: boolean) => page(lang, { members }, who ? { view: 'member', id: who } : undefined, edit);
 const all = (html: string, what: RegExp) => [...html.matchAll(what)].map((m) => m[1]!);
@@ -74,10 +74,46 @@ test('제목 아래의 인원은 졸업생을 빼고 세고, 졸업생의 수는
   }
 });
 
+/** 수정 화면의 오른쪽 */
+const no = () => {}, panel = (members: RawMember[], its: ReturnType<typeof createElement>) => renderToStaticMarkup(createElement(Edit, { value: { content: { members }, photos: {} } as Editing }, its));
+
 test('수정 화면의 제목 옆 인원도 졸업생을 빼고 센다', () => {
-  const no = () => {}, left: RawMember = { id: 'x', name: '이몽룡', course: 'alumni' };
-  const count = (members: RawMember[]) => all(renderToStaticMarkup(createElement(Edit, { value: { content: { members } } as Editing }, createElement(Panel, { back: no, open: no, addMember: no }))), /<h2>구성원<small>([^<]+)<\/small>/g);
+  const left: RawMember = { id: 'x', name: '이몽룡', course: 'alumni' };
+  const count = (members: RawMember[]) => all(panel(members, createElement(Panel, { back: no, open: no, addMember: no })), /<h2>구성원<small>([^<]+)<\/small>/g);
   assert.deepEqual([count([...PEOPLE, left]), count([left])], [['3명'], ['0명']]);
+});
+
+test('졸업생의 학위와 소속은 카드의 한 줄과 팝업의 표에 나온다', () => {
+  const left: RawMember[] = [
+    { id: 'x', name: '이몽룡', course: 'alumni', department: { en: 'Computing', ko: '컴퓨터학부' }, degree: 'ms', affiliation: { en: 'Example Co.', ko: '보기전자 연구소' }, email: 'x@example.org' },
+    { id: 'y', name: '심청', course: 'alumni', degree: 'phd' },
+    { id: 'z', name: '임꺽정', course: 'alumni', affiliation: '보기대학교' },
+    { id: 'w', name: '홍길동', course: 'ms', degree: 'bs', affiliation: '보기전자' }, // 졸업생이 아니면 나오지 않는다
+  ], ids = left.map((m) => m.id), text = (s = '') => s.replace(/<[^>]+>/g, '');
+  const card = (html: string, id: string) => html.match(new RegExp(`<li class="peer" id="who-${id}".*?</li>`))![0];
+  const lines = (html: string) => ids.map((id) => all(card(html, id), /<p class="place"[^>]*>(.*?)<\/p>/g).map(text));
+  const rows = (html: string) => ids.map((id) => [...inside(html, id).matchAll(/<dt>(.*?)<\/dt><dd[^>]*>(.*?)<\/dd>/g)].map(([, name, value]) => `${name} ${text(value)}`));
+  const ko = draw('ko', left), en = draw('en', left);
+  assert.deepEqual(lines(ko), [['컴퓨터학부', '석사, 보기전자 연구소'], ['박사'], ['보기대학교'], []]);
+  assert.deepEqual(lines(en), [['Computing', 'MS, Example Co.'], ['PhD'], ['보기대학교'], []]);
+  assert.deepEqual(rows(ko), [['학과 컴퓨터학부', '학위 석사', '소속 보기전자 연구소', '이메일 x@example.org'], ['학위 박사'], ['소속 보기대학교'], []]);
+  assert.deepEqual(rows(en), [['Department Computing', 'Degree MS', 'Affiliation Example Co.', 'Email x@example.org'], ['Degree PhD'], ['Affiliation 보기대학교'], []]);
+  // 수정 화면에서 누르면 그 칸이 열린다
+  const edit = draw('ko', left, undefined, true);
+  for (const [html, tag] of [[card(edit, 'x'), 'span'], [inside(edit, 'x'), 'dd']] as const) assert.deepEqual(all(html, new RegExp(`<${tag} data-edit="member/x/(degree|affiliation)"`, 'g')), ['degree', 'affiliation']);
+});
+
+test('긴 소속은 좁은 칸에서 괄호 앞과 붙임표에서 나뉜다', () => {
+  const html = draw('ko', [{ id: 'x', name: '이몽룡', course: 'alumni', affiliation: '(주)보기-이노와이어리스(Example-Innowireless)' }]);
+  assert.equal(html.split('>(주)보기-이노와이어리스<wbr/>(Example-Innowireless)<').length, 3); // 카드와 팝업
+});
+
+test('학위와 소속의 칸은 졸업생에게만 있다', () => {
+  const form = (some: Partial<RawMember>) => { const m = { id: 'a', order: 1, name: '홍길동', ...some }; return panel([m], createElement(MemberForm, { member: m, back: no, remove: no })); };
+  const fields = (html: string) => all(html, /data-field="member\/a\/(\w+)"/g), chosen = (html: string) => all(html.match(/data-field="member\/a\/degree".*?<\/fieldset>/)![0], /<label class="on">.*?>([^<>]+)<\/label>/g);
+  assert.deepEqual(fields(form({ course: 'ms', degree: 'ms', affiliation: '보기전자' })), ['name', 'course', 'photo', 'department', 'email', 'links']);
+  assert.deepEqual(fields(form({ course: 'alumni' })), ['name', 'course', 'degree', 'affiliation', 'photo', 'department', 'email', 'links']);
+  assert.deepEqual([undefined, '', 'bs', 'ms', 'phd'].map((degree) => chosen(form({ course: 'alumni', degree }))), [['적지 않음'], ['적지 않음'], ['학사'], ['석사'], ['박사']]);
 });
 
 test('수정 화면에서는 이름과 항목마다 그 사람의 경로가 붙는다', () => {

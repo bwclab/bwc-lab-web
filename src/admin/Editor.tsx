@@ -30,7 +30,7 @@ const LIST: View = { name: 'list' };
 /** 페이지에서 누른 곳(path의 앞부분)이 그대로 화면의 이름인 것 */
 const isSingle = (kind: string): kind is Single => /^(site|professor|about|recruitment|contact|members)$/.test(kind);
 /** 새 논문과 구성원에서 이 가운데 하나라도 적었으면 남긴다 */
-const TEXTS = ['title', 'authors', 'venue', 'doi', 'url', 'code', 'name', 'department', 'email'] as const;
+const TEXTS = ['title', 'authors', 'venue', 'doi', 'url', 'code', 'name', 'department', 'affiliation', 'email'] as const;
 const isEmpty = (x: Partial<Item<'paper'> & Item<'member'>>) => !TEXTS.some((k) => nameOf(x[k])) && !x.photo && !x.links?.length;
 
 const fresh = () => Math.random().toString(36).slice(2, 10);

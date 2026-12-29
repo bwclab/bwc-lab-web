@@ -1,7 +1,7 @@
 // 적힌 내용(content/*.json, DB)을 화면이 쓰는 모양으로 정리한다. 화면은 적힌 그대로의 내용을 직접 읽지 않는다.
 // - 한 언어만 적힌 글은 두 언어에서 같이 쓰고, 둘 다 없으면 그 항목이 빠진다.
 // - 여기서는 글자만 다룬다. HTML로 안전하게 바꾸는 일은 React가 한다.
-import { COURSES, DEEDS, SITES, WORDS } from '../site/copy.ts';
+import { COURSES, DEEDS, DEGREES, SITES, WORDS } from '../site/copy.ts';
 import { address, dial, FILE, onMap, placeOf } from './rules.ts';
 import type {
   Apply, Contact, Lab, Lang, Line, Link, Logo, Member, MemberList, Pair, PairOfLists, Paper, Picture, Position, Professor, Profile,
@@ -161,11 +161,13 @@ const letters = (name: unknown) => {
 /** 과정을 적지 않았거나 모르는 과정이면 학부연구생 */
 const course = (m: RawMember) => COURSES.find((c) => c.id === m.course) || COURSES.find((c) => c.id === 'undergraduate')!;
 export const listOf = (m: RawMember) => course(m).in || course(m).id;
+export const isAlumni = (m: RawMember) => m.course === 'alumni';
 const member = (m: RawMember): Member | null => {
   const name = pair(m.name), en = pair(said(m.name, 'en')), ko = pair(typeof m.name === 'object' ? m.name?.ko : null);
   return name && {
     id: m.id, name, also: en && ko && en[0] !== ko[0] ? [ko[0], en[0]] : null, letters: both(name, letters), photo: figure(m.photo), course: course(m).one,
     department: pair(m.department) || undefined, email: clean(m.email), links: profiles(m.links),
+    degree: isAlumni(m) ? DEGREES.find((d) => d.id === m.degree)?.one : undefined, affiliation: (isAlumni(m) && pair(m.affiliation)) || undefined,
   };
 };
 /** 과정마다 명단 하나. 사람이 있는 과정만, 명단 안에서는 적힌 순서대로 */

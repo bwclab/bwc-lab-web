@@ -105,6 +105,13 @@ test('졸업생의 명단은 맨 끝에 서고, 과정을 모르는 사람은 �
   assert.deepEqual(members[1]?.people.map((m) => m.course[1]), ['학부연구생', '학부연구생']);
 });
 
+test('학위와 소속은 졸업생에게만 있고, 모르는 학위는 빠진다', () => {
+  const its = (some: object) => { const [m] = lab({ members: [{ id: 'a', name: 'a', course: 'alumni', ...some }] }).members[0]!.people; return [m?.degree, m?.affiliation]; };
+  assert.deepEqual(its({ degree: 'ms', affiliation: { en: 'Example Co.', ko: '보기전자' } }), [['MS', '석사'], ['Example Co.', '보기전자']]);
+  assert.deepEqual(its({ degree: 'phd', affiliation: { en: '', ko: ' 보기전자 ' } }), [['PhD', '박사'], ['보기전자', '보기전자']]);
+  for (const none of [{}, { degree: '', affiliation: { en: '', ko: '' } }, { degree: null, affiliation: null }, { degree: 'gone' }, { course: 'phd', degree: 'ms', affiliation: '보기전자' }]) assert.deepEqual(its(none), [undefined, undefined]);
+});
+
 test('구성원의 링크는 사이트를 알아보고 정해진 순서로 놓인다', () => {
   const its = (list: unknown[]) => profiles(list).map((l) => [l.mark, l.name[0], l.spelled]);
   assert.deepEqual(its(['github.com/a', 'https://scholar.google.co.kr/citations?user=x', 'https://a.example.org', 'https://b.tistory.com/']), [

@@ -1,5 +1,5 @@
 // 입력 칸에 보일 값과 적은 글을 읽는 계산. 화면과 상관없는 것만 있다.
-import { entries, listOf } from '../../lab/prepare.ts';
+import { entries, isAlumni, listOf } from '../../lab/prepare.ts';
 import { FILE, onMap, WEB } from '../../lab/rules.ts';
 import type { RawContact, RawMember, RawPaper, RawPlace, RawText } from '../../lab/types.ts';
 import { library } from '../../site/behavior/library.js';
@@ -74,4 +74,5 @@ export const crew = <M extends RawMember>(members: M[]) =>
   COURSES.flatMap(({ id, many }) => (many ? [{ id, name: many[1], people: members.filter((m) => listOf(m) === id) }] : [])).filter((l) => l.people.length);
 /** 아직 적지 않은 것의 이름 */
 export const lacking = (m: RawMember) =>
-  (['photo', 'department', 'email'] as const).filter((k) => (k === 'department' ? !nameOf(m[k]) : !m[k])).map((k) => MEMBER[k]).join(', ');
+  (['photo', 'department', ...(isAlumni(m) ? ['degree', 'affiliation'] as const : []), 'email'] as const)
+    .filter((k) => (k === 'department' || k === 'affiliation' ? !nameOf(m[k]) : !m[k])).map((k) => MEMBER[k]).join(', ');

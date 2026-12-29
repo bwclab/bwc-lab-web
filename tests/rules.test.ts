@@ -30,8 +30,10 @@ test('기준에서 벗어난 곳을 알려 준다', () => {
   }
 });
 
-test('졸업생도 과정이다', () => {
-  assert.deepEqual(check({ ...empty, members: [{ id: 'm', course: 'alumni', name: '홍길동' }] }), []);
+test('졸업생도 과정이고, 학위와 소속을 살핀다', () => {
+  const said = (some: object) => check({ ...empty, members: [{ id: 'm', course: 'alumni', name: '홍길동', ...some }] });
+  for (const fine of [{}, { degree: '' }, { degree: 'bs' }, { degree: 'phd', affiliation: { en: 'x'.repeat(60), ko: '가'.repeat(30) } }]) assert.deepEqual(said(fine), []);
+  assert.deepEqual(said({ degree: 'gone', affiliation: { en: 'x'.repeat(61), ko: '가' } }), ['member m.affiliation (English): 61 characters, at most 60', 'member m.degree: "gone" is not a degree']);
 });
 
 test('논문 제목은 250자까지 그대로 두고, 넘으면 알려 준다', () => {

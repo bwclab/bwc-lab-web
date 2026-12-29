@@ -2,7 +2,7 @@
 export const PARTS = { name: '짧은 이름', line: '한 줄 설명', full: '전체 이름', parts: '세부 주제', background: '연구 배경', method: '연구 방법', figure: '개념도' };
 export const SITE = { name: '연구실 이름', school: '학부', university: '대학교', logo: '학교 로고', areas: '연구 분야' };
 export const PROFESSOR = { photo: '사진', name: '이름', title: '직위', email: '이메일', education: '학력', career: '경력', interests: '연구 분야', activities: '주요 활동' };
-export const MEMBER = { name: '이름', course: '과정', photo: '사진', department: '학과', email: '이메일', links: '홈페이지' };
+export const MEMBER = { name: '이름', course: '과정', photo: '사진', department: '학과', degree: '학위', affiliation: '소속', email: '이메일', links: '홈페이지' };
 export const ABOUT = { purpose: '설립 목적', vision: '연구 비전', goals: '연구 목표', directions: '주요 연구 방향' };
 export const RECRUITMENT = { positions: '모집 대상 및 지원 자격', environment: '연구 환경', support: '지원 혜택', apply: '지원 방법' };
 /** 지원 방법의 카드 하나에 있는 것 */

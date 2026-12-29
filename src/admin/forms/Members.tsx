@@ -1,6 +1,7 @@
 // 구성원의 명단과 한 사람의 칸
+import { isAlumni } from '../../lab/prepare.ts';
 import { LIMITS } from '../../lab/rules.ts';
-import { COURSES } from '../../site/copy.ts';
+import { COURSES, DEGREES } from '../../site/copy.ts';
 import type { Content } from '../types.ts';
 import { nameOf } from '../edit.ts';
 import { Chips, Pair, useEdit } from '../fields.tsx';
@@ -12,6 +13,7 @@ import { Email } from './shared.tsx';
 import { courseName, crew, lacking, personName } from './values.ts';
 
 const MOST = LIMITS.members;
+const DEGREE_OPTIONS = [...DEGREES.map((d) => [d.id, d.one[1]] as const), ['', '적지 않음'] as const];
 
 /** 화면과 같은 명단. 이름 아래에는 아직 없는 것이 나온다 */
 export const Members = ({ back, open, addMember }: { back(): void; open: Open; addMember(from: View): void }) => {
@@ -22,7 +24,7 @@ export const Members = ({ back, open, addMember }: { back(): void; open: Open; a
   };
   return (
     <>
-      <Head title="구성원" sub={`${members.filter((m) => m.course !== 'alumni').length}명`} back={back} />
+      <Head title="구성원" sub={`${members.filter((m) => !isAlumni(m)).length}명`} back={back} />
       <div className="act"><Add onClick={() => addMember(here)}>구성원 추가</Add></div>
       {crew(members).map(({ id, name, people }) => (
         <section key={id} data-field={`members/${id}`}>
@@ -50,6 +52,15 @@ export const MemberForm = ({ member: m, back, remove }: { member: Content['membe
         path={`${at}/course`} label={MEMBER.course} options={COURSES.map((c) => [c.id, courseName(c.id)] as const)} value={m.course ?? ''}
         onChange={(v) => { set(`${at}/course`, v); show(`${at}/course`); }}
       />
+      {isAlumni(m) && (
+        <>
+          <Chips
+            path={`${at}/degree`} label={MEMBER.degree} hint="연구실에서 마지막으로 받은 학위입니다." options={DEGREE_OPTIONS} value={m.degree ?? ''}
+            onChange={(v) => { set(`${at}/degree`, v); show(`${at}/degree`); }}
+          />
+          <Pair path={`${at}/affiliation`} label={MEMBER.affiliation} hint="졸업한 뒤의 직장이나 학교입니다. 학위와 함께 이름 아래에 나옵니다." limit={MOST.affiliation} />
+        </>
+      )}
       <Figure
         path={`${at}/photo`} label={MEMBER.photo} it="사진" most={960} place={false} fits="세로로 긴 4:5 비율로 보입니다. 넘치는 부분은 잘립니다."
         blank="사진이 없으면 그 자리에 이름의 글자가 나옵니다."

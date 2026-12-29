@@ -10,7 +10,7 @@ test('페이지의 한 곳을 부르는 이름', () => {
     ['site/name', '연구실 이름'], ['site/school', '소속'], ['site/logo', '학교 로고'],
     ['topic/a/name', '짧은 이름'], ['topic/a/figure', '개념도'], ['topic/a/papers', '관련 논문'], ['topic/a', undefined],
     ['paper/a', '논문'], ['paper/a/title', '논문'], ['members', '구성원 명단'], ['members/phd', '구성원 명단'],
-    ['member/a', '구성원'], ['member/a/all', '구성원'], ['member/a/department', '학과'],
+    ['member/a', '구성원'], ['member/a/all', '구성원'], ['member/a/department', '학과'], ['member/a/degree', '학위'], ['member/a/affiliation', '소속'],
     ['professor/career/2', '경력'], ['about/goals/0/text', '연구 목표'],
     ['recruitment/apply/0', '지원 방법'], ['recruitment/apply/0/until', '기한'], ['recruitment/positions/1/what', '모집 대상 및 지원 자격'],
     ['contact/map', '지도'], ['contact/map/name', '지도'], ['contact/links/0', '지도 링크'], ['', undefined],
@@ -112,4 +112,6 @@ test('구성원의 명단과 빠진 것', () => {
   assert.equal(lacking({ id: 'a' }), '사진, 학과, 이메일');
   assert.equal(lacking({ id: 'a', photo: { src: 'images/a.png' }, department: { ko: '', en: '' }, email: 'member@example.org' }), '학과');
   assert.equal(lacking({ id: 'a', photo: { src: 'images/a.png' }, department: '정보통신공학과', email: 'member@example.org' }), '');
+  assert.equal(lacking({ id: 'a', course: 'alumni' }), '사진, 학과, 학위, 소속, 이메일');
+  assert.equal(lacking({ id: 'a', course: 'alumni', degree: 'ms', affiliation: { ko: '', en: '' } }), '사진, 학과, 소속, 이메일');
 });

@@ -106,6 +106,9 @@ export interface RawMember {
   course?: Maybe<string>;
   photo?: RawPicture;
   department?: RawText;
+  /** 학위와 소속은 졸업생에게만 나온다 */
+  degree?: Maybe<string>;
+  affiliation?: RawText;
   email?: Maybe<string>;
   links?: Maybe<unknown[]>;
 }
@@ -205,6 +208,9 @@ export interface Member {
   photo: Picture | null;
   course: Pair;
   department: Pair | undefined;
+  /** 졸업생의 학위와 소속 */
+  degree: Pair | undefined;
+  affiliation: Pair | undefined;
   email: string;
   links: Profile[];
 }
