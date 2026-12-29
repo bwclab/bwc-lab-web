@@ -47,7 +47,7 @@ export const ContactForm = ({ back }: { back(): void }) => (
     <Head title="연락처" back={back} />
     <Pair path="contact/address" label={CONTACT.address} limit={MOST.address} />
     <Pair path="contact/room" label={CONTACT.room} limit={MOST.room} />
-    <Email path="contact/email" placeholder="비우면 지도교수 이메일 표시" />
+    <Email path="contact/email" drops placeholder="비우면 지도교수 이메일 표시" />
     <Phone />
     <Spot />
     <Lines

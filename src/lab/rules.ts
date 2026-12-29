@@ -67,7 +67,7 @@ const lines = (where: string, items: (object | null | undefined)[] | null | unde
   ...((items || []).length > most ? [`${where}: ${items!.length}, at most ${most}`] : []),
   ...(items || []).flatMap((r, i) => Object.entries(texts).flatMap(([f, max]) => over(`${where} ${i + 1}.${f}`, (r as Record<string, RawText> | null)?.[f], max as Most))),
 ];
-const mail = (where: string, v: string | null | undefined) => (v && !MAIL.test(v) ? [`${where}.email: "${v}" is not an address`] : []);
+const mail = (where: string, v: RawContact['email']) => (v && !MAIL.test(v) ? [`${where}.email: "${v}" is not an address`] : []);
 /** 주소 하나, 또는 언어마다 하나 */
 const urls = (where: string, url: RawText) =>
   Object.values(typeof url === 'object' ? url || {} : { en: url }).filter((u) => u && !WEB.test(String(u))).map((u) => `${where}.url: "${u}" must start with https://`);
