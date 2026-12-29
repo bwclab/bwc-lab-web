@@ -63,11 +63,11 @@ export const isCode = (v: string) => WEB.test(v) || FILE.test(v) || FILE.test('/
 // ---- 영상
 /** 종류마다의 수. 하나도 없으면 '' */
 export const reels = (about: RawAbout) => CLIPS.flatMap(({ id, many }) => (about[id]?.length ? [`${many[1]} ${about[id].length}`] : [])).join(', ');
-export const notVideo = (url: unknown) => (urlIn(url) && !videoOf(url) ? '유튜브 영상의 주소가 아니어서 화면에 나오지 않습니다.' : '');
+export const notVideo = (url: unknown) => (urlIn(url) && !videoOf(url) ? '유튜브 영상 주소가 아닙니다.' : '');
 /** 접힌 줄의 이름과 그 아래의 글. 화면에 나오는 영상은 그 카드와 같은 이름이다 */
 export const clipRow = ({ what, text, url }: RawVideo): [name: string, more: string] => {
   const name = pair(what)?.[1], more = pair(text)?.[1] ?? '', on = videoOf(url);
-  return [name || more || (on ? 'YouTube' : urlIn(url)), on ? name && more || '' : '유튜브 주소를 적으면 화면에 나옵니다'];
+  return [name || more || (on ? 'YouTube' : urlIn(url)), on ? name && more || '' : '유튜브 주소 필요'];
 };
 
 // ---- 반영한 때

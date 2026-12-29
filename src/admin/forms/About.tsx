@@ -37,7 +37,7 @@ export const AboutForm = ({ back }: { back(): void }) => {
           form={(r, at, set) => (
             <>
               <One
-                path={`${at}/url`} label="유튜브 주소" hint="유튜브에서 영상의 주소나 공유 링크를 복사해 붙여 넣습니다." value={urlIn(r.url)} inputMode="url" spellCheck={false} placeholder="비우면 이 영상이 나오지 않습니다"
+                path={`${at}/url`} label="유튜브 주소" value={urlIn(r.url)} inputMode="url" spellCheck={false} placeholder="필수"
                 note={notVideo(r.url)} onChange={(t) => set('url', t.trim())}
               />
               <Told at={at} label="제목" limit={MOST[id]} />

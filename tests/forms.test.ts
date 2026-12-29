@@ -87,12 +87,12 @@ test('영상의 수는 있는 종류만 적는다', () => {
 });
 
 test('영상의 접힌 줄과 주소 칸의 안내', () => {
-  const id = 'aB3_-xYz901', short = 'youtu.be/' + id, url = 'https://' + short, wrong = 'youtube.com/watch?v=123', wait = '유튜브 주소를 적으면 화면에 나옵니다', what = { ko: '제목', en: 'Title' }, text = { ko: '', en: 'Text' };
+  const id = 'aB3_-xYz901', short = 'youtu.be/' + id, url = 'https://' + short, wrong = 'youtube.com/watch?v=123', wait = '유튜브 주소 필요', what = { ko: '제목', en: 'Title' }, text = { ko: '', en: 'Text' };
   for (const on of [url, short]) assert.deepEqual([{ what, text }, { what }, { text }, {}, { what: { ko: ' ', en: '' } }].map((r) => clipRow({ ...r, url: on })), [['제목', 'Text'], ['제목', ''], ['Text', ''], ['YouTube', ''], ['YouTube', '']], on);
   for (const off of [undefined, null, '', wrong]) assert.deepEqual([{ what, text }, { what }, { text }, {}].map((r) => clipRow({ ...r, url: off })), [['제목', wait], ['제목', wait], ['Text', wait], [off || '', wait]], String(off));
   for (const bad of [{ ko: url }, [url], 5, { toString: null }, '  ']) assert.deepEqual([{ what, text }, {}].map((r) => clipRow({ ...r, url: bad as unknown as string })), [['제목', wait], ['', wait]], JSON.stringify(bad));
   assert.deepEqual(['', '  ', short, url, { ko: url }, [url], 5, { toString: null }].map(notVideo), Array(8).fill(''));
-  for (const u of [wrong, 'abc', url + '/more']) assert.equal(notVideo(u), '유튜브 영상의 주소가 아니어서 화면에 나오지 않습니다.', u);
+  for (const u of [wrong, 'abc', url + '/more']) assert.equal(notVideo(u), '유튜브 영상 주소가 아닙니다.', u);
 });
 
 test('논문 목록의 줄은 비어 있지 않다', () => {
