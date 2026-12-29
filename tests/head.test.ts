@@ -11,7 +11,7 @@ const { headOf, labName, lostTitle } = await import('../src/site/head.ts'); // r
 const { LostPage } = await import('../src/site/LostPage.tsx');
 const LANGS = ['en', 'ko'] as const;
 const site = { name: { en: 'Radio Lab.', ko: '전파 연구실' }, school: { en: 'School of Radio', ko: '전파학부' }, university: { en: 'Example University', ko: '보기대학교' } };
-const both = (some: Partial<RawContent>, page: Page, what: 'title' | 'description' = 'description') => LANGS.map((lang) => headOf(labOf({ site, ...some }), lang, page)[what]);
+const both = (some: Partial<RawContent>, page: Page, what: 'share' | 'description' = 'description') => LANGS.map((lang) => headOf(labOf({ site, ...some }), lang, page)[what]);
 const topic = (more: object) => both({ topics: [{ id: 'x', name: 'X', parts: ['p'], ...more }] }, { view: 'topic', id: 'x' });
 
 test('연구실의 온 이름. 하나가 비면 있는 것만', () => {
@@ -22,14 +22,16 @@ test('연구실의 온 이름. 하나가 비면 있는 것만', () => {
   assert.deepEqual(names({}), ['', '']);
 });
 
-test('제목: 스크롤 페이지는 온 이름만, 나머지는 그 페이지의 h1(구성원은 팝업의 이름)과 온 이름', () => {
+test('탭의 제목은 스크롤 페이지가 Kwonhue, 나머지는 그 페이지의 h1(구성원은 팝업의 이름). 공유할 때의 제목에는 온 이름이 붙는다', () => {
   const plain = (s: string) => s.replace(/<[^>]*>/g, '').replace(/&#x27;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
   const odd = labOf({ site, professor: { career: [{ what: 'x' }] }, topics: [{ id: 'x', name: '"<b>" & \'x\'', method: 'How' }], members: [{ id: 'm', name: 'A "<i>" B' }], papers: [{ title: 'T' }] });
   for (const lab of [load('content'), odd]) for (const lang of LANGS) for (const page of pagesOf(lab)) {
     const html = draw(lab, lang, page), own = page.view === 'home' ? '' : html.match(page.view === 'member' ? /<h2 class="whose"[^>]*>(.*?)<\/h2>/ : /<h1[^>]*>(.*?)<\/h1>/)![1]!;
-    assert.equal(headOf(lab, lang, page).title, own ? `${plain(own)} | ${labName(lab.site, lang)}` : labName(lab.site, lang));
+    const { title, share } = headOf(lab, lang, page), whole = labName(lab.site, lang);
+    assert.deepEqual([title, share], own ? [`${plain(own)} | BWC Lab.`, `${plain(own)} | ${whole}`] : ['Kwonhue | BWC Lab.', whole]);
   }
-  assert.deepEqual([titleOf('A', ''), titleOf('', 'B'), titleOf('', '')], ['A', 'B', '']);
+  assert.deepEqual([titleOf('A'), titleOf('')], ['A | BWC Lab.', 'Kwonhue | BWC Lab.']);
+  assert.deepEqual([both({ site: {} }, { view: 'home' }, 'share'), both({ site: {}, members: [{ id: 'm', name: 'M' }] }, { view: 'member', id: 'm' }, 'share')], [['', ''], ['M', 'M']]);
 });
 
 test('스크롤 페이지의 설명은 설립 목적, 없으면 연구 비전', () => {
@@ -77,7 +79,7 @@ test('온 주소는 paths.of의 모양 그대로다', () => {
 test('옮겨 다닐 때 고치는 제목과 주소는 그 페이지의 HTML에 있는 것과 같다', () => {
   const link = (hreflang: string, href: string) => ({ hreflang, href, getAttribute() { return this.href; }, setAttribute(_: string, v: string) { this.href = v; } });
   const lab = labOf({ site, members: [{ id: 'm', name: 'M' }] }), from = 'https://example.org/publications';
-  const its = ['', 'en', 'ko', 'x-default'].map((l) => link(l, from)), html = { title: '', querySelector: () => ({ content: labName(lab.site, 'ko') }), querySelectorAll: () => its };
+  const its = ['', 'en', 'ko', 'x-default'].map((l) => link(l, from)), html = { title: '', querySelectorAll: () => its };
   heading(html as unknown as Document, 'ko', { view: 'member', id: 'm' }, 'M');
   assert.equal(html.title, headOf(lab, 'ko', { view: 'member', id: 'm' }).title);
   assert.deepEqual(its.map((e) => e.href), ['/ko/members/m', '/members/m', '/ko/members/m', '/members/m'].map((p) => 'https://example.org' + p));
@@ -90,6 +92,6 @@ test('없는 주소의 화면: 홈에 속하고, 메뉴와 돌아가는 링크�
     const parts = [home, ...['professor', 'about', 'publications', 'members', 'recruitment', 'contact'].map((k) => `${home}#${k}`)];
     assert.deepEqual(all(/href="([^"]*)" aria-current/g), [...parts, ...parts]);
     assert.deepEqual([all(/data-now="(\d)"/g), all(/class="swap" href="([^"]*)"/g), all(/class="back" href="([^"]*)"/g), all(/<h1[^>]*>([^<]*)/g)], [['0'], [there], [home], [name]]);
-    assert.equal(lostTitle(lab, lang), `${name} | ${labName(lab.site, lang)}`);
+    assert.equal(lostTitle(lang), `${name} | BWC Lab.`);
   }
 });

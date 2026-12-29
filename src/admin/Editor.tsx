@@ -23,7 +23,7 @@ import type { Hand, PageProps, Published, Status, Store } from './types.ts';
 
 const STATUS: Record<Status, string> = {
   loading: '불러오는 중', late: '저장소가 응답하지 않습니다', saved: '저장됨', saving: '저장 중', error: '저장하지 못했습니다',
-  long: '너무 긴 글이 있어 저장하지 못했습니다', memory: '저장되지 않는 창입니다. 닫으면 사라집니다',
+  long: '너무 긴 글이 있어 저장하지 못했습니다', memory: '저장되지 않는 창',
 };
 const MODES = [['edit', '수정'], ['visit', '방문자 화면']] as const, DEVICES = [['wide', '컴퓨터'], ['phone', '휴대폰']] as const;
 const LIST: View = { name: 'list' };
@@ -162,7 +162,7 @@ export const Editor = ({ store, email, leaving, leave }: { store: Store; email: 
     store.publish(summary(diff)).then(setFailed);
   };
   const load = (old: RawContent) => {
-    say('그때 내용을 불러왔습니다.', store.edit((c) => recall(c, old), null, '')); // 지금 것과 같으면 되돌릴 것이 없다
+    say('불러왔습니다.', store.edit((c) => recall(c, old), null, '')); // 지금 것과 같으면 되돌릴 것이 없다
     open({ name: 'publish' });
   };
   const body = () => {

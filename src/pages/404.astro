@@ -9,9 +9,9 @@ import { LostPage } from '../site/LostPage.tsx';
 const lab = load();
 ---
 
-<Page lang="en" title={lostTitle(lab, 'en')}>
+<Page lang="en" title={lostTitle('en')}>
   {/* 화면이 그려지기 전에 언어와 제목을 정한다. 본문이 다 오기 전에 그려져도 다른 언어가 보이지 않는다(styles/lost.css) */}
-  <script is:inline slot="head" data-title={lostTitle(lab, 'ko')}>
+  <script is:inline slot="head" data-title={lostTitle('ko')}>
     if (/^\/ko(\/|$)/.test(location.pathname)) {
       document.documentElement.lang = 'ko';
       document.title = document.currentScript.dataset.title;

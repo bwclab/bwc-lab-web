@@ -108,9 +108,9 @@ export const once = <T>(make: (item: object) => T) => {
 export const nameOf = (v: RawText): string => String((v && typeof v === 'object' ? v.ko || v.en : v) || '');
 
 // ---- 방문자 화면과 달라진 곳
-/** 읽었을 때 같은 것은 같은 모양이 된다: 키의 순서, 빈 글과 없는 글은 가리지 않는다 */
+/** 읽었을 때 같은 것은 같은 모양이 된다: 키의 순서, 빈 글과 없는 글은 가리지 않는다. false는 일부러 뺀 것이라(RawReach) 빈 것과 다르다 */
 const canon = (v: unknown): unknown => {
-  if (v === '' || v === undefined || v === null || v === false) return null;
+  if (v === '' || v === undefined || v === null) return null;
   if (typeof v !== 'object') return v;
   if (Array.isArray(v)) { const all = v.map(canon).filter((x) => x !== null); return all.length ? all : null; }
   const all = Object.keys(v).sort().map((k) => [k, canon((v as Any)[k])] as const).filter(([, x]) => x !== null);

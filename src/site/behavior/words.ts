@@ -1,7 +1,6 @@
 // 같은 페이지를 다른 언어로 바꾼다. 앞뒤를 이어서 그리고 읽던 자리를 지키는 것은 speak.js, 글과 속성을 옮겨 적는 것은 translate.ts가 한다.
 // 다른 언어의 글은 그 언어의 HTML에서만 온다. 언제 부르는지와 주소는 ways.ts에 있다.
 import type { follow } from './follow.js';
-import { LAB } from './heading.ts';
 import type { Chosen } from './library.js';
 import { speak } from './speak.js';
 import { translate } from './translate.ts';
@@ -24,7 +23,6 @@ export const words = (page: HTMLElement, walk: ReturnType<typeof follow>, trip: 
     if (!edits) return false;
     edits.forEach((edit) => edit());
     root.lang = to.documentElement.lang;
-    doc.querySelector(LAB)?.replaceWith(doc.importNode(to.querySelector(LAB)!, true)); // 제목은 바꾼 뒤에 ways.ts가 이 이름으로 짓는다
     page.querySelector('#home')?.setAttribute('data-still', 'yes'); // 다시 떠오르지 않는다
     const its = to.querySelectorAll(ANEW);
     page.querySelectorAll(ANEW).forEach((e, i) => e.replaceWith(doc.importNode(its[i]!, true)));

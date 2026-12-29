@@ -240,7 +240,7 @@ test('로그아웃하는 동안에는 화면을 잠그고, 그만두면 푼다',
   t.its.stay = true;
   await t.desk.leave();
   await pass(0);
-  assert.deepEqual([locks, told], [[false, true, false, true, false], ['로그아웃하지 못했습니다. 잠시 후 다시 시도하세요.']]);
+  assert.deepEqual([locks, told], [[false, true, false, true, false], ['로그아웃하지 못했습니다.']]);
   // 버리기로 했어도 로그아웃하지 못했으면 남는다
   await t.to({ at: 'out' });
   assert.deepEqual(t.log, ['1 엶', '로그아웃']);

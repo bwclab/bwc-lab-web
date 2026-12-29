@@ -31,7 +31,8 @@
   .bwc .peer:hover .into { color: var(--bwc-blue); }
 }
 
-@container (max-width: 1159.98px) {
+/* 세 명은 영어의 학부연구생(Undergraduate researcher)과 이메일이 항목 이름 옆에 한 줄로 들어갈 때부터 놓는다 */
+@container (max-width: 1335.98px) {
   .bwc .roster { --in: 2; }
   .bwc .peer:nth-child(3n + 4)::before { content: none; }
   .bwc .peer:nth-child(2n + 3)::before { content: ''; }
@@ -53,9 +54,11 @@
   .bwc .named { font-size: 18px; line-height: 26px; }
   .bwc .peer .table { margin-top: 6px; }
 }
-/* 아주 좁으면 영어의 긴 항목 이름은 값의 위로 간다 */
+/* 항목 이름 옆이 좁아 값이 여러 줄로 나뉘면 영어의 긴 항목 이름은 값의 위로 간다. 휴대전화와, 두 명씩 놓인 태블릿이다 */
+@container (max-width: 399.98px) or ((min-width: 680px) and (max-width: 839.98px)) {
+  .bwc .peer .fact:lang(en) { grid-template-columns: minmax(0, 1fr); gap: 0; }
+}
 @container (max-width: 339.98px) {
   .bwc .roster { --photo: 80px; }
   .bwc .peer { gap: 14px; }
-  .bwc .peer .fact:lang(en) { grid-template-columns: minmax(0, 1fr); gap: 0; }
 }

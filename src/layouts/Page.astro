@@ -33,7 +33,7 @@ const to = (l: Lang) => addressOf(Astro.site!, l, about!.page);
         {about.description && <meta name="description" content={about.description} />}
         <meta property="og:type" content="website" />
         {about.lab && <meta property="og:site_name" content={about.lab} />}
-        {title && <meta property="og:title" content={title} />}
+        {about.share && <meta property="og:title" content={about.share} />}
         {about.description && <meta property="og:description" content={about.description} />}
         <meta property="og:locale" content={lang === 'ko' ? 'ko_KR' : 'en_US'} />
         {import.meta.env.NOINDEX && <meta name="robots" content="noindex" />}

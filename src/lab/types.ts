@@ -62,11 +62,13 @@ export interface RawAbout {
   capstones?: Maybe<Maybe<RawVideo>[]>;
   exercises?: Maybe<Maybe<RawVideo>[]>;
 }
+/** 비우면 다른 이메일이 대신 나오는 자리. false: 일부러 뺐다. 대신 나오지도 않는다 */
+export type RawReach = Maybe<string> | false;
 export interface RawApply {
   what?: RawText;
   send?: RawText;
   until?: RawText;
-  email?: Maybe<string>;
+  email?: RawReach;
   link?: RawText;
   url?: RawText;
 }
@@ -79,7 +81,7 @@ export interface RawRecruitment {
 export interface RawContact {
   address?: RawText;
   room?: RawText;
-  email?: Maybe<string>;
+  email?: RawReach;
   phone?: Maybe<string>;
   /** 움직이는 지도의 자리, 또는 그림 */
   map?: RawPlace | RawPicture;

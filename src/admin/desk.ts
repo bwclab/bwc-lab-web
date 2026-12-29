@@ -8,7 +8,7 @@ type Opened = ReturnType<typeof createStore>;
 /** in은 내용까지 온 것이다. 그 전에는 loading이나 late. leaving: 로그아웃하고 있어 고칠 수 없다 */
 export type Shown = Exclude<State, { at: 'in' }> | { at: 'in'; email: string; store: Store; leaving: boolean };
 
-const ASK = '저장하지 못한 변경이 있습니다. 그래도 로그아웃하시겠습니까?', LOST = '저장하지 못한 변경이 사라졌습니다.', STAYED = '로그아웃하지 못했습니다. 잠시 후 다시 시도하세요.';
+const ASK = '저장하지 못한 변경이 있습니다. 그래도 로그아웃하시겠습니까?', LOST = '저장하지 못한 변경이 사라졌습니다.', STAYED = '로그아웃하지 못했습니다.';
 /** 바뀐 화면이 나온 뒤에 알린다 */
 export const say = (text: string) => setTimeout(() => alert(text), 0);
 

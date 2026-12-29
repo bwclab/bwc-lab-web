@@ -11,12 +11,12 @@ import { createStore } from './store.ts';
 
 const TEXT = {
   loading: { text: '불러오는 중입니다.' },
-  late: { text: '저장소가 응답하지 않습니다. 연결되면 자동으로 이어집니다.' },
+  late: { text: '저장소가 응답하지 않습니다.' },
   unset: { title: '로그인', text: '저장소가 연결되어 있지 않습니다.' },
-  out: { title: '로그인', text: '수정 권한이 있는 Google 계정으로 로그인하세요.' },
-  no: { title: '로그인', note: '수정 권한이 없는 계정입니다.', text: '권한이 있는 다른 Google 계정으로 로그인하세요.' },
-  failed: { title: '로그인', note: '로그인하지 못했습니다.', text: '다시 로그인하세요.' },
-} satisfies Record<Exclude<Shown['at'], 'in'> | 'unset', { title?: string; note?: string; text: string }>;
+  out: { title: '로그인', text: '수정 권한이 있는 계정만 들어올 수 있습니다.' },
+  no: { title: '로그인', note: '수정 권한이 없는 계정입니다.' },
+  failed: { title: '로그인', note: '로그인하지 못했습니다.' },
+} satisfies Record<Exclude<Shown['at'], 'in'> | 'unset', { title?: string; note?: string; text?: string }>;
 
 // 브라우저에서만 만든다
 let desk: ReturnType<typeof createDesk> | undefined, login: ReturnType<typeof createLogin> | undefined;
@@ -57,7 +57,7 @@ export const Admin = ({ site: { name, school, university }, first }: { site: Pic
   const now = useDesk(first);
   if (now.at === 'in') return <Editor store={now.store} email={now.email} leaving={now.leaving} leave={() => { void desk?.leave(); }} />;
   const at = linked || first ? now.at : 'unset';
-  const { title, note, text }: { title?: string; note?: string; text: string } = TEXT[at];
+  const { title, note, text }: { title?: string; note?: string; text?: string } = TEXT[at];
   return (
     <div className="app login">
       <header className="bar"><h1>홈페이지 수정</h1></header>
@@ -77,7 +77,7 @@ export const Admin = ({ site: { name, school, university }, first }: { site: Pic
           <div className="view" key={at}>
             {title && <header><h2>{title}</h2></header>}
             {note && <p className="note">{note}</p>}
-            <p className="lead">{text}</p>
+            {text && <p className="lead">{text}</p>}
             {at === 'loading' && <noscript><style>{'.said, .view > .lead { display: none }'}</style><p className="lead">자바스크립트를 켜야 쓸 수 있습니다.</p></noscript>}
             {(at === 'out' || at === 'no' || at === 'failed') && <Enter />}
           </div>

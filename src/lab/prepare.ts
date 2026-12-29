@@ -122,11 +122,13 @@ const positions = (list: (RawTold | null | undefined)[] | null | undefined): Pos
     const what = pair(r?.what) || undefined, needs = lined(r?.text);
     return (what || needs) && { i, what, needs };
   }).filter(some);
+/** 이메일. 비우면 instead가 나오고, 뺐으면(false) 아무것도 나오지 않는다 */
+const mail = (v: RawApply['email'], instead = '') => (v === false ? '' : clean(v) || instead);
 /** 이메일을 비우면 연구실의 이메일이 나온다 */
 const applying = (list: (RawApply | null | undefined)[] | null | undefined, email: string): Apply[] =>
   (list || []).map((r, i) => {
-    const what = pair(r?.what) || undefined, send = lined(r?.send), until = lined(r?.until), own = clean(r?.email), link = linked(r?.link, r?.url);
-    return (what || send || until || own || link) && { i, what, send, until, email: own || email, link };
+    const what = pair(r?.what) || undefined, send = lined(r?.send), until = lined(r?.until), own = mail(r?.email), link = linked(r?.link, r?.url);
+    return (what || send || until || own || link) && { i, what, send, until, email: mail(r?.email, email), link };
   }).filter(some);
 
 // ---- 연락처 ----
@@ -140,14 +142,13 @@ const street = (v: RawText): Pair | undefined => {
   const p = pair(v);
   return p ? both(p, (s) => s.replace(/([로길]) (?=\d)/g, '$1\u00a0').replace(/(\d) (?=[A-Za-z-]+-(?:daero|ro|gil)\b)/g, '$1\u00a0')) : undefined;
 };
-const reach = (contact: RawContent['contact'], professor: RawContent['professor']) => clean(contact?.email || professor?.email); // 연구실의 이메일, 없으면 지도교수의 이메일
 /** 자리가 잘못되었으면 지도가 없다 */
 const mapOf = (c: RawContact | null | undefined): Contact['map'] => {
   const place = placeOf(c?.map);
   return place ? (onMap(place) ? { lat: place.lat!, lng: place.lng!, name: pair(place.name) ?? pair(c?.room) } : null) : figure(c?.map as RawPicture);
 };
 const contacts = (c: RawContact | null | undefined, email: string): Contact => ({
-  address: street(c?.address), room: pair(c?.room) || undefined, email, phone: phone(c?.phone), map: mapOf(c),
+  address: street(c?.address), room: pair(c?.room) || undefined, email: mail(c?.email, email), phone: phone(c?.phone), map: mapOf(c),
   links: (c?.links || []).map((r, i) => { const link = linked(r?.what, r?.url); return link && { i, ...link }; }).filter(some),
 });
 
@@ -190,13 +191,13 @@ const topic = (t: RawTopic, papers: RawPaper[]) => {
   };
 };
 export const prepare = ({ site, professor, about: lab, recruitment, contact, topics, papers, members = [] }: RawContent): Lab => {
-  const email = reach(contact, professor), named = topics.map((t) => topic(t, papers)).filter(some), none: Pair = ['', ''];
+  const email = clean(professor?.email), named = topics.map((t) => topic(t, papers)).filter(some), none: Pair = ['', ''];
   return {
     site: { name: pair(site.name) || none, school: pair(site.school) || none, university: pair(site.university) || none, logo: emblem(site.logo), areas: (site.areas || []).map(pair).filter(some) },
     professor: person(professor || {}),
     about: about(lab, named.map(({ id, name }) => ({ id, name }))),
     videos: videos(lab),
-    recruitment: { positions: positions(recruitment?.positions), environment: told(recruitment?.environment), support: told(recruitment?.support), apply: applying(recruitment?.apply, email) },
+    recruitment: { positions: positions(recruitment?.positions), environment: told(recruitment?.environment), support: told(recruitment?.support), apply: applying(recruitment?.apply, mail(contact?.email) || email) },
     contact: contacts(contact, email),
     members: lists(members),
     topics: named,

@@ -6,15 +6,15 @@ import type { Change, Past, Published, State } from '../types.ts';
 import { Head, Row } from './parts.tsx';
 import { when } from './values.ts';
 
-const MAKING = '방문자 화면을 새로 만들고 있습니다. 1분쯤 걸리고, 이 창을 닫아도 계속됩니다.';
-const STUCK = '반영한 내용이 아직 방문자 화면에 나오지 않았습니다. 잠시 뒤 다시 해 보세요.';
+const MAKING = '반영하는 중입니다. 1분쯤 걸리고 창을 닫아도 됩니다.';
+const STUCK = '아직 방문자 화면에 나오지 않았습니다.';
 const DONE = '반영했습니다';
 const WHY: Record<Exclude<Published, 'done'>, string> = {
   unsaved: '저장하지 못한 변경이 있어 반영하지 못했습니다.',
   newer: '그사이 새로 반영된 것이 있습니다. 목록을 다시 확인하세요.',
-  failed: '반영하지 못했습니다. 잠시 뒤 다시 해 보세요.',
+  failed: '반영하지 못했습니다.',
 };
-const UNREAD = '불러오지 못했습니다. 잠시 뒤 다시 해 보세요.';
+const UNREAD = '불러오지 못했습니다.';
 
 /** 화면이 바뀔 때 읽어 주는 글 */
 export const spoken = ({ said }: State) => ({ '': '', making: MAKING, stuck: STUCK, done: DONE })[said];
@@ -37,7 +37,6 @@ export const Publish = ({ diff, state: { publishing, site }, failed, done, back,
     return (
       <>
         <Head title={DONE} back={back} />
-        <p className="lead">방문자 화면이 지금 내용으로 바뀌었습니다.</p>
         <div className="act"><button type="button" className="main" onClick={visit}>방문자 화면 보기</button></div>
       </>
     );
@@ -45,7 +44,7 @@ export const Publish = ({ diff, state: { publishing, site }, failed, done, back,
   return (
     <>
       <Head title="사이트에 반영" back={back} />
-      <p className="lead">{diff.length ? `방문자 화면과 다른 곳이 ${diff.length}건 있습니다.` : busy ? MAKING : stuck ? STUCK : '방문자 화면과 다른 곳이 없습니다.'}</p>
+      <p className="lead">{diff.length ? `변경 사항 ${diff.length}건` : busy ? MAKING : stuck ? STUCK : '변경 사항이 없습니다.'}</p>
       {diff.length > 0 && (
         <section>
           {diff.map(({ path, text, back: cancel }, i) => (
@@ -69,7 +68,7 @@ const NOW = { out: '지금 화면', making: '반영하는 중', stuck: '반영 �
 export const Records = ({ list, state: { live, site }, failed, back, press }: { list: Past[] | 'failed' | null; state: State; failed: boolean; back(): void; press(id: number): void }) => (
   <>
     <Head title="반영한 기록" back={back} />
-    <p className="lead">예전 내용을 불러온 뒤 다시 반영하면 그때 화면으로 돌아갑니다.</p>
+    <p className="lead">불러온 뒤 반영해야 적용됩니다.</p>
     <section>
       {!Array.isArray(list) ? <p className="lead" role="status">{list ? UNREAD : '불러오는 중입니다.'}</p> : list.map(({ id, at, name, note }, i) => (
         <div className="pairrow" key={id}>

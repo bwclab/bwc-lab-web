@@ -17,16 +17,16 @@ const picked = new Map<string, File>();
 const at = (content: Content, path: string) => get(content, path) as RawPicture;
 const WHY = {
   large: '파일이 너무 큽니다.',
-  kind: 'PNG, JPG, WebP, GIF, SVG 파일만 올릴 수 있습니다.',
-  failed: '올리지 못했습니다. 잠시 뒤 다시 해 보세요.',
+  kind: 'PNG, JPG, WebP, GIF, SVG만 올릴 수 있습니다.',
+  failed: '올리지 못했습니다.',
 } satisfies Partial<Record<Extract<Upload, { why: unknown }>['why'], string>>;
 
 /**
- * it: 그림을 부르는 이름, fits: 화면에 어떻게 보이는지, blank: 그림이 없을 때 할 말, place: 빈자리를 둘 수 있는지,
+ * it: 그림을 부르는 이름, place: 빈자리를 둘 수 있는지,
  * alt: 그림 설명이 따로 필요한지, sized: 화면이 파일의 크기를 알아야 하는지, most: 작아도 되는 그림의 긴 변(픽셀)
  */
-export const Figure = ({ path, label, it, fits, blank, place = true, alt, sized, most }: {
-  path: string; label: string; it: string; fits: string; blank?: string; place?: boolean; alt?: boolean; sized?: boolean; most?: number;
+export const Figure = ({ path, label, it, hint, place = true, alt, sized, most }: {
+  path: string; label: string; it: string; hint?: string; place?: boolean; alt?: boolean; sized?: boolean; most?: number;
 }) => {
   const { store, content, photos, set, show } = useEdit(), [note, setNote] = useState(''), input = useRef<HTMLInputElement>(null);
   const f = at(content, path), picture = pictureIn(f);
@@ -56,10 +56,10 @@ export const Figure = ({ path, label, it, fits, blank, place = true, alt, sized,
     <>
       <fieldset data-field={path} onFocus={() => show(path)} onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); void take(e.dataTransfer.files[0]); }}>
         <legend>{label}</legend>
-        <p className="hint">{picture ? fits : blank || (f ? `아직 ${it}이 없어 빈자리만 보입니다.` : `${it}이 없어 이 상자는 빠져 있습니다.`)}</p>
+        {hint && <p className="hint">{hint}</p>}
         {picture && <img className="figure" src={addressOf(picture.src ?? '', photos)} alt="" />}
         <div className="buttons">
-          <button type="button" className="soft" onClick={() => input.current?.click()}>{picture ? `다른 ${it}으로 바꾸기` : `${it} 올리기`}</button>
+          <button type="button" className="soft" onClick={() => input.current?.click()}>{picture ? `${it} 바꾸기` : `${it} 올리기`}</button>
           {f ? <button type="button" className="soft" onClick={() => set(path, null)}>{picture ? `${it} 빼기` : '빈자리 없애기'}</button>
             : place && <button type="button" className="soft" onClick={() => set(path, 'wanted')}>빈자리 두기</button>}
         </div>
@@ -79,7 +79,7 @@ const Alt = ({ path, picture }: { path: string; picture: Its }) => {
   return (
     <fieldset>
       <legend>그림 설명</legend>
-      <p className="hint">그림을 볼 수 없는 사람에게 읽어 주는 글입니다.</p>
+      <p className="hint">화면 낭독기가 읽는 글</p>
       {LANGS.map(([lang, tag]) => (
         <div className="line" key={lang}>
           <label htmlFor={`alt-${lang}`}>{tag}</label>
