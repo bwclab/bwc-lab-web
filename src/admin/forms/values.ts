@@ -30,7 +30,7 @@ export const spelled = ({ lat, lng }: RawPlace) => (lat == null || lng == null ?
 export const wrongPoint = (text: string) => {
   const at = pointOf(text);
   if (!text.trim() || (at && onMap(at))) return '';
-  return at ? '지도의 범위를 벗어나 화면에 나오지 않습니다.' : '위도와 경도를 쉼표로 나누어 적습니다.';
+  return at ? '지도 범위를 벗어났습니다.' : '위도와 경도를 쉼표로 구분합니다.';
 };
 
 /** 연도 칸에 적은 글. 네 자리가 다 있으면 저장할 수(비었으면 null)와 그 수대로의 글, 아니면 year가 없다 */
@@ -56,7 +56,7 @@ export const linkIn = (text: string): { doi: string; url: string } => {
   const v = text.trim().replace(/^(https?:\/\/)?(dx\.)?doi\.org\//i, '').replace(/^doi:\s*/i, '');
   return /^https?:/i.test(v) ? { doi: '', url: v } : { doi: v, url: '' };
 };
-export const wrongLink = (v: string) => (v && !/^10\.\d{4,}\/\S+$/.test(v) && !WEB.test(v) ? 'DOI는 10.으로 시작하고, 다른 주소는 https://로 시작합니다.' : '');
+export const wrongLink = (v: string) => (v && !/^10\.\d{4,}\/\S+$/.test(v) && !WEB.test(v) ? '10. 또는 https://로 시작합니다.' : '');
 /** 코드의 주소: 다른 사이트이거나 이 사이트에 올려 둔 파일(content/code/…) */
 export const isCode = (v: string) => WEB.test(v) || FILE.test(v) || FILE.test('/' + v);
 

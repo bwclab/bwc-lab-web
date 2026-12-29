@@ -61,7 +61,7 @@ interface LineProps extends Rest {
   tag: ReactNode;
   value: string;
   onChange(text: string): void;
-  /** 권장 길이. 넘어도 화면은 깨지지 않으므로 어떻게 되는지만 알린다 */
+  /** 권장 길이. 넘어도 화면은 깨지지 않으므로 얼마나 넘었는지만 알린다 */
   max?: number;
   long?: boolean;
   note?: string;
@@ -70,14 +70,13 @@ interface LineProps extends Rest {
 /** 글 하나와 글자 수 */
 export const Line = ({ id, tag, value, max, long, note, hint, ...rest }: LineProps) => {
   const over = max ? value.length - max : 0;
-  const more = over > 0 ? `권장 길이보다 깁니다. ${long ? '형식은 그대로이고 상자가 길어집니다.' : '형식은 그대로이고 줄이 바뀝니다.'}` : note;
   return (
     <div className="line">
       <label htmlFor={id}>{tag}</label>
-      {max && <span className={over > 0 ? 'count over' : 'count'}>{over > 0 ? `${over}자 넘음` : `${value.length} / ${max}`}</span>}
+      {max && <span className={over > 0 ? 'count over' : 'count'} id={`${id}-count`}>{over > 0 ? `${over}자 넘음` : `${value.length} / ${max}`}</span>}
       {hint && <p className="hint">{hint}</p>}
-      <Grow id={id} value={value} long={long} aria-describedby={more ? `${id}-note` : undefined} {...rest} />
-      {more && <p className="note" id={`${id}-note`}>{more}</p>}
+      <Grow id={id} value={value} long={long} aria-describedby={[over > 0 && `${id}-count`, note && `${id}-note`].filter(Boolean).join(' ') || undefined} {...rest} />
+      {note && <p className="note" id={`${id}-note`}>{note}</p>}
     </div>
   );
 };
@@ -97,7 +96,7 @@ export const idOf = (path: string) => 'f-' + path.replaceAll('/', '-');
 
 type Most = readonly [en: number, ko: number];
 export const LANGS: readonly [lang: Lang, tag: string, i: 0 | 1][] = [['ko', '한국어', 1], ['en', '영어', 0]];
-const instead = (v: ReturnType<typeof both>, lang: Lang, blank: string) => (v[lang === 'ko' ? 'en' : 'ko'] ? `비우면 ${lang === 'ko' ? '영어가' : '한국어가'} 나옵니다` : blank);
+const instead = (v: ReturnType<typeof both>, lang: Lang, blank: string) => (v[lang === 'ko' ? 'en' : 'ko'] ? `비우면 ${lang === 'ko' ? '영어' : '한국어'}로 표시` : blank);
 /** 두 언어의 글. blank: 둘 다 비었을 때 칸 안의 글, wrong: 맞을 수 없는 글에 할 말 */
 export const Pair = ({ path, label, hint, limit, long, blank = '', wrong, ...rest }: Rest & {
   path: string; label: string; hint?: string; limit?: Most; long?: boolean; blank?: string; wrong?(text: string): string;
@@ -116,17 +115,17 @@ export const Pair = ({ path, label, hint, limit, long, blank = '', wrong, ...res
 };
 
 /** 두 언어의 글이 여럿 있는 목록. one: 하나의 이름 */
-export const Pairs = ({ path, label, hint, limit, one }: { path: string; label: string; hint?: string; limit: { most: number; each: Most }; one: string }) => {
+export const Pairs = ({ path, label, limit, one }: { path: string; label: string; limit: { most: number; each: Most }; one: string }) => {
   const { content, set } = useEdit(), list = (get(content, path) as RawText[] | null | undefined) ?? [];
   const swap = (i: number, k: number) => set(path, swapped(list, i, k));
   return (
-    <Group path={path} label={label} hint={hint}>
+    <Group path={path} label={label}>
       {list.map(both).map((v, n) => (
         <div className="item" key={n} role="group" aria-label={`${one} ${n + 1}`}>
           <div>
             {LANGS.map(([lang, tag, i]) => (
               <Line
-                key={lang} id={`${idOf(path)}-${n}-${lang}`} lang={lang} tag={tag} value={v[lang] || ''} max={limit.each[i]} placeholder={instead(v, lang, '비우면 이 줄이 빠집니다')}
+                key={lang} id={`${idOf(path)}-${n}-${lang}`} lang={lang} tag={tag} value={v[lang] || ''} max={limit.each[i]} placeholder={instead(v, lang, '')}
                 onChange={(t) => set(path, list.map((x, k) => (k === n ? { ...v, [lang]: t } : x)), path + n + lang)}
               />
             ))}
@@ -139,7 +138,7 @@ export const Pairs = ({ path, label, hint, limit, one }: { path: string; label: 
         </div>
       ))}
       {list.length >= limit.most
-        ? <p className="hint">{limit.most}개까지 넣을 수 있습니다.</p>
+        ? <p className="hint">최대 {limit.most}개</p>
         : <button type="button" className="soft" onClick={() => set(path, [...list, { ko: '', en: '' }])}><Icon of="plus" />{one} 추가</button>}
     </Group>
   );

@@ -23,7 +23,6 @@ export const List = ({ open, openPapers, addTopic, addPaper, addMember, at, emai
   return (
     <>
       <Head title="내용" />
-      <p className="lead">화면에서 고칠 곳을 누르거나 아래에서 고르세요.</p>
       <section><Row title="연구실 정보" sub="이름, 소속, 학교 로고, 연구 분야" onClick={() => open({ name: 'site' })} /></section>
       <section>
         <h3>연구 주제 <span>{topics.length}</span></h3>
@@ -33,7 +32,7 @@ export const List = ({ open, openPapers, addTopic, addPaper, addMember, at, emai
             <Order kind="topic" id={t.id} name={nameOf(t.name)} at={`topic/${t.id}/name`} first={!i} last={i === topics.length - 1} />
           </div>
         ))}
-        {topics.length < LIMITS.topics.most ? <Add onClick={addTopic}>주제 추가</Add> : <p className="hint">주제는 {LIMITS.topics.most}개까지 넣을 수 있습니다.</p>}
+        {topics.length < LIMITS.topics.most ? <Add onClick={addTopic}>주제 추가</Add> : <p className="hint">최대 {LIMITS.topics.most}개</p>}
       </section>
       <section>
         <h3>지도교수</h3>

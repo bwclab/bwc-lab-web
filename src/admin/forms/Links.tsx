@@ -26,15 +26,15 @@ export const Links = ({ path, label, hint, most }: { path: string; label: string
         return (
           <div className="link" key={n}>
             <Line
-              id={`${idOf(path)}-${n}`} tag={its ? <Mark of={its} /> : '주소'} value={u} autoFocus={fresh.current === n} inputMode="url" spellCheck={false} placeholder="비우면 나오지 않습니다"
-              note={u && !its ? '주소가 아니라서 나오지 않습니다.' : ''} onChange={(t) => set(path, list.map((x, k) => (k === n ? t.trim() : x)), path + n)}
+              id={`${idOf(path)}-${n}`} tag={its ? <Mark of={its} /> : '주소'} value={u} autoFocus={fresh.current === n} inputMode="url" spellCheck={false}
+              note={u && !its ? '주소 형식이 아닙니다.' : ''} onChange={(t) => set(path, list.map((x, k) => (k === n ? t.trim() : x)), path + n)}
             />
             <button type="button" className="icon" aria-label={`${its?.name[1] || '주소'} 지우기`} onClick={() => { fresh.current = -1; set(path, list.filter((_, k) => k !== n)); }}><Icon of="close" /></button>
           </div>
         );
       })}
       {list.length >= most
-        ? <p className="hint">{most}개까지 넣을 수 있습니다.</p>
+        ? <p className="hint">최대 {most}개</p>
         : <button type="button" className="soft" onClick={() => { fresh.current = list.length; set(path, [...list, '']); }}><Icon of="plus" />주소 추가</button>}
     </Group>
   );

@@ -90,10 +90,12 @@ button.row:hover { background: var(--well); }
 /* ---- 입력 칸 */
 fieldset, .one { margin-top: 32px; }
 fieldset, .one, section[data-field] { scroll-margin-top: 84px; }
-header + fieldset { margin-top: 8px; }
+header + fieldset, header + div > fieldset:first-child { margin-top: 8px; }
 .one + .one { margin-top: 20px; }
 legend { float: left; width: 100%; font-size: 17px; font-weight: 600; line-height: 1.4; letter-spacing: -.01em; }
 legend + * { clear: both; }
+/* 제목이 float라 바로 아래 것의 위쪽 여백은 먹힌다. 테두리나 면이 있는 것은 제목이 띄운다 */
+legend:has(+ .item, + .figure, + .buttons, + .folds > .open:first-child) { margin-bottom: 10px; }
 .hint { font-size: 14px; line-height: 1.5; color: var(--sub); }
 .line { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 4px 12px; margin-top: 12px; clear: both; }
 .line label { font-size: 14px; color: var(--sub); }

@@ -13,7 +13,6 @@ type SetIn = (field: keyof Entry, value: unknown) => void;
 export interface LinesProps {
   path: string;
   label: string;
-  hint?: string;
   /** 한 줄의 이름 */
   one: string;
   most: number;
@@ -27,7 +26,7 @@ const topOf = (e: Element) => e.getBoundingClientRect().top;
 /** 누른 것이 마우스 아래에 그대로 있게 패널을 스크롤한다. WebKit은 소수를 버려 누를 때마다 밀린다 */
 const hold = (panel: Element | null, by: number) => { if (panel) panel.scrollTop = Math.round(panel.scrollTop + by); };
 
-export const Lines = ({ path, label, one, hint, most, form, about }: LinesProps) => {
+export const Lines = ({ path, label, one, most, form, about }: LinesProps) => {
   const { content, set, line, setLine, show, jump, say } = useEdit();
   const list = (get(content, path) as (Entry | null)[] | null | undefined) ?? [], open = line?.startsWith(path + '/') ? line : '';
   // 줄이 펼쳐진 동안에는 여기의 순서를 그대로 둔다. 페이지에서는 바로 제자리로 간다
@@ -60,7 +59,6 @@ export const Lines = ({ path, label, one, hint, most, form, about }: LinesProps)
   return (
     <fieldset data-field={path}>
       <legend>{label}</legend>
-      {hint && <p className="hint">{hint}</p>}
       <div className="folds">
         {order.map((i) => {
           const r = list[i] ?? {}, at = `${path}/${i}`, now = at === open;
@@ -69,7 +67,7 @@ export const Lines = ({ path, label, one, hint, most, form, about }: LinesProps)
           return (
             <div className={now ? 'fold open' : 'fold'} key={i} data-field={at}>
               <button type="button" className="row" aria-expanded={now} onClick={(e) => turn(e, at)}>
-                <span><b>{title || '빈 줄'}</b><small>{title ? more : '내용을 적으면 화면에 나옵니다'}</small></span><Icon of={now ? 'up' : 'down'} />
+                <span><b>{title || '빈 줄'}</b><small>{title && more}</small></span><Icon of={now ? 'up' : 'down'} />
               </button>
               {now && (
                 <div className="in">
@@ -88,7 +86,7 @@ export const Lines = ({ path, label, one, hint, most, form, about }: LinesProps)
         })}
       </div>
       {list.length >= most
-        ? <p className="hint">{most}줄까지 넣을 수 있습니다.</p>
+        ? <p className="hint">최대 {most}줄</p>
         : <button type="button" className="soft add" onClick={() => { set(path, [...list, {}]); jump(`${path}/${list.length}`); }}><Icon of="plus" />{one} 추가</button>}
     </fieldset>
   );

@@ -15,8 +15,8 @@ const Phone = () => {
   const { content, set } = useEdit(), path = 'contact/phone', v = content.contact.phone || '';
   return (
     <One
-      path={path} label={CONTACT.phone} hint="영어 화면에는 +82로 시작하는 번호로 나옵니다." value={v} inputMode="tel" placeholder="비우면 이 줄이 빠집니다"
-      note={v && !dial(v) ? '국내 전화번호 형식이 아니라 적은 그대로 나옵니다.' : ''} onChange={(t) => set(path, t, path)}
+      path={path} label={CONTACT.phone} value={v} inputMode="tel"
+      note={v && !dial(v) ? '국내 전화번호 형식이 아닙니다.' : ''} onChange={(t) => set(path, t, path)}
     />
   );
 };
@@ -34,10 +34,10 @@ const Spot = () => {
     <fieldset data-field={path}>
       <legend>{CONTACT.map}</legend>
       <Line
-        id={idOf(path)} tag="위도, 경도" hint="Google 지도에서 건물을 마우스 오른쪽 버튼으로 누르면 맨 위에 나오는 숫자 두 개입니다." value={text} placeholder="비우면 지도가 빠집니다"
+        id={idOf(path)} tag="위도, 경도" hint="Google 지도에서 건물을 우클릭하면 나오는 숫자" value={text}
         note={wrongPoint(text)} onFocus={() => show(path)} onChange={type}
       />
-      <Pair path={`${path}/name`} label="지도에 표시할 이름" limit={MOST.links.what} blank="비우면 건물 및 호실이 나옵니다" />
+      <Pair path={`${path}/name`} label="지도에 표시할 이름" limit={MOST.links.what} blank="비우면 건물 및 호실 표시" />
     </fieldset>
   );
 };
@@ -45,18 +45,18 @@ const Spot = () => {
 export const ContactForm = ({ back }: { back(): void }) => (
   <>
     <Head title="연락처" back={back} />
-    <Pair path="contact/address" label={CONTACT.address} limit={MOST.address} blank="비우면 이 줄이 빠집니다" />
-    <Pair path="contact/room" label={CONTACT.room} limit={MOST.room} blank="비우면 이 줄이 빠집니다" />
-    <Email path="contact/email" hint="지원 방법에서 이메일을 비워 둔 카드에도 나옵니다." placeholder="비우면 지도교수의 이메일이 나옵니다" />
+    <Pair path="contact/address" label={CONTACT.address} limit={MOST.address} />
+    <Pair path="contact/room" label={CONTACT.room} limit={MOST.room} />
+    <Email path="contact/email" placeholder="비우면 지도교수 이메일 표시" />
     <Phone />
     <Spot />
     <Lines
-      path="contact/links" label={CONTACT.links} one="링크" hint="캠퍼스 지도나 오시는 길처럼 다른 사이트로 가는 링크입니다." most={MOST.links.most}
-      about={(r) => host(nameOf(r.url)) || '주소를 적으면 화면에 나옵니다'}
+      path="contact/links" label={CONTACT.links} one="링크" most={MOST.links.most}
+      about={(r) => host(nameOf(r.url)) || '주소 없음'}
       form={(_, at) => (
         <>
-          <Pair path={`${at}/what`} label="링크 이름" limit={MOST.links.what} blank="비우면 사이트 이름이 나옵니다" />
-          <Pair path={`${at}/url`} label="링크 주소" spellCheck={false} wrong={notWeb} blank="https://로 시작하는 주소" />
+          <Pair path={`${at}/what`} label="링크 이름" limit={MOST.links.what} blank="비우면 사이트 이름 표시" />
+          <Pair path={`${at}/url`} label="링크 주소" spellCheck={false} wrong={notWeb} blank="https://" />
         </>
       )}
     />

@@ -43,12 +43,12 @@ test('지도의 자리를 읽는다', () => {
   assert.deepEqual(pointOf('-35, 128.'), { lat: -35, lng: 128 });
   for (const text of ['', '35.83', '35.83,', '35.83, 128.75, 3', '북위 35.83, 동경 128.75', '35,83, 128,75', 'https://example.org/@35.83,128.75', '(35.83, 128.75', '35.83, 128.75)', '((35.83, 128.75))', '()', `${'1'.repeat(310)}, 128.76`, `35.83, -${'9'.repeat(400)}`]) {
     assert.equal(pointOf(text), null, text);
-    if (text) assert.equal(wrongPoint(text), '위도와 경도를 쉼표로 나누어 적습니다.', text);
+    if (text) assert.equal(wrongPoint(text), '위도와 경도를 쉼표로 구분합니다.', text);
   }
   assert.deepEqual([wrongPoint(''), wrongPoint('  '), wrongPoint('35.830621, 128.754471')], ['', '', '']);
-  assert.equal(wrongPoint('35.83'), '위도와 경도를 쉼표로 나누어 적습니다.');
+  assert.equal(wrongPoint('35.83'), '위도와 경도를 쉼표로 구분합니다.');
   // 위도와 경도를 바꾸어 적은 것도 범위 밖이다
-  for (const text of ['128.754471, 35.830621', '37.5665, 126.978']) assert.equal(wrongPoint(text), '지도의 범위를 벗어나 화면에 나오지 않습니다.', text);
+  for (const text of ['128.754471, 35.830621', '37.5665, 126.978']) assert.equal(wrongPoint(text), '지도 범위를 벗어났습니다.', text);
 });
 
 test('지도 칸에 보일 것', () => {
@@ -66,7 +66,7 @@ test('논문의 주소 칸은 DOI와 주소를 나눈다', () => {
   assert.deepEqual(linkIn('https://example.org/paper.pdf'), { doi: '', url: 'https://example.org/paper.pdf' });
   assert.deepEqual(linkIn('  '), { doi: '', url: '' });
   for (const text of ['', doi, 'https://example.org/p']) assert.equal(wrongLink(text), '', text);
-  for (const text of ['1000/xyz', '10.1000', 'example.org/p', 'https://']) assert.match(wrongLink(text), /^DOI는 10\.으로/, text);
+  for (const text of ['1000/xyz', '10.1000', 'example.org/p', 'https://']) assert.match(wrongLink(text), /^10\. 또는 https/, text);
 });
 
 test('논문의 코드는 주소이거나 이 사이트에 올려 둔 파일이다', () => {

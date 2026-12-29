@@ -8,7 +8,7 @@ import type { Content, Past, State, Store } from '../src/admin/types.ts';
 import './render.ts';
 
 const { Edit } = await import('../src/admin/fields.tsx'), { Editor } = await import('../src/admin/Editor.tsx'), { Go, History, Publish, Records } = await import('../src/admin/forms/Publish.tsx'), { when } = await import('../src/admin/forms/values.ts');
-const MAKING = '방문자 화면을 새로 만들고 있습니다. 1분쯤 걸리고, 이 창을 닫아도 계속됩니다.', STUCK = '반영한 내용이 아직 방문자 화면에 나오지 않았습니다. 잠시 뒤 다시 해 보세요.', SAME = '방문자 화면과 다른 곳이 없습니다.';
+const MAKING = '반영하는 중입니다. 1분쯤 걸리고 창을 닫아도 됩니다.', STUCK = '아직 방문자 화면에 나오지 않았습니다.', SAME = '변경 사항이 없습니다.';
 const AT = '2026-12-28T00:00:00+00:00', SITES = ['out', 'unknown', 'making', 'stuck'] as const;
 const state = (its: Partial<State> = {}) => ({ site: 'out', said: '', publishing: false, arrived: 0, live: { content: {}, at: AT }, ...its }) as State;
 const html = (its: ReturnType<typeof createElement>) => renderToStaticMarkup(createElement(Edit, { value: { store: { history: async () => [] } } as unknown as Editing }, its));
@@ -26,21 +26,21 @@ test('반영 화면: 다른 곳이 없을 때는 사이트가 어디까지 되�
     assert.deepEqual(publish(0, { site }), was, site);
     assert.deepEqual(publish(0, { site, publishing: true }), making, site);
     // 이 화면에 있는 동안 나왔다
-    const arrived = site === 'out' || site === 'unknown' ? ['반영했습니다', '방문자 화면이 지금 내용으로 바뀌었습니다.', '[방문자 화면 보기]'] : was;
+    const arrived = site === 'out' || site === 'unknown' ? ['반영했습니다', '[방문자 화면 보기]'] : was;
     assert.deepEqual(publish(0, { site }, { done: true, failed: 'done' }), arrived, site);
   }
 });
 
 test('반영 화면: 다른 곳이 있으면 목록이 나오고, 사이트가 어떻든 반영할 수 있다', () => {
-  const one = ['사이트에 반영', '방문자 화면과 다른 곳이 1건 있습니다.', '[연구실 이름]', '[연구실 이름 취소]'];
+  const one = ['사이트에 반영', '변경 사항 1건', '[연구실 이름]', '[연구실 이름 취소]'];
   for (const site of SITES) assert.deepEqual(publish(1, { site }, { done: true }), [...one, '[반영하기]'], site);
   // 지운 것은 갈 곳이 없다
-  assert.deepEqual(publish(2), ['사이트에 반영', '방문자 화면과 다른 곳이 2건 있습니다.', '[연구실 이름]', '[연구실 이름 취소]', '논문 삭제: A', '[논문 삭제: A 취소]', '[반영하기]']);
+  assert.deepEqual(publish(2), ['사이트에 반영', '변경 사항 2건', '[연구실 이름]', '[연구실 이름 취소]', '논문 삭제: A', '[논문 삭제: A 취소]', '[반영하기]']);
   assert.deepEqual(publish(1, { publishing: true }), [...one, '[반영하는 중 x]']);
 });
 
 test('반영 화면: 반영하지 못한 까닭을 읽어 준다. 다른 곳이 없으면 나오지 않는다', () => {
-  for (const [failed, why] of [['unsaved', '저장하지 못한 변경이 있어 반영하지 못했습니다.'], ['newer', '그사이 새로 반영된 것이 있습니다. 목록을 다시 확인하세요.'], ['failed', '반영하지 못했습니다. 잠시 뒤 다시 해 보세요.']] as const) {
+  for (const [failed, why] of [['unsaved', '저장하지 못한 변경이 있어 반영하지 못했습니다.'], ['newer', '그사이 새로 반영된 것이 있습니다. 목록을 다시 확인하세요.'], ['failed', '반영하지 못했습니다.']] as const) {
     assert.deepEqual(publish(1, {}, { failed }).slice(-2), ['[반영하기]', `alert: ${why}`], failed);
     assert.deepEqual(publish(0, {}, { failed }), ['사이트에 반영', SAME], failed);
   }
@@ -56,9 +56,9 @@ test('기록 화면: 맨 위의 것에는 사이트의 상태가, 나머지에�
   assert.deepEqual(records(all, { live: { content: { site: {}, topics: [], papers: [] }, at: all[1]!.at } }), [...first, ...rest]);
   assert.deepEqual(records(all.slice(2), { live: { content: { site: {}, topics: [], papers: [] }, at: null } }), ['처음 내용', '지금 화면']);
   assert.deepEqual(records(null), ['status: 불러오는 중입니다.']);
-  assert.deepEqual(records('failed'), ['status: 불러오지 못했습니다. 잠시 뒤 다시 해 보세요.']);
-  assert.equal(records(all.slice(2), {}, true).at(-1), 'alert: 불러오지 못했습니다. 잠시 뒤 다시 해 보세요.');
-  assert.deepEqual(read(html(createElement(History, { state: state(), back: no, load: no }))), ['[뒤로]', '반영한 기록', '예전 내용을 불러온 뒤 다시 반영하면 그때 화면으로 돌아갑니다.', 'status: 불러오는 중입니다.']);
+  assert.deepEqual(records('failed'), ['status: 불러오지 못했습니다.']);
+  assert.equal(records(all.slice(2), {}, true).at(-1), 'alert: 불러오지 못했습니다.');
+  assert.deepEqual(read(html(createElement(History, { state: state(), back: no, load: no }))), ['[뒤로]', '반영한 기록', '불러온 뒤 반영해야 적용됩니다.', 'status: 불러오는 중입니다.']);
 });
 
 test('위쪽 줄의 단추', () => {
