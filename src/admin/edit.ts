@@ -2,7 +2,7 @@
 // path는 한 칸의 자리다: site/name, professor/career/1/what, topic/otfs/background, paper/p07/title, member/m03/department
 import { listOf } from '../lab/prepare.ts';
 import type { RawContent, RawText } from '../lab/types.ts';
-import { ABOUT, CONTACT, PARTS, PROFESSOR, RECRUITMENT, SITE } from './names.ts';
+import { ABOUT, CONTACT, PARTS, PROFESSOR, RECRUITMENT, SITE, VIDEOS } from './names.ts';
 import type { Change, Content, Listed } from './types.ts';
 
 const LIST = { topic: 'topics', paper: 'papers', member: 'members' } as const;
@@ -162,7 +162,7 @@ const reorder = (content: Content, kind: Kind, was: { id: string }[]): Content =
 
 /** 하나뿐인 부분의 칸들과, 달라진 곳의 목록에서 그 앞에 붙는 말 */
 const FIELDS: Record<Part, [names: Record<string, string>, of: string]> = {
-  site: [SITE, ''], professor: [PROFESSOR, '지도교수의 '], about: [ABOUT, '연구실 소개의 '], recruitment: [RECRUITMENT, '연구원 모집의 '], contact: [CONTACT, '연락처의 '],
+  site: [SITE, ''], professor: [PROFESSOR, '지도교수의 '], about: [{ ...ABOUT, ...VIDEOS }, '연구실 소개의 '], recruitment: [RECRUITMENT, '연구원 모집의 '], contact: [CONTACT, '연락처의 '],
 };
 /** 방문자 화면의 내용(before)과 다른 곳. 하나씩 취소할 수 있다. 어떤 부분이 생기기 전의 버전에는 그 부분이 없다 */
 export const changes = (before: RawContent, to: Content): Change[] => {

@@ -21,6 +21,13 @@ export const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 export const whole = (s: string): ReactNode => pieces(s).map((p, i) => (p.whole ? <span className="whole" key={i}>{p.text}</span> : p.text));
 /** 긴 이름이 좁은 칸에서 괄호 앞에서 나뉘게 그린다: ETRI(한국전자통신연구원) */
 export const parted = (s: string): ReactNode => s.split(/(?=\()/).map((p, i) => <Fragment key={i}>{i > 0 && <wbr />}{p}</Fragment>);
+/** 아주 좁은 칸의 글. 빗금으로 이은 긴 말은 빗금 뒤에서 나뉘고(LTE/5G/Wifi), 붙임표나 가운뎃점으로 이은 짧은 말은 whole처럼 두되 칸보다 길 때만 나뉜다(videos.css) */
+export const narrow = (s: string): ReactNode => (s.match(/[^/]+\/*|\/+/g) ?? []).map((part, i) => (
+  <Fragment key={i}>
+    {i > 0 && <wbr />}
+    {pieces(part).map((p, k) => (p.whole ? <span className="whole" key={k}>{p.text.split(/([-·])/).map((x, n) => <span key={n}>{x}</span>)}</span> : p.text))}
+  </Fragment>
+));
 
 /**
  * 이어지는 글을 하나의 글로 합친다. {a} {b}처럼 따로 적으면 React가 그 사이에 주석을 넣어 글이 여러 조각이 되고,

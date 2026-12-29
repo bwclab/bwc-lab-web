@@ -1,11 +1,11 @@
 // 적힌 내용(content/*.json, DB)을 화면이 쓰는 모양으로 정리한다. 화면은 적힌 그대로의 내용을 직접 읽지 않는다.
 // - 한 언어만 적힌 글은 두 언어에서 같이 쓰고, 둘 다 없으면 그 항목이 빠진다.
 // - 여기서는 글자만 다룬다. HTML로 안전하게 바꾸는 일은 React가 한다.
-import { COURSES, DEEDS, DEGREES, SITES, WORDS } from '../site/copy.ts';
-import { address, dial, FILE, onMap, placeOf } from './rules.ts';
+import { CLIPS, COURSES, DEEDS, DEGREES, SITES, WORDS } from '../site/copy.ts';
+import { address, dial, FILE, onMap, placeOf, videoOf } from './rules.ts';
 import type {
   Apply, Contact, Lab, Lang, Line, Link, Logo, Member, MemberList, Pair, PairOfLists, Paper, Picture, Position, Professor, Profile,
-  RawAbout, RawApply, RawContact, RawContent, RawLine, RawMember, RawPaper, RawPicture, RawProfessor, RawSite, RawText, RawTold, RawTopic, Told,
+  RawAbout, RawApply, RawContact, RawContent, RawLine, RawMember, RawPaper, RawPicture, RawProfessor, RawSite, RawText, RawTold, RawTopic, Told, VideoList,
 } from './types.ts';
 
 const some = <T>(v: T | null | undefined | false | '' | 0): v is T => Boolean(v);
@@ -109,6 +109,14 @@ const told = (list: (RawTold | null | undefined)[] | null | undefined, topics: {
     const what = pair(r?.what), more = pair(r?.text), name = what || more;
     return name && { i, what: name, text: what && more, topics: topics.filter((t) => r?.topics?.includes(t.id)) };
   }).filter(some);
+/** 종류마다 영상의 목록 하나. 유튜브의 영상을 가리키는 줄만, 영상이 있는 종류만 */
+const videos = (a: RawAbout | null | undefined): VideoList[] =>
+  CLIPS.map(({ id, many }) => ({
+    id, name: many, videos: (a?.[id] || []).map((r, i) => {
+      const its = videoOf(r?.url), what = pair(r?.what), more = pair(r?.text), name = what || more || pair('YouTube')!;
+      return its && { i, what: name, text: what && more, still: `https://i.ytimg.com/vi/${its}/hqdefault.jpg`, link: safe(address(r?.url)) };
+    }).filter(some),
+  })).filter((l) => l.videos.length);
 const positions = (list: (RawTold | null | undefined)[] | null | undefined): Position[] =>
   (list || []).map((r, i) => {
     const what = pair(r?.what) || undefined, needs = lined(r?.text);
@@ -187,6 +195,7 @@ export const prepare = ({ site, professor, about: lab, recruitment, contact, top
     site: { name: pair(site.name) || none, school: pair(site.school) || none, university: pair(site.university) || none, logo: emblem(site.logo), areas: (site.areas || []).map(pair).filter(some) },
     professor: person(professor || {}),
     about: about(lab, named.map(({ id, name }) => ({ id, name }))),
+    videos: videos(lab),
     recruitment: { positions: positions(recruitment?.positions), environment: told(recruitment?.environment), support: told(recruitment?.support), apply: applying(recruitment?.apply, email) },
     contact: contacts(contact, email),
     members: lists(members),

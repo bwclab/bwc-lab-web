@@ -46,11 +46,21 @@ export interface RawTold {
   text?: RawText;
   topics?: Maybe<string[]>;
 }
+/** 유튜브의 영상 하나 */
+export interface RawVideo {
+  what?: RawText;
+  text?: RawText;
+  url?: Maybe<string>;
+}
 export interface RawAbout {
   purpose?: RawText;
   vision?: RawText;
   goals?: Maybe<Maybe<RawTold>[]>;
   directions?: Maybe<Maybe<RawTold>[]>;
+  /** 영상의 종류(copy.ts의 CLIPS)마다 하나 */
+  demos?: Maybe<Maybe<RawVideo>[]>;
+  capstones?: Maybe<Maybe<RawVideo>[]>;
+  exercises?: Maybe<Maybe<RawVideo>[]>;
 }
 export interface RawApply {
   what?: RawText;
@@ -167,6 +177,19 @@ export interface Told {
   text: Pair | null;
   topics: { id: string; name: Pair }[];
 }
+export interface Video {
+  i: number;
+  what: Pair;
+  text: Pair | null;
+  /** 정지 화면의 주소 */
+  still: string;
+  link: string;
+}
+export interface VideoList {
+  id: string;
+  name: Pair;
+  videos: Video[];
+}
 export interface Position {
   i: number;
   what: Pair | undefined;
@@ -252,6 +275,7 @@ export interface Lab {
   site: Site;
   professor: Professor;
   about: { purpose: Pair | undefined; vision: Pair | undefined; goals: Told[]; directions: Told[] };
+  videos: VideoList[];
   recruitment: { positions: Position[]; environment: Told[]; support: Told[]; apply: Apply[] };
   contact: Contact;
   members: MemberList[];

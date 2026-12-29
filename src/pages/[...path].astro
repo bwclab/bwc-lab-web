@@ -17,8 +17,8 @@ type Props = InferGetStaticPropsType<typeof getStaticPaths>;
 
 const { lab, lang, page } = Astro.props;
 const popup = page.view === 'member', head = headOf(lab, lang, page);
-// 주소의 # 뒤로 바로 갈 수 있는 곳: 메뉴의 부분과 주제의 카드
-const parts = popup || page.view === 'home' ? [...NAV.slice(1).map((n) => n.id), ...lab.topics.map((t) => 'topic-' + t.id)] : [];
+// 주소의 # 뒤로 바로 갈 수 있는 곳: 메뉴의 부분, 영상, 주제의 카드
+const parts = popup || page.view === 'home' ? [...NAV.slice(1).map((n) => n.id), ...(lab.videos.length ? ['videos'] : []), ...lab.topics.map((t) => 'topic-' + t.id)] : [];
 ---
 
 <Page lang={lang} title={head.title} about={{ ...head, page }} parts={parts} asks={page.view === 'publications'} popup={popup}>

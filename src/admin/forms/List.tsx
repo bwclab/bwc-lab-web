@@ -5,7 +5,7 @@ import { nameOf } from '../edit.ts';
 import { useEdit } from '../fields.tsx';
 import { ABOUT, CONTACT, RECRUITMENT } from '../names.ts';
 import { Add, Head, Order, Row, type Open } from './parts.tsx';
-import { amount, crew, when } from './values.ts';
+import { amount, crew, reels, when } from './values.ts';
 
 export const List = ({ open, openPapers, addTopic, addPaper, addMember, at, email, leaving, leave }: {
   open: Open; openPapers(): void; addTopic(): void; addPaper(topics: string[]): void; addMember(): void;
@@ -14,7 +14,7 @@ export const List = ({ open, openPapers, addTopic, addPaper, addMember, at, emai
   /** 로그인한 사람. 저장하지 않는 창에서는 '' */
   email: string; leaving: boolean; leave(): void;
 }) => {
-  const { topics, papers, members, professor } = useEdit().content, out = useRef<HTMLButtonElement>(null), was = useRef(leaving);
+  const { content: { topics, papers, members, professor, about }, jump } = useEdit(), out = useRef<HTMLButtonElement>(null), was = useRef(leaving);
   // 로그아웃하는 동안에는 초점을 둘 수 없다. 그만두면 단추로 돌려놓는다
   useEffect(() => {
     if (was.current && !leaving) out.current?.focus();
@@ -42,6 +42,7 @@ export const List = ({ open, openPapers, addTopic, addPaper, addMember, at, emai
       <section>
         <h3>연구실 소개</h3>
         <Row title="소개 글" sub={Object.values(ABOUT).join(', ')} onClick={() => open({ name: 'about' }, 'about/purpose')} />
+        <Row title="영상" sub={reels(about) || '아직 없음'} onClick={() => jump('about/demos')} />
       </section>
       <section>
         <h3>논문</h3>

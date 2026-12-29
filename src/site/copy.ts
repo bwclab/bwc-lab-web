@@ -2,7 +2,7 @@
 // 모든 짝은 [영어, 한국어].
 import type { Pair } from '../lab/types.ts';
 
-/** 메뉴. 스크롤 페이지의 부분도 이 순서로 놓인다. id는 그 부분의 주소(#professor)가 된다 */
+/** 메뉴. 스크롤 페이지의 부분도 이 순서로 놓인다(영상만 메뉴에 없다). id는 그 부분의 주소(#professor)가 된다 */
 export const NAV: { id: string; name: Pair }[] = [
   { id: 'home', name: ['Home', '홈'] },
   { id: 'professor', name: ['Professor', '지도교수'] },
@@ -39,6 +39,7 @@ export const WORDS = {
     goals: ['Goals', '연구 목표'],
     directions: ['Research directions', '주요 연구 방향'],
     positions: ['Positions and requirements', '모집 대상 및 지원 자격'],
+    videos: ['Videos', '영상'],
     environment: ['Research environment', '연구 환경'],
     support: ['Support', '지원 혜택'],
     apply: ['How to apply', '지원 방법'],
@@ -144,6 +145,13 @@ export const SITES: { at: string; mark: string; one: Pair }[] = (
     ['facebook.com', 'facebook', 'Facebook'],
   ] as [string, string, string, string?][]
 ).map(([at, mark, en, ko = en]) => ({ at, mark, one: [en, ko] }));
+
+/** 영상의 종류. 화면에도 이 순서로 놓인다. id는 연구실 소개(RawAbout)에서 그 목록의 이름이다 */
+export const CLIPS: { id: 'demos' | 'capstones' | 'exercises'; many: Pair }[] = [
+  { id: 'demos', many: ['Research demonstrations', '연구 시연'] },
+  { id: 'capstones', many: ['Capstone design', '종합설계'] },
+  { id: 'exercises', many: ['Textbook labs', '교재 실습'] },
+];
 
 /** 논문의 종류. 연구 실적의 탭 순서. one은 논문 한 편 옆에 나온다 */
 export const KINDS: { id: string; many: Pair; one: Pair }[] = [

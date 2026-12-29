@@ -4,6 +4,8 @@ export const SITE = { name: '연구실 이름', school: '학부', university: '�
 export const PROFESSOR = { photo: '사진', name: '이름', title: '직위', email: '이메일', education: '학력', career: '경력', interests: '연구 분야', activities: '주요 활동' };
 export const MEMBER = { name: '이름', course: '과정', photo: '사진', department: '학과', degree: '학위', affiliation: '소속', email: '이메일', links: '홈페이지' };
 export const ABOUT = { purpose: '설립 목적', vision: '연구 비전', goals: '연구 목표', directions: '주요 연구 방향' };
+/** 연구실 소개에서 고치는 영상. 페이지에서는 소개의 아래에 따로 나온다 */
+export const VIDEOS = { demos: '연구 시연 영상', capstones: '종합설계 영상', exercises: '교재 실습 영상' };
 export const RECRUITMENT = { positions: '모집 대상 및 지원 자격', environment: '연구 환경', support: '지원 혜택', apply: '지원 방법' };
 /** 지원 방법의 카드 하나에 있는 것 */
 export const APPLY = { send: '서류', until: '기한', email: '이메일', link: '링크' };
@@ -18,7 +20,7 @@ export const name = (path: string): string | undefined => {
     case 'members': return '구성원 명단';
     case 'member': return of(MEMBER, part) ?? '구성원';
     case 'professor': return of(PROFESSOR, id);
-    case 'about': return of(ABOUT, id);
+    case 'about': return of(ABOUT, id) ?? of(VIDEOS, id);
     case 'recruitment': return of(APPLY, field) ?? of(RECRUITMENT, id);
     case 'contact': return of(CONTACT, id);
     case 'site': return id === 'school' ? '소속' : of(SITE, id); // 화면에는 학부와 대학교가 함께 나온다

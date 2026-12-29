@@ -19,7 +19,7 @@ export const start = (page: HTMLElement, own?: Own) => {
 
   const fresh = { part: 0, loose: false };
   let told = fresh; // follow가 마지막으로 알려 준 것
-  /** 메뉴의 순서와 부분의 순서가 같다. 세부 페이지에는 부분이 없고, 그 페이지가 속한 메뉴가 HTML에 표시되어 있다 */
+  /** 메뉴의 순서와 부분([data-part])의 순서가 같다. 세부 페이지에는 부분이 없고, 그 페이지가 속한 메뉴가 HTML에 표시되어 있다 */
   const mark = () => {
     if (!page.querySelector('[data-part]')) return;
     all('.tabs').forEach((e) => { e.dataset.now = String(told.part); });
@@ -57,8 +57,8 @@ export const start = (page: HTMLElement, own?: Own) => {
       walk.put(e, low + RING + spots.lift(e));
     });
   };
-  // 주소의 # 뒤가 가리키는 곳: 메뉴의 부분이나 주제의 카드
-  const asked = (url: string) => { const e = doc.getElementById(new URL(url).hash.slice(1)); return e?.matches('[data-part], .door') ? e : null; };
+  // 주소의 # 뒤가 가리키는 곳: 메뉴의 부분, 영상, 주제의 카드
+  const asked = (url: string) => { const e = doc.getElementById(new URL(url).hash.slice(1)); return e?.matches('[data-part], #videos, .door') ? e : null; };
   const whole = doc.scrollingElement as HTMLElement, end = () => whole.scrollHeight - whole.clientHeight;
   const top = (e: Element) => e.getBoundingClientRect().top - spots.lift(e); // 떠오르기 전이어서 제자리보다 아래에 있는 만큼은 뺀다
   const room = (e: Element) => parseFloat(view.getComputedStyle(e).scrollMarginTop); // 그곳의 주소로 갔을 때 창의 위에서 떨어질 거리
@@ -82,7 +82,7 @@ export const start = (page: HTMLElement, own?: Own) => {
     doc.fonts.ready.then(() => { if (on) again(); whole.style.overflowAnchor = ''; });
     if (doc.readyState !== 'complete') view.addEventListener('load', () => next(again), { once: true });
   };
-  // #members나 #topic-otfs처럼 그곳의 주소로 간다. 카드는 메뉴의 부분이 아니므로 자리만 옮긴다
+  // #members나 #topic-otfs처럼 그곳의 주소로 간다. 영상과 카드는 메뉴의 부분이 아니므로 자리만 옮긴다
   const enter = (e: HTMLElement) => next(() => settle({ e, y: room(e) }, e.matches('[data-part]') ? () => walk.go(e.id, true) : undefined));
   // 열어 둔 채 다른 항목으로 갔다: 그 항목을 떠날 때의 자리, 없으면 주소의 # 뒤가 가리키는 곳. 둘 다 없으면, 보던 적이 있는 항목은 맨 위이고 방금 쓴 주소는 그대로 둔다
   const stand = (popup = false) => {

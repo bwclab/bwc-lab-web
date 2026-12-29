@@ -34,7 +34,7 @@ const by = (n: Node, k: string, v: string) => n.querySelectorAll('.' + k).find((
 const LAB: RawContent = {
   site: { name: { ko: '연구실', en: 'Lab' } },
   professor: { name: { ko: '홍길동', en: 'Gildong Hong' }, career: [{ what: { ko: '교수', en: 'Professor' }, from: 2001 }] },
-  about: { goals: [{ what: '하나' }, { what: '둘' }] },
+  about: { goals: [{ what: '하나' }, { what: '둘' }], demos: ['a', 'b', 'c'].map((k) => ({ what: { ko: `영상 ${k}`, en: `Video ${k}` }, url: 'https://youtu.be/aB3_-xYz90' + k })) },
   topics: ['a', 'b', 'c'].map((id) => ({ id, name: { ko: `주제 ${id}`, en: `Topic ${id}` }, parts: [{ ko: '부분', en: 'Part' }], method: { ko: '방법', en: 'Method' } })),
   papers: [
     ...Array.from({ length: 15 }, (_, i) => ({ id: `p${i}`, title: `Paper ${i}`, venue: 'Journal', year: 2020 - i, kind: 'intl-journal', topics: i % 2 ? ['a'] : ['b'] })),
@@ -58,12 +58,13 @@ const turn = (before: RawContent, after: RawContent, page = HOME, was = true, no
 };
 
 test('목록에 더하거나 빼거나 차례를 바꾸거나 적어도 새로 그린 HTML과 같아지고, 거꾸로도 같다', () => {
-  const { topics, papers, members = [], about } = LAB, more = { id: 'x', name: '새것', title: 'New', year: 2015, kind: 'intl-journal', topics: ['a'], course: 'masters' };
+  const { topics, papers, members = [], about } = LAB, demos = about!.demos!, more = { id: 'x', name: '새것', title: 'New', year: 2015, kind: 'intl-journal', topics: ['a'], course: 'masters' };
   const changes: Partial<RawContent>[] = [
     { topics: [topics[0]!, more, ...topics.slice(1)] }, { topics: topics.slice(1) }, { topics: [topics[2]!, topics[0]!, topics[1]!] }, { topics: [] }, { topics: topics.map((t) => ({ ...t, parts: [], name: '한 이름' })) },
     { papers: [...papers, more] }, { papers: papers.slice(3) }, { papers: papers.map((p) => ({ ...p, year: 2015 })) }, { papers: papers.map((p, i) => ({ ...p, year: 2000 + i })) }, { papers: [] },
     { members: [more, ...members] }, { members: [members[1]!, members[0]!, members[2]!] }, { members: members.map((m, i) => (i ? m : { ...m, course: 'masters', email: 'a@example.org', department: '학과' })) }, { members: [] },
-    { about: { goals: [...about!.goals!].reverse() } }, { about: { goals: [] } }, { professor: undefined }, { site: { name: '<b>&"' } },
+    { about: { goals: [...about!.goals!].reverse() } }, { about: { goals: [] } }, ...[[], [demos[2], demos[0], demos[1]], demos.slice(1), [demos[0], { url: 'x' }, ...demos.slice(1)], demos.map((v) => ({ ...v, what: 'A-b/C-d', text: '설명' }))].map((demos) => ({ about: { ...about, demos } as RawContent['about'] })),
+    { about: { ...about, exercises: demos } }, { professor: undefined }, { site: { name: '<b>&"' } },
   ];
   for (const some of changes) for (const page of [HOME, PAPERS, of('a')]) if (hasPage(labOf({ ...LAB, ...some }), page)) turn(LAB, { ...LAB, ...some }, page);
 });
@@ -81,6 +82,9 @@ test('목록이 바뀌어도 나머지 형제의 요소는 그대로다', () => 
   same({ topics: [c!, a!, b!] }, 'door', ['topic-a', 'topic-b', 'topic-c']);
   same({ members: [{ ...x, course: 'phd' }, m3!, m1!, m2!] }, 'peer', ['who-m1', 'who-m2', 'who-m3']);
   same({ members: [m1!, m3!] }, 'peer', ['who-m1', 'who-m3']);
+  const [v0, v1, v2] = LAB.about!.demos!;
+  same({ about: { ...LAB.about, demos: [v0!, { ...v1, url: 'https://example.org' }, v2!] } }, 'clip', ['about/demos/0', 'about/demos/2']);
+  same({ about: { ...LAB.about, demos: [v0!, v1!, v2!, { url: v0!.url }] } }, 'clip', ['about/demos/0', 'about/demos/1', 'about/demos/2']);
   const line = { what: '강사', from: 1999 }, [old] = LAB.professor!.career!, page: Page = { view: 'professor' }, before = drawn({ ...LAB, professor: { career: [old!, line] } }, page), live = open(before);
   const lines = () => live.querySelectorAll('li').filter((e) => e.at['data-edit']?.startsWith('professor/career/')).map((e) => [e.at['data-edit'], e] as const), its = new Map(lines());
   change(live, before, drawn({ ...LAB, professor: { career: [old!, { ...line, from: 2010 }] } }, page)); // 연도가 바뀌어 위로 올라간다

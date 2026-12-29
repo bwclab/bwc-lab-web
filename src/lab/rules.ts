@@ -1,10 +1,11 @@
 // 글마다의 권장 길이와 형식 확인. 넘어도 화면은 깨지지 않으므로 알려 주기만 한다. 빌드가 쓰고, 나중에 수정 화면도 같은 기준을 쓴다.
-import { COURSES, DEEDS, DEGREES, KINDS } from '../site/copy.ts';
+import { CLIPS, COURSES, DEEDS, DEGREES, KINDS } from '../site/copy.ts';
 import { RANGE, within } from './campus.ts';
 import type { RawAbout, RawContact, RawContent, RawMember, RawPaper, RawPlace, RawProfessor, RawRecruitment, RawText } from './types.ts';
 
 /** 글자 수. [영어, 한국어] */
 type Most = [en: number, ko: number];
+const VIDEOS = { most: 12, what: [90, 60], text: [90, 45] } as const;
 /** most: 목록에 담을 수 있는 개수 */
 export const LIMITS = {
   topics: { most: 8, name: [20, 10], full: [48, 24], line: [60, 32], parts: { most: 4, each: [56, 30] }, background: [480, 260], method: [480, 260] },
@@ -12,7 +13,7 @@ export const LIMITS = {
   site: { areas: { most: 3, each: [60, 30] } },
   // what, where: 학력, 경력, 주요 활동의 한 줄에 있는 두 글
   professor: { name: [30, 12], title: [40, 20], interests: { most: 8, each: [60, 30] }, what: [120, 60], where: [90, 45], education: 6, career: 12, activities: 30 },
-  about: { purpose: [160, 80], vision: [160, 80], goals: { most: 4, what: [40, 20], text: [150, 70] }, directions: { most: 6, what: [50, 24], text: [110, 50] } },
+  about: { purpose: [160, 80], vision: [160, 80], goals: { most: 4, what: [40, 20], text: [150, 70] }, directions: { most: 6, what: [50, 24], text: [110, 50] }, demos: VIDEOS, capstones: VIDEOS, exercises: VIDEOS },
   // 모집 대상의 text, 지원 방법의 send와 until은 한 줄에 하나씩
   recruitment: {
     positions: { most: 6, what: [50, 24], text: [120, 60] },
@@ -34,6 +35,17 @@ export const dial = (v: unknown): string[] | null =>
 export const address = (u: unknown): string => {
   const s = String(u ?? '').trim();
   return /^https?:\/\/[^\s/]+\.\S/.test(s) ? s : /^[\w-]+(\.[\w-]+)+([/?#]\S*)?$/.test(s) ? 'https://' + s : '';
+};
+/** 영상의 주소로 적힌 글. 영상의 url은 여기로만 읽는다: 내용에는 글이 아닌 것도 들어 있을 수 있다 */
+export const urlIn = (url: unknown): string => (typeof url === 'string' ? url.trim() : '');
+/** v가 아닌 항목. 브라우저는 %76도 v로 읽는다. v가 둘이면 어느 영상인지 알 수 없다 */
+const OTHER = String.raw`(?!(?:v|%76)(?:[=&#]|$))[^\s&#]*`;
+const WATCH = new RegExp(String.raw`^https?://(?:www\.|m\.)?youtube\.com/watch/?\?(?:${OTHER}&)*v=([\w-]{11})(?:&${OTHER})*(?:#\S*)?$`);
+const SHORT = /^https?:\/\/(?:www\.|m\.)?(?:youtube\.com\/(?:shorts|live)|youtu\.be)\/([\w-]{11})\/?(?:[?#]\S*)?$/;
+/** 유튜브의 영상 하나를 가리키는 주소에서 읽은 그 영상의 id. 채널, 재생목록, 다른 사이트의 주소이면 ''. 링크가 적은 글자 그대로이므로 URL로 풀지 않고 본다. 대소문자는 호스트에서만 가리지 않는다. 짝 없는 서로게이트가 있으면 링크로 만들 수 없다 */
+export const videoOf = (u: unknown): string => {
+  const s = address(urlIn(u)).replace(/^https?:\/\/[^/?#]+/, (host) => host.toLowerCase());
+  return (!/\p{Cs}/u.test(s) && (WATCH.exec(s) ?? SHORT.exec(s))?.[1]) || '';
 };
 
 /** 논문의 코드로 이 사이트에 올려 둔 파일의 주소. 내용에는 앞의 / 없이 적고 load.ts가 붙인다 */
@@ -63,9 +75,9 @@ const list = (where: string, items: RawText[] | null | undefined, { most, each }
   ...(items || []).flatMap((x, i) => over(`${where} ${i + 1}`, x, each)),
 ];
 /** 한 줄에 글이 여러 개인 목록. most 말고는 모두 그 글의 길이 */
-const lines = (where: string, items: (object | null | undefined)[] | null | undefined, { most, ...texts }: { most: number } & Record<string, unknown>) => [
+const lines = (where: string, items: (object | null | undefined)[] | null | undefined, { most, ...texts }: { most: number } & Record<string, unknown>, both = true) => [
   ...((items || []).length > most ? [`${where}: ${items!.length}, at most ${most}`] : []),
-  ...(items || []).flatMap((r, i) => Object.entries(texts).flatMap(([f, max]) => over(`${where} ${i + 1}.${f}`, (r as Record<string, RawText> | null)?.[f], max as Most))),
+  ...(items || []).flatMap((r, i) => Object.entries(texts).flatMap(([f, max]) => over(`${where} ${i + 1}.${f}`, (r as Record<string, RawText> | null)?.[f], max as Most, both))),
 ];
 const mail = (where: string, v: string | null | undefined) => (v && !MAIL.test(v) ? [`${where}.email: "${v}" is not an address`] : []);
 /** 주소 하나, 또는 언어마다 하나 */
@@ -96,6 +108,10 @@ const lab = (a: RawAbout, topics: { id: string }[], L = LIMITS.about) => [
   ...(['purpose', 'vision'] as const).flatMap((k) => over('about.' + k, a[k], L[k])),
   ...(['goals', 'directions'] as const).flatMap((k) => lines('about.' + k, a[k], L[k])),
   ...(a.directions || []).flatMap((r, i) => (r?.topics || []).filter((id) => !topics.some((t) => t.id === id)).map((id) => `about.directions ${i + 1}.topics: there is no topic "${id}"`)),
+  ...CLIPS.flatMap(({ id: k }) => [
+    ...lines('about.' + k, a[k], L[k], false),
+    ...(a[k] || []).map((r) => urlIn(r?.url)).flatMap((url, i) => (videoOf(url) ? [] : [`about.${k} ${i + 1}.url${url ? `: "${url}" is not a video on YouTube` : ' is missing'}, so the video is not shown`])),
+  ]),
 ];
 
 const joining = (r: RawRecruitment, L = LIMITS.recruitment) => [

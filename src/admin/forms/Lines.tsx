@@ -19,8 +19,8 @@ export interface LinesProps {
   most: number;
   /** 펼친 줄의 칸. at: 그 줄의 자리 */
   form(line: Entry, at: string, set: SetIn): ReactNode;
-  /** 연도가 없는 목록: 적힌 순서대로 서고 옮길 수 있다. 접힌 줄에서 이름 아래에 나올 글을 준다 */
-  about?(line: Entry): string;
+  /** 연도가 없는 목록: 적힌 순서대로 서고 옮길 수 있다. 접힌 줄에서 이름 아래에 나올 글을 준다. 이름까지 정하려면 [이름, 글] */
+  about?(line: Entry): string | [name: string, more: string];
 }
 
 const topOf = (e: Element) => e.getBoundingClientRect().top;
@@ -64,12 +64,12 @@ export const Lines = ({ path, label, one, hint, most, form, about }: LinesProps)
       <div className="folds">
         {order.map((i) => {
           const r = list[i] ?? {}, at = `${path}/${i}`, now = at === open;
-          const what = nameOf(r.what), where = nameOf(r.where || r.text) || (about ? host(nameOf(r.url)) : ''), title = what || where;
-          const more = about ? about(r) : [when(r)[1], what && where].filter(Boolean).join(', ');
+          const told = about?.(r), what = nameOf(r.what), where = nameOf(r.where || r.text) || (typeof told === 'string' ? host(nameOf(r.url)) : ''), its = what || where;
+          const [title, more] = typeof told === 'object' ? told : [its, its ? told ?? [when(r)[1], what && where].filter(Boolean).join(', ') : '내용을 적으면 화면에 나옵니다'];
           return (
             <div className={now ? 'fold open' : 'fold'} key={i} data-field={at}>
               <button type="button" className="row" aria-expanded={now} onClick={(e) => turn(e, at)}>
-                <span><b>{title || '빈 줄'}</b><small>{title ? more : '내용을 적으면 화면에 나옵니다'}</small></span><Icon of={now ? 'up' : 'down'} />
+                <span><b>{title || '빈 줄'}</b><small>{more}</small></span><Icon of={now ? 'up' : 'down'} />
               </button>
               {now && (
                 <div className="in">

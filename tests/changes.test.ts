@@ -59,6 +59,16 @@ test('달라진 곳의 글, 차례, 자리', () => {
   isUndone(c);
 });
 
+test('영상은 종류마다 한 줄이다. 영상이 없던 버전과도 견준다', () => {
+  const url = 'https://youtu.be/aB3_-xYz901';
+  let c = put(START, 'about/exercises', [{ url }]);
+  c = put(put(c, 'about/demos', [{}, { url }]), 'about/demos/0/what', { ko: '제목' });
+  assert.deepEqual(changes(START, c).map((x) => [x.path, x.text]), [['about/demos', '연구실 소개의 연구 시연 영상'], ['about/exercises', '연구실 소개의 교재 실습 영상']]);
+  isUndone(c);
+  assert.deepEqual(texts(put(c, 'about/demos', [...c.about.demos!].reverse()), c), ['연구실 소개의 연구 시연 영상']);
+  assert.deepEqual(changes(START, { ...START, about: { ...START.about, demos: [], capstones: [] } }), []);
+});
+
 test('차례가 달라진 것은 목록마다 한 줄이다. 더하거나 지운 것만으로는 나오지 않는다', () => {
   const c = move(move(move(START, 'topic', 't3', -1), 'topic', 't3', -1), 'member', 'm1', 1);
   assert.deepEqual([texts(c), paths(c)], [['주제 순서', '구성원 순서'], ['topic/t3/name', 'members']]);

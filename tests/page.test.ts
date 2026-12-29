@@ -41,3 +41,22 @@ test('구성원과 주제의 링크. 세부 페이지가 없는 주제는 글자
     assert.match(about, /<span class="to">Y<\/span>/);
   }
 });
+
+test('영상은 연구실 소개와 연구 실적의 사이에 있고 메뉴의 부분이 아니다. 하나도 없으면 아무것도 나오지 않는다', () => {
+  const url = 'https://youtu.be/aB3_-xYz901?t=90', about = { exercises: [{ what: { en: 'Lab', ko: '실습' }, text: '설명', url }], demos: [{ what: 'gone' }, { what: { en: '<b>One', ko: '<b>하나' }, url }, { what: 'A/B-C/D', url }] };
+  for (const [i, [lang]] of LANGS.entries()) {
+    const html = page(lang, { about }), its = html.match(/<section id="videos".*?<\/section>/)![0];
+    assert.deepEqual(all(html, /<(?:div|section) id="([a-z]+)"(?: data-part=""| data-stay="")/g).slice(1, 5), ['professor', 'about', 'videos', 'publications']);
+    assert.ok(!its.includes('data-part') && !its.includes('data-edit') && !its.includes('target='));
+    assert.equal(all(html, /class="tab" href="([^"]*)"/g).length, 7);
+    assert.ok(!html.includes('href="#videos"'));
+    assert.deepEqual(all(its, /<h[23][^>]*>([^<]*)</g), [['Videos', 'Research demonstrations', 'Textbook labs'], ['영상', '연구 시연', '교재 실습']][i]);
+    assert.deepEqual(all(its, /<img src="([^"]*)" alt="" loading="lazy"/g), Array(3).fill('https://i.ytimg.com/vi/aB3_-xYz901/hqdefault.jpg'));
+    assert.deepEqual([...its.matchAll(/<a class="into" lang="(\w+)" href="([^"]*)">(.*?)<\/a>/g)].map((m) => [m[1], m[2], m[3]!.replace(/<\/?span[^>]*>/g, '')]), [
+      [lang, url, ['&lt;b&gt;One', '&lt;b&gt;하나'][i]], ['en', url, 'A/<wbr/>B-C/<wbr/>D'], [lang, url, ['Lab', '실습'][i]],
+    ]);
+    assert.deepEqual(all(its, /<p class="more">([^<]*)</g), ['설명']);
+    assert.deepEqual(all(page(lang, { about }, { view: 'home' }, true), /data-edit="(about\/[^"]*)"/g), ['about/demos', 'about/demos/1', 'about/demos/2', 'about/exercises', 'about/exercises/0']);
+    for (const none of [{}, { demos: [], capstones: null, exercises: [{ what: 'gone', url: 'https://example.org' }] }]) assert.equal(page(lang, { about: none }), page(lang, {}));
+  }
+});

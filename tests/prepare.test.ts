@@ -16,16 +16,37 @@ test('한 언어만 있는 글은 두 언어에서 같이 쓴다', () => {
 
 test('비운 항목은 빠진다', () => {
   for (const v of [null, undefined, '', '  ', {}, { en: '', ko: ' ' }]) assert.equal(pair(v), null);
-  const { site, professor, about, recruitment, contact, members, topics, papers } = lab({});
+  const { site, professor, about, videos, recruitment, contact, members, topics, papers } = lab({});
   assert.deepEqual([site.name, site.logo, site.areas], [['', ''], null, []]);
   assert.deepEqual([professor.name, professor.email, professor.photo, professor.education], [null, '', null, []]);
   assert.deepEqual(about, { purpose: undefined, vision: undefined, goals: [], directions: [] });
   assert.deepEqual(recruitment, { positions: [], environment: [], support: [], apply: [] });
   assert.deepEqual([contact.address, contact.phone, contact.map, contact.links], [undefined, null, null, []]);
-  assert.deepEqual([members, topics, papers], [[], [], []]);
+  assert.deepEqual([videos, members, topics, papers], [[], [], [], []]);
   const some = lab({ about: { goals: [null, {}, { text: '설명만' }, { what: '목표', text: '설명' }] }, topics: [{ id: 'x' }, { id: 'y', name: 'Y', parts: [null, 'a', ''] }] });
   assert.deepEqual(some.about.goals.map(({ i, what, text }) => [i, what[1], text?.[1]]), [[2, '설명만', undefined], [3, '목표', '설명']]);
   assert.deepEqual(some.topics.map((t) => [t.id, t.full[0], t.line, t.parts.length, t.background]), [['y', 'Y', undefined, 1, null]]);
+});
+
+test('영상은 종류의 순서대로, 유튜브의 영상을 가리키는 줄만 나온다', () => {
+  const its = (about: object) => lab({ about }).videos, id = 'aB3_-xYz901', url = 'https://youtu.be/' + id;
+  assert.deepEqual(its({ exercises: [{ what: 'c', url }], demos: [{ what: { en: 'a', ko: '가' }, text: '설명', url }], capstones: [{ what: 'b' }] }), [
+    { id: 'demos', name: ['Research demonstrations', '연구 시연'], videos: [{ i: 0, what: ['a', '가'], text: ['설명', '설명'], still: `https://i.ytimg.com/vi/${id}/hqdefault.jpg`, link: url }] },
+    { id: 'exercises', name: ['Textbook labs', '교재 실습'], videos: [{ i: 0, what: ['c', 'c'], text: null, still: `https://i.ytimg.com/vi/${id}/hqdefault.jpg`, link: url }] },
+  ]);
+  const [one] = its({ capstones: [null, {}, { what: 'no address' }, { text: '설명만', url }, { what: 'x', url: 'https://example.org/' + id }, { url }] });
+  assert.deepEqual(one?.videos.map(({ i, what, text }) => [i, what[1], text]), [[3, '설명만', null], [5, 'YouTube', null]]);
+  for (const none of [{}, { demos: null, capstones: [], exercises: [null, { url: '' }] }]) assert.deepEqual(its(none), []);
+  // 영상 하나로 끝나지 않는 주소
+  const more: unknown[] = [`https://www.youtube.com/shorts/${id}/../..`, `https://www.youtube.com/shorts/${id}/more`, `https://www.youtube.com/live/${id}/more`, `${url}/more`, `${url}&t=30`, ...[`v=${id}/more`, `v=${id}?t=30`, `v=${id}%2Fmore`, `V=${id}`, `%76=Zz9_-Yx8765&v=${id}`, `v&v=${id}`, `%76=bad&v=${id}`, `v=${id}&v=Zz9_-Yx8765`, `v=${id}&%76=Zz9_-Yx8765`, `v=${id}&v`].map((q) => 'https://www.youtube.com/watch?' + q), `https://www.youtube.com\\watch?v=${id}`, `${url}?si=\ud800`, { ko: url }, [url], 5, { toString: null }];
+  assert.deepEqual(its({ demos: more.map((url) => ({ what: 'x', url })) }), []);
+});
+
+test('영상의 링크는 적은 주소 그대로다', () => {
+  const link = (url: string) => lab({ about: { demos: [{ url }] } }).videos[0]?.videos[0]?.link, id = 'aB3_-xYz901';
+  for (const u of [`https://www.youtube.com/watch?v=${id}&list=PL0&t=90s`, `http://m.youtube.com/watch?v=${id}`, `https://youtu.be/${id}?si=Ab%20c`]) assert.equal(link(u), u);
+  assert.equal(link(` youtu.be/${id}?t=90 `), `https://youtu.be/${id}?t=90`);
+  assert.equal(link(`https://youtu.be/${id}?a="><b>`), `https://youtu.be/${id}?a=%22%3E%3Cb%3E`);
 });
 
 test('로고와 그림', () => {

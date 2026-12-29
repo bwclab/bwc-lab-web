@@ -63,5 +63,61 @@
       },
       "topics": ["deep-learning"]
     }
+  ],
+  "demos": [
+    {
+      "what": "USRP Experiment of Alamouti-coded Low PAPR FBMC",
+      "text": "IEEE Transactions on Wireless Communications, 2019",
+      "url": "https://www.youtube.com/watch?v=PbScRemZ8jU"
+    },
+    {
+      "what": "USRP Experiment of Low PAPR FBMC (LP-FBMC)",
+      "text": "IEEE Transactions on Wireless Communications, 2018",
+      "url": "https://www.youtube.com/watch?v=W5266JDlTz4"
+    }
+  ],
+  "capstones": [
+    {
+      "what": "Stand-alone Indoor positioning",
+      "url": "https://www.youtube.com/watch?v=8JhrfOnMJ8w"
+    },
+    {
+      "what": { "en": "Texting with all wireless connections off", "ko": "모든 무선 장치(Cellular/LTE/5G/Wifi/Bluetooth)가 꺼진 상태에서 채팅하기" },
+      "url": "https://www.youtube.com/watch?v=cBN2wtf3QjY"
+    },
+    {
+      "what": "Automatic attendance check system: no RFID, no camera, no sensor anywhere.",
+      "url": "https://www.youtube.com/watch?v=R8JdYjqM9gk"
+    },
+    {
+      "what": "스마트폰을 이용한 톨게이트 자동과금 시스템",
+      "url": "https://www.youtube.com/watch?v=r8lNX9X2-ew"
+    }
+  ],
+  "exercises": [
+    {
+      "what": { "en": "Fourier Transform LAB demo", "ko": "푸리어 변환 실습 영상" },
+      "text": {
+        "en": "Problem-Based Learning in Communication Systems Using MATLAB and Simulink, Chapter 4",
+        "ko": "통신시스템과 디지털통신(2022) 4장"
+      },
+      "url": "https://www.youtube.com/watch?v=nDM3qNU9yiM"
+    },
+    {
+      "what": { "en": "Low Pass Filter and Band Pass Filter LAB demo", "ko": "저역통과필터, 대역통과필터 실습 영상" },
+      "text": {
+        "en": "Problem-Based Learning in Communication Systems Using MATLAB and Simulink, Chapter 6",
+        "ko": "통신시스템과 디지털통신(2022) 6장"
+      },
+      "url": "https://www.youtube.com/watch?v=TGENpwy9Ip0"
+    },
+    {
+      "what": { "en": "Smart phone-to-Laptop Image transmission using OFDM via near ultrasonic band", "ko": "근초음파 OFDM으로 이미지 전송 실험" },
+      "text": {
+        "en": "Problem-Based Learning in Communication Systems Using MATLAB and Simulink, Chapter 30",
+        "ko": "통신시스템과 디지털통신(2022) 30장"
+      },
+      "url": "https://www.youtube.com/watch?v=YbkENQ4EaJs"
+    }
   ]
 }

@@ -1,9 +1,9 @@
 // 입력 칸에 보일 값과 적은 글을 읽는 계산. 화면과 상관없는 것만 있다.
-import { entries, isAlumni, listOf } from '../../lab/prepare.ts';
-import { FILE, onMap, WEB } from '../../lab/rules.ts';
-import type { RawContact, RawMember, RawPaper, RawPlace, RawText } from '../../lab/types.ts';
+import { entries, isAlumni, listOf, pair } from '../../lab/prepare.ts';
+import { FILE, onMap, urlIn, videoOf, WEB } from '../../lab/rules.ts';
+import type { RawAbout, RawContact, RawMember, RawPaper, RawPlace, RawText, RawVideo } from '../../lab/types.ts';
 import { library } from '../../site/behavior/library.js';
-import { COURSES } from '../../site/copy.ts';
+import { CLIPS, COURSES } from '../../site/copy.ts';
 import { nameOf } from '../edit.ts';
 import { MEMBER } from '../names.ts';
 
@@ -59,6 +59,16 @@ export const linkIn = (text: string): { doi: string; url: string } => {
 export const wrongLink = (v: string) => (v && !/^10\.\d{4,}\/\S+$/.test(v) && !WEB.test(v) ? 'DOI는 10.으로 시작하고, 다른 주소는 https://로 시작합니다.' : '');
 /** 코드의 주소: 다른 사이트이거나 이 사이트에 올려 둔 파일(content/code/…) */
 export const isCode = (v: string) => WEB.test(v) || FILE.test(v) || FILE.test('/' + v);
+
+// ---- 영상
+/** 종류마다의 수. 하나도 없으면 '' */
+export const reels = (about: RawAbout) => CLIPS.flatMap(({ id, many }) => (about[id]?.length ? [`${many[1]} ${about[id].length}`] : [])).join(', ');
+export const notVideo = (url: unknown) => (urlIn(url) && !videoOf(url) ? '유튜브 영상의 주소가 아니어서 화면에 나오지 않습니다.' : '');
+/** 접힌 줄의 이름과 그 아래의 글. 화면에 나오는 영상은 그 카드와 같은 이름이다 */
+export const clipRow = ({ what, text, url }: RawVideo): [name: string, more: string] => {
+  const name = pair(what)?.[1], more = pair(text)?.[1] ?? '', on = videoOf(url);
+  return [name || more || (on ? 'YouTube' : urlIn(url)), on ? name && more || '' : '유튜브 주소를 적으면 화면에 나옵니다'];
+};
 
 // ---- 반영한 때
 export const when = (iso: string) => new Date(iso).toLocaleString('ko-KR', { month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
