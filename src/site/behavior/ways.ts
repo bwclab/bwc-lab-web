@@ -129,7 +129,7 @@ export const ways = (page: HTMLElement, walk: ReturnType<typeof follow>, store: 
   };
   // unseen: 기다리는 동안 누른 것이라 아직 나오지 않았다(나오면 place.ts의 here가 뗀다). 이어 누르면 쌓지 않고 갈아 쓴다: 마지막에 누른 것만 남는다
   const push = (bwc: object, unseen = false) => { try { history[history.state?.unseen ? 'replaceState' : 'pushState']({ bwc, unseen }, ''); } catch { /* 같다 */ } };
-  /** 지금 항목의 주소를 보이는 언어의 것으로 고친다. 페이지가 나오기 전에 떠날 수 있으므로 제목도 함께 고친다. 이름은 아직 몰라 연구실의 온 이름만 적고, 페이지가 나오면 head가 다시 적는다 */
+  /** 지금 항목의 주소를 보이는 언어의 것으로 고친다. 페이지가 나오기 전에 떠날 수 있으므로 제목도 함께 고친다. 이름은 아직 몰라 스크롤 페이지의 제목을 적고, 페이지가 나오면 head가 다시 적는다 */
   const localize = () => {
     const to = sightOf(location);
     if (!to || to.lang === lang()) return;

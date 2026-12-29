@@ -44,10 +44,10 @@ const say = (lab: Lab, lang: Lang, page: Page): [name: string, description: stri
   }
 };
 
-export interface Head { title: string; /** 연구실의 온 이름 */ lab: string; /** 없으면 '' */ description: string }
+export interface Head { /** 탭의 제목 */ title: string; /** 공유할 때의 제목(og:title): 연구실의 온 이름까지 적는다 */ share: string; /** 연구실의 온 이름 */ lab: string; /** 없으면 '' */ description: string }
 export const headOf = (lab: Lab, lang: Lang, page: Page): Head => {
   const [name, description] = say(lab, lang, page), whole = labName(lab.site, lang);
-  return { title: titleOf(name, whole), lab: whole, description: description.replace(/\s+/g, ' ') };
+  return { title: titleOf(name), share: [name, whole].filter(Boolean).join(' | '), lab: whole, description: description.replace(/\s+/g, ' ') };
 };
 /** 없는 주소로 왔을 때의 제목 */
-export const lostTitle = (lab: Lab, lang: Lang) => titleOf(pick(lang, WORDS.lost), labName(lab.site, lang));
+export const lostTitle = (lang: Lang) => titleOf(pick(lang, WORDS.lost));
