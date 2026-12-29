@@ -26,7 +26,12 @@ const Entry = ({ paper: p, lang, edit, find, style }: { paper: Paper; lang: Lang
       <div className="side">
         {kind && <span>{pick(lang, kind.one)}</span>}
         {p.link && <a className="doi" href={p.link} tabIndex={-1}>{p.label}</a>}
-        {p.code && <span><a className="code" href={p.code} aria-label={pick(lang, WORDS.codeOf(title))}>{pick(lang, WORDS.code)}</a></span>}
+        {(p.code || p.video) && (
+          <span>
+            {p.code && <a className="code" href={p.code} aria-label={pick(lang, WORDS.codeOf(title))}>{pick(lang, WORDS.code)}</a>}
+            {p.video && <a className="watch" href={p.video} aria-label={pick(lang, WORDS.videoOf(title))}>{pick(lang, WORDS.video)}</a>}
+          </span>
+        )}
       </div>
     </li>
   );

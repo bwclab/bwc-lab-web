@@ -24,6 +24,7 @@ export const WORDS = {
     papers: ['Related papers', '관련 논문'],
     releases: ['Open code', '공개 코드'],
     code: ['Code', '코드'],
+    video: ['Video', '영상'],
     all: ['All', '전체'],
     topics: ['All topics', '전체 주제'],
     noneFound: ['No papers found', '검색 결과가 없습니다'],
@@ -85,6 +86,8 @@ export const WORDS = {
   inYear: (n: number): Pair => [`${n} paper${n === 1 ? '' : 's'}`, `${n}편`],
   /** 논문의 "코드" 링크를 읽어 주는 이름 */
   codeOf: (title: string): Pair => [`Code of ${title}`, `${title} 코드`],
+  /** 논문의 "영상" 링크를 읽어 주는 이름 */
+  videoOf: (title: string): Pair => [`Video of ${title}`, `${title} 영상`],
   /** 있는 것만 이어 적는다: "Education, experience and activities", "학력, 경력, 주요 활동 보기" */
   see: (names: Pair[]): Pair => [
     names.map(([en], i) => (i ? (i === names.length - 1 ? ' and ' : ', ') + en.toLowerCase() : en)).join(''),

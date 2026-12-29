@@ -108,6 +108,8 @@ export interface RawPaper {
   doi?: Maybe<string>;
   url?: Maybe<string>;
   code?: Maybe<string>;
+  /** 논문의 내용을 보여 주는 유튜브 영상의 주소 */
+  video?: Maybe<string>;
   topics?: Maybe<string[]>;
 }
 export interface RawMember {
@@ -270,6 +272,7 @@ export interface Paper {
   link?: string;
   label?: string;
   code?: string;
+  video?: string;
 }
 export interface Lab {
   site: Site;

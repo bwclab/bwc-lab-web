@@ -149,6 +149,7 @@ const paper = (p: RawPaper) => [
   ...(p.year ? [] : [`paper ${p.id}.year is missing, so it is listed as in press`]),
   ...(p.doi && !/^10\.\d{4,}\/\S+$/.test(p.doi) ? [`paper ${p.id}.doi: "${p.doi}" is not a DOI`] : []),
   ...(['url', 'code'] as const).filter((k) => p[k] && !/^https?:\/\//.test(p[k]!) && !(k === 'code' && FILE.test(p[k]!))).map((k) => `paper ${p.id}.${k}: "${p[k]}" must start with https://`),
+  ...[urlIn(p.video)].filter((url) => url && !videoOf(url)).map((url) => `paper ${p.id}.video: "${url}" is not a video on YouTube, so the link is not shown`),
 ];
 
 export const check = ({ site, professor, about, recruitment, contact, topics, papers, members = [] }: RawContent, L = LIMITS): string[] => [

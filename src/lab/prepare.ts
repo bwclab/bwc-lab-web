@@ -67,7 +67,7 @@ const entry = (p: RawPaper) =>
   Object.fromEntries(
     Object.entries({
       id: p.id, kind: p.kind, year: Number(p.year) || 0, topics: p.topics || [], title: plain(p.title), authors: plain(p.authors), venue: plain(p.venue),
-      place: place(p), link: linkOf(p), label: labelOf(p), code: codeOf(p),
+      place: place(p), link: linkOf(p), label: labelOf(p), code: codeOf(p), video: videoOf(p.video) && safe(address(p.video)),
     } satisfies Paper).filter(([, v]) => v !== ''),
   ) as unknown as Paper;
 /** 최신 연도부터, 같은 해에서는 나중에 적은 것이 먼저. 연도가 없으면(게재 예정) 맨 앞 */

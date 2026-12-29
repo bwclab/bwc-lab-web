@@ -11,7 +11,7 @@ export const read = (root: HTMLElement) => {
   const papers = rows.map((e, id) => ({
     id, kind: e.dataset.kind, year: Number(text(e.closest('.year')!.querySelector('h2'))) || 0, topics: e.dataset.topics?.split(' ') ?? [],
     title: text(e.querySelector('.name')), authors: [text(e.querySelector('.authors')), e.dataset.also ?? ''] as [string, string], venue: text(e.querySelector('.where span')),
-    label: text(e.querySelector('.doi')), code: text(e.querySelector('.code')),
+    label: text(e.querySelector('.doi')), code: text(e.querySelector('.code')), video: text(e.querySelector('.watch')),
   }));
   /** 줄 옆의 종류 이름 */
   const signs = rows.map((e) => (e.dataset.kind ? e.querySelector('.side')!.firstElementChild : null));

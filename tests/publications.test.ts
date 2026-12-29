@@ -33,7 +33,7 @@ test('화면의 줄에서 읽은 논문으로 고른 결과가 내용의 논문�
   // 저자를 두 언어로 적은 논문이 내용에 없으면 저자로 찾는 것은 아래의 테스트에서만 본다
   const lab = load('content'), by = lab.papers.findIndex((p) => Array.isArray(p.authors) && p.authors.every((s) => WORD.test(s)));
   const names = by < 0 ? [] : typed(lab.papers[by]!.authors as [string, string], lab.papers[by]!.year);
-  const words = ['', 'otfs', ...names, '2019', '10.1109', 'https://doi.org/10.1109/LWC', '코드', 'code', '국내', '한국통신학회', 'IEEE', 'ㅊ', 'multi-user', '간섭 noma', '0', 'zzz'];
+  const words = ['', 'otfs', ...names, '2019', '10.1109', 'https://doi.org/10.1109/LWC', '코드', 'code', '영상', 'video', '국내', '한국통신학회', 'IEEE', 'ㅊ', 'multi-user', '간섭 noma', '0', 'zzz'];
   const [one, other] = [lab.topics[0]!.id, lab.topics.at(-1)!.id];
   for (const lang of LANGS) {
     const look = both(lab, lang);
@@ -48,14 +48,21 @@ test('화면의 줄에서 읽은 논문으로 고른 결과가 내용의 논문�
 test('이 언어의 화면에 없는 다른 언어의 제목, 저자, 학술지와 줄 옆의 표시도 찾는다', () => {
   const papers: RawPaper[] = [
     { title: { en: 'A “new” way & more', ko: '새로운 방법' }, authors: { en: 'A. Bcd', ko: '가나단' }, venue: { en: 'Some Journal', ko: '어떤 학회지' }, kind: 'dom-journal', year: 2020, doi: '10.1000/x.1', code: 'https://example.org/c' },
-    { title: '한 언어로만', kind: 'gone' }, { title: 'Naïve <b>', url: 'https://www.example.org/p', kind: 'intl-conf', year: 2020 },
+    { title: '한 언어로만', kind: 'gone' }, { title: 'Naïve <b>', url: 'https://www.example.org/p', kind: 'intl-conf', year: 2020, video: 'https://youtu.be/aB3_-xYz901' },
   ];
   const lab = labOf({ papers }); // 놓이는 순서: 연도가 없는 것, 그다음은 적은 차례의 거꾸로
   for (const lang of LANGS) {
     const look = both(lab, lang), found = (query: string) => { const [seen, meant] = look({ query }); assert.deepEqual(seen, meant, `${lang} ${query}`); return seen!.years.flatMap((y) => y.papers.map(([id]) => id)); };
     for (const q of ['new way', '새로운', 'bcd', '가나', 'some journal', '학회지', '10.1000/x.1', 'https://doi.org/10.1000/X.1', '코드', 'code 2020', ...typed(['A. Bcd', '가나단'], 2020)]) assert.deepEqual(found(q), [2], q);
-    assert.deepEqual([found('naive b'), found('example.org'), found('언어'), found('gone'), found('없는 말')], [[1], [1], [0], [], []]);
+    assert.deepEqual([found('naive b'), found('example.org'), found('언어'), found('gone'), found('없는 말'), found('영상'), found('video 2020')], [[1], [1], [0], [], [], [1], [1]]);
   }
+});
+
+test('논문 옆의 코드와 영상은 있는 것만 한 줄에 나온다', () => {
+  const code = 'https://example.org/c', video = 'https://youtu.be/aB3_-xYz901', side = (lang: 'en' | 'ko', some: object) => all(page(lang, { papers: [{ title: 'T', ...some }] }, HERE), /<div class="side">(.*?)<\/div>/g)[0];
+  const [c, v] = [`<a class="code" href="${code}" aria-label="T 코드">코드</a>`, `<a class="watch" href="${video}" aria-label="T 영상">영상</a>`];
+  assert.deepEqual([{}, { code }, { video }, { code, video }].map((some) => side('ko', some)), ['', `<span>${c}</span>`, `<span>${v}</span>`, `<span>${c}${v}</span>`]);
+  assert.equal(side('en', { video }), `<span><a class="watch" href="${video}" aria-label="Video of T">Video</a></span>`);
 });
 
 test('처음 모습: HTML에는 논문이 모두 있고, 앞의 해들 뒤의 해는 가려 두며 더 보기에 그 수가 있다', () => {

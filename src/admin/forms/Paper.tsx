@@ -1,12 +1,12 @@
 import type { ReactNode } from 'react';
-import { LIMITS } from '../../lab/rules.ts';
+import { LIMITS, urlIn } from '../../lab/rules.ts';
 import type { RawPaper } from '../../lab/types.ts';
 import { KINDS } from '../../site/copy.ts';
 import type { Content } from '../types.ts';
 import { nameOf } from '../edit.ts';
 import { Chips, Group, idOf, Line, One, Pair, useEdit, Year } from '../fields.tsx';
 import { Head, Remove } from './parts.tsx';
-import { isCode, linkIn, wrongLink } from './values.ts';
+import { isCode, linkIn, notVideo, wrongLink } from './values.ts';
 
 const MOST = LIMITS.papers;
 const SORTS = [...KINDS.map((k) => [k.id, k.many[1]] as const), ['code', '코드'] as const];
@@ -44,10 +44,16 @@ export const PaperForm = ({ paper: p, back, remove }: { paper: Content['papers']
         <Year path={`${at}/year`} value={p.year} note={code ? '' : '비워 두면 "게재 예정"으로 나옵니다.'} onChange={(year) => change({ year }, 'year')} />
         <One path={`${at}/link`} label="DOI 또는 주소" value={link} spellCheck={false} note={wrongLink(link)} onChange={(t) => change(linkIn(t), 'link')} />
         {!code && (
-          <One
-            path={`${at}/code`} label="코드 주소" value={p.code || ''} inputMode="url" spellCheck={false}
-            note={p.code && !isCode(p.code) ? 'https://로 시작하는 주소를 적습니다.' : '논문의 코드를 올린 주소입니다. 비우면 나오지 않습니다.'} onChange={(t) => change({ code: t.trim() }, 'code')}
-          />
+          <>
+            <One
+              path={`${at}/code`} label="코드 주소" value={p.code || ''} inputMode="url" spellCheck={false}
+              note={p.code && !isCode(p.code) ? 'https://로 시작하는 주소를 적습니다.' : '논문의 코드를 올린 주소입니다. 비우면 나오지 않습니다.'} onChange={(t) => change({ code: t.trim() }, 'code')}
+            />
+            <One
+              path={`${at}/video`} label="영상 주소" value={urlIn(p.video)} inputMode="url" spellCheck={false}
+              note={notVideo(p.video) || '논문의 내용을 보여 주는 유튜브 영상의 주소입니다. 비우면 나오지 않습니다.'} onChange={(t) => change({ video: t.trim() }, 'video')}
+            />
+          </>
         )}
       </div>
       <Chips

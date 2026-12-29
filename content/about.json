@@ -79,6 +79,7 @@
   "capstones": [
     {
       "what": "Stand-alone Indoor positioning",
+      "text": { "en": "IEMEK Journal of Embedded Systems and Applications, 2014", "ko": "대한임베디드공학회논문지, 2014" },
       "url": "https://www.youtube.com/watch?v=8JhrfOnMJ8w"
     },
     {

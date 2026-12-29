@@ -8,7 +8,7 @@ export function library(papers, kinds, topics) {
   const tail = ',ㄱ,ㄲ,ㄱㅅ,ㄴ,ㄴㅈ,ㄴㅎ,ㄷ,ㄹ,ㄹㄱ,ㄹㅁ,ㄹㅂ,ㄹㅅ,ㄹㅌ,ㄹㅍ,ㄹㅎ,ㅁ,ㅂ,ㅂㅅ,ㅅ,ㅆ,ㅇ,ㅈ,ㅊ,ㅋ,ㅌ,ㅍ,ㅎ'.split(',');
   const letters = (c) => { const n = c.charCodeAt(0) - 44032; return lead[Math.floor(n / 588)] + vowel[Math.floor((n % 588) / 28)] + tail[n % 28]; };
   const plain = (s) => s.normalize('NFC').replace(/[가-힣]/g, letters).replace(/[\u00C0-\u024F\u1E00-\u1EFF]/g, (c) => c.normalize('NFD').replace(/[\u0300-\u036F]/g, '')).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
-  const texts = papers.map((p) => plain([p.title, p.authors, p.venue, p.year, p.label, p.code && 'code 코드'].flat().join(' ')));
+  const texts = papers.map((p) => plain([p.title, p.authors, p.venue, p.year, p.label, p.code && 'code 코드', p.video && 'video 영상'].flat().join(' ')));
 
   // now: { kind, topic, query, all, turn } as chosen so far. set(next) changes it.
   return (now, set, en) => {

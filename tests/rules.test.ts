@@ -89,6 +89,12 @@ test('논문의 코드로 이 사이트의 파일도 받는다', () => {
   assert.equal(check({ ...empty, papers: [{ id: 'p', title: 'T', kind: 'intl-journal', year: 2020, url: '/content/code/a.zip' }] }).length, 1); // 논문의 주소는 다른 사이트의 것만
 });
 
+test('논문의 영상은 유튜브의 영상 하나를 가리키는 주소인지 살핀다', () => {
+  const said = (video: unknown) => check({ ...empty, papers: [{ id: 'p', title: 'T', kind: 'intl-journal', year: 2020, video: video as string }] });
+  for (const v of [undefined, null, '', ' ', 'https://youtu.be/aB3_-xYz901', 'youtu.be/aB3_-xYz901', { toString: null }]) assert.deepEqual(said(v), [], JSON.stringify(v));
+  for (const v of ['https://example.org/a', 'https://www.youtube.com/@name']) assert.deepEqual(said(v), [`paper p.video: "${v}" is not a video on YouTube, so the link is not shown`]);
+});
+
 test('코드 파일의 주소에는 앞에 /가 붙고, 그림이나 코드가 public/에 없거나 이름의 대소문자가 다르면 알려 준다', (t) => {
   const warn = t.mock.method(console, 'warn', () => {}), dir = fs.mkdtempSync(path.join(os.tmpdir(), 'content-'));
   t.after(() => fs.rmSync(dir, { recursive: true }));

@@ -14,7 +14,8 @@
 .bwc .side { display: flex; flex-direction: column; font-size: 15px; line-height: 25px; text-align: right; }
 .bwc .side a { text-decoration: none; }
 .bwc .side .doi { color: var(--bwc-sub); }
-.bwc .side .code { font-weight: 500; color: var(--bwc-blue); }
+.bwc .side :is(.code, .watch) { font-weight: 500; color: var(--bwc-blue); }
+.bwc .side .code + .watch { margin-left: 16px; } /* 영상 링크는 시안에 없다. 코드가 있으면 그 옆에 놓인다 */
 .bwc .entry a { transition: color .2s; }
 .bwc .entry a:hover, .bwc .entry:has(.name:hover) .doi { color: var(--bwc-blue); }
 .bwc .side a:hover, .bwc .entry:has(.name:hover) .doi { text-decoration: underline; text-underline-offset: 3px; }

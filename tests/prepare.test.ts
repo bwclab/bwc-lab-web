@@ -90,6 +90,12 @@ test('논문의 코드는 다른 사이트의 주소이거나 이 사이트에 �
   for (const v of WRONG) assert.equal(code(v), undefined, v);
 });
 
+test('논문의 영상은 유튜브의 영상 하나를 가리키는 주소일 때만 링크가 된다', () => {
+  const video = (v: unknown) => entries([{ title: 'T', video: v as string }])[0]!.video, id = 'aB3_-xYz901', url = 'https://www.youtube.com/watch?v=' + id;
+  assert.deepEqual([url, ` youtu.be/${id}?t=90 `].map(video), [url, `https://youtu.be/${id}?t=90`]);
+  for (const v of [undefined, null, 'https://www.youtube.com/@name', url + '/more', 'https://example.org/' + id, { ko: url }, [url], 5, { toString: null }, ...WRONG]) assert.equal(video(v), undefined, JSON.stringify(v));
+});
+
 test('전화번호는 한국어 화면에 국내, 영어 화면에 해외에서 거는 번호로 나온다', () => {
   const phone = (v: string) => lab({ contact: { phone: v } }).contact.phone;
   for (const v of ['053-810-3516', '(053) 810 3516', '0538103516', '+82 53 810 3516']) assert.deepEqual(phone(v), { shown: ['+82-53-810-3516', '053-810-3516'], to: 'tel:+82538103516' });
