@@ -44,6 +44,7 @@ export const WORDS = {
     apply: ['How to apply', '지원 방법'],
     send: ['Documents', '서류'],
     until: ['Deadline', '기한'],
+    course: ['Position', '구분'],
     department: ['Department', '학과'],
     degree: ['Degree', '학위'],
     affiliation: ['Affiliation', '소속'],

@@ -83,29 +83,49 @@ test('수정 화면의 제목 옆 인원도 졸업생을 빼고 센다', () => {
   assert.deepEqual([count([...PEOPLE, left]), count([left])], [['3명'], ['0명']]);
 });
 
-test('졸업생의 학위와 소속은 카드의 한 줄과 팝업의 표에 나온다', () => {
+/** 명단에서 그 사람의 자리 */
+const card = (html: string, id: string) => html.match(new RegExp(`<li class="peer" id="who-${id}".*?</li>`))![0];
+/** 표의 줄마다 이름과 값 */
+const rows = (its: string) => [...its.matchAll(/<dt>(.*?)<\/dt><dd[^>]*>(.*?)<\/dd>/g)].map(([, name, value]) => `${name} ${value!.replace(/<[^>]+>/g, '')}`);
+
+test('구성원은 제목이 위에 있고 명단이 페이지의 폭을 다 쓴다. 다른 부분은 제목이 왼쪽에 있다', () => {
+  for (const people of [PEOPLE, []]) assert.deepEqual([...draw('ko', people).matchAll(/<section id="([\w-]+)" data-part="".*?<div class="(part[^"]*)"/g)].filter((m) => m[2]!.includes('over')).map((m) => m[1]), ['members']);
+});
+
+test('명단의 한 사람은 사진, 이름, 표의 순서이고, 표에는 구분과 아는 것이 나온다. 링크는 팝업에만 있다', () => {
+  const ko = draw('ko', PEOPLE), en = draw('en', PEOPLE);
+  for (const id of ['a', 'b', 'c']) assert.match(card(ko, id), /^<li [^>]*><div class="tile">.*?<\/div><div class="its"><p class="named"><a class="into"[^>]*>[^<]+<\/a><\/p><dl class="table inside">.*<\/dl><\/div><\/li>$/);
+  assert.deepEqual(['a', 'b', 'c'].map((id) => rows(card(ko, id))), [['구분 박사과정', '학과 컴퓨터학부', '이메일 a@example.org'], ['구분 석사과정'], ['구분 박사후연구원', '이메일 c@example.org']]);
+  assert.deepEqual(['a', 'b', 'c'].map((id) => rows(card(en, id))), [['Position PhD student', 'Department Computing', 'Email a@example.org'], ['Position Master’s student'], ['Position Postdoctoral researcher', 'Email c@example.org']]);
+});
+
+test('졸업생의 학위와 소속은 명단과 팝업의 표에 나오고, 명단에 구분은 없다', () => {
   const left: RawMember[] = [
     { id: 'x', name: '이몽룡', course: 'alumni', department: { en: 'Computing', ko: '컴퓨터학부' }, degree: 'ms', affiliation: { en: 'Example Co.', ko: '보기전자 연구소' }, email: 'x@example.org' },
     { id: 'y', name: '심청', course: 'alumni', degree: 'phd' },
     { id: 'z', name: '임꺽정', course: 'alumni', affiliation: '보기대학교' },
+    { id: 'v', name: '성춘향', course: 'alumni' },
     { id: 'w', name: '홍길동', course: 'ms', degree: 'bs', affiliation: '보기전자' }, // 졸업생이 아니면 나오지 않는다
-  ], ids = left.map((m) => m.id), text = (s = '') => s.replace(/<[^>]+>/g, '');
-  const card = (html: string, id: string) => html.match(new RegExp(`<li class="peer" id="who-${id}".*?</li>`))![0];
-  const lines = (html: string) => ids.map((id) => all(card(html, id), /<p class="place"[^>]*>(.*?)<\/p>/g).map(text));
-  const rows = (html: string) => ids.map((id) => [...inside(html, id).matchAll(/<dt>(.*?)<\/dt><dd[^>]*>(.*?)<\/dd>/g)].map(([, name, value]) => `${name} ${text(value)}`));
-  const ko = draw('ko', left), en = draw('en', left);
-  assert.deepEqual(lines(ko), [['컴퓨터학부', '석사, 보기전자 연구소'], ['박사'], ['보기대학교'], []]);
-  assert.deepEqual(lines(en), [['Computing', 'MS, Example Co.'], ['PhD'], ['보기대학교'], []]);
-  assert.deepEqual(rows(ko), [['학과 컴퓨터학부', '학위 석사', '소속 보기전자 연구소', '이메일 x@example.org'], ['학위 박사'], ['소속 보기대학교'], []]);
-  assert.deepEqual(rows(en), [['Department Computing', 'Degree MS', 'Affiliation Example Co.', 'Email x@example.org'], ['Degree PhD'], ['Affiliation 보기대학교'], []]);
-  // 수정 화면에서 누르면 그 칸이 열린다
-  const edit = draw('ko', left, undefined, true);
-  for (const [html, tag] of [[card(edit, 'x'), 'span'], [inside(edit, 'x'), 'dd']] as const) assert.deepEqual(all(html, new RegExp(`<${tag} data-edit="member/x/(degree|affiliation)"`, 'g')), ['degree', 'affiliation']);
+  ];
+  const ko = draw('ko', left), en = draw('en', left), known = (html: string) => ['x', 'y', 'z', 'v'].map((id) => rows(inside(html, id)));
+  assert.deepEqual(known(ko), [['학과 컴퓨터학부', '학위 석사', '소속 보기전자 연구소', '이메일 x@example.org'], ['학위 박사'], ['소속 보기대학교'], []]);
+  assert.deepEqual(known(en), [['Department Computing', 'Degree MS', 'Affiliation Example Co.', 'Email x@example.org'], ['Degree PhD'], ['Affiliation 보기대학교'], []]);
+  for (const html of [ko, en]) assert.deepEqual(['x', 'y', 'z', 'v'].map((id) => rows(card(html, id))), known(html));
+  assert.deepEqual([rows(card(ko, 'w')), rows(inside(ko, 'w'))], [['구분 석사과정'], []]);
+  assert.doesNotMatch(card(ko, 'v'), /<dl/); // 이름만 있는 졸업생
+});
+
+test('수정 화면에서 명단의 이름과 항목을 누르면 그 칸이 열린다', () => {
+  const left: RawMember = { id: 'x', name: '이몽룡', course: 'alumni', degree: 'ms', affiliation: '보기전자' }, html = draw('ko', [...PEOPLE, left], undefined, true);
+  const at = (id: string) => [...card(html, id).matchAll(/<(\w+)[^>]*? data-edit="([^"]+)"/g)].map((m) => m[1] + ' ' + m[2]);
+  assert.deepEqual(at('a'), ['li member/a', 'div member/a/photo', 'p member/a/name', 'dd member/a/course', 'dd member/a/department', 'dd member/a/email']);
+  assert.deepEqual(at('x'), ['li member/x', 'div member/x/photo', 'p member/x/name', 'dd member/x/degree', 'dd member/x/affiliation']);
+  assert.deepEqual(all(inside(html, 'x'), /<dd data-edit="member\/x\/(\w+)"/g), ['degree', 'affiliation']);
 });
 
 test('긴 소속은 좁은 칸에서 괄호 앞과 붙임표에서 나뉜다', () => {
   const html = draw('ko', [{ id: 'x', name: '이몽룡', course: 'alumni', affiliation: '(주)보기-이노와이어리스(Example-Innowireless)' }]);
-  assert.equal(html.split('>(주)보기-이노와이어리스<wbr/>(Example-Innowireless)<').length, 3); // 카드와 팝업
+  assert.equal(html.split('>(주)보기-이노와이어리스<wbr/>(Example-Innowireless)<').length, 3); // 명단과 팝업
 });
 
 test('학위와 소속의 칸은 졸업생에게만 있다', () => {

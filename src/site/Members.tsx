@@ -1,11 +1,9 @@
-// 구성원: 카드 하나에 과정마다 명단이 있다. 한 사람을 누르면 그 사람의 팝업(Popup.tsx)이 열린다.
+// 구성원: 페이지의 폭을 다 쓰는 명부에 과정마다 명단이 있다. 한 사람을 누르면 그 사람의 팝업(Popup.tsx)이 열린다.
 import type { Member } from '../lab/types.ts';
 import { WORDS } from './copy.ts';
-import { Mail, Nothing, Part, Under } from './parts.tsx';
+import { Mail, Nothing, Part, Table, Under } from './parts.tsx';
 import { paths } from './paths.ts';
-import { joined, marks, parted, pick, whole, type View } from './view.tsx';
-
-const WIDE = 5; // 카드에서 한 줄에 놓이는 사람 수
+import { marks, parted, pick, whole, type View } from './view.tsx';
 
 export type One = Pick<View, 'lang' | 'edit'> & { member: Member };
 
@@ -17,35 +15,44 @@ export const MemberPhoto = ({ member: m, lang, edit, now }: One & { now?: boolea
   </div>
 );
 
-const Peer = ({ member: m, lang, edit }: One) => {
+/** 한 사람에 대해 아는 것. 모르는 것은 빠진다. 명단과 팝업이 같은 줄을 쓴다 */
+export const factsOf = ({ member: m, lang, edit }: One) => {
+  const at = (field: string) => marks(edit)(`member/${m.id}/${field}`);
+  return [
+    ...(m.department ? [{ name: WORDS.department, at: at('department'), value: whole(pick(lang, m.department)) }] : []),
+    ...(m.degree ? [{ name: WORDS.degree, at: at('degree'), value: pick(lang, m.degree) }] : []),
+    ...(m.affiliation ? [{ name: WORDS.affiliation, at: at('affiliation'), value: parted(pick(lang, m.affiliation)) }] : []),
+    ...(m.email ? [{ name: WORDS.email, at: at('email'), value: <Mail address={m.email} /> }] : []),
+  ];
+};
+
+/** 왼쪽에 사진, 오른쪽에 이름과 아는 것 */
+const Peer = ({ member: m, lang, edit, alumni }: One & { alumni: boolean }) => {
   const at = (field = '') => marks(edit)(`member/${m.id}${field}`);
-  const degree = m.degree && <span {...at('/degree')}>{pick(lang, m.degree)}</span>, affiliation = m.affiliation && <span {...at('/affiliation')}>{parted(pick(lang, m.affiliation))}</span>;
+  const facts = [...(alumni ? [] : [{ name: WORDS.course, at: at('/course'), value: pick(lang, m.course) }]), ...factsOf({ member: m, lang, edit })];
   return (
     <li className="peer" id={'who-' + m.id} {...at()}>
       <MemberPhoto member={m} lang={lang} edit={edit} />
-      <p className="named" {...at('/name')}><a className="into" aria-haspopup="dialog" href={paths.member(lang, m.id)}>{pick(lang, m.name)}</a></p>
-      {m.department && <p className="place" {...at('/department')}>{whole(pick(lang, m.department))}</p>}
-      {(degree || affiliation) && <p className="place">{joined(degree, degree && affiliation ? ', ' : '', affiliation)}</p>}
-      {m.email && <p className="post" {...at('/email')}><Mail address={m.email} /></p>}
+      <div className="its">
+        <p className="named" {...at('/name')}><a className="into" aria-haspopup="dialog" href={paths.member(lang, m.id)}>{pick(lang, m.name)}</a></p>
+        {facts.length > 0 && <Table lang={lang} rows={facts} inside />}
+      </div>
     </li>
   );
 };
 
 export const Members = ({ lab: { members }, lang, edit }: View) => {
-  if (!members.length) return <Part lang={lang} id="members"><Nothing lang={lang} /></Part>;
+  if (!members.length) return <Part lang={lang} id="members" over><Nothing lang={lang} /></Part>;
   const count = members.reduce((n, l) => (l.id === 'alumni' ? n : n + l.people.length), 0); // 지금 있는 사람만 센다
   return (
-    <Part lang={lang} id="members" more={count > 0 && <Under>{pick(lang, WORDS.people(count))}</Under>}>
-      <div className="roster" data-in="" data-stay="">
-        <div className="groups">
-          {/* n<사람 수>: 사람이 적은 명단은 한 줄에 함께 놓인다 */}
-          {members.map((l) => (
-            <section className={`group n${Math.min(WIDE, l.people.length)}`} key={l.id} {...marks(edit)('members/' + l.id)}>
-              <h3><span>{pick(lang, l.name)}<span>{` ${l.people.length}`}</span></span></h3>
-              <ul>{l.people.map((m) => <Peer key={m.id} member={m} lang={lang} edit={edit} />)}</ul>
-            </section>
-          ))}
-        </div>
+    <Part lang={lang} id="members" over more={count > 0 && <Under>{pick(lang, WORDS.people(count))}</Under>}>
+      <div className="roster">
+        {members.map((l) => (
+          <section className="group" key={l.id} data-in="" data-stay="" {...marks(edit)('members/' + l.id)}>
+            <h3><span>{pick(lang, l.name)}<span>{` ${l.people.length}`}</span></span></h3>
+            <ul>{l.people.map((m) => <Peer key={m.id} member={m} lang={lang} edit={edit} alumni={l.id === 'alumni'} />)}</ul>
+          </section>
+        ))}
       </div>
     </Part>
   );

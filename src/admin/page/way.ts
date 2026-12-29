@@ -31,7 +31,7 @@ const OWN = ['education', 'career', 'activities']; // 지도교수의 것 가운
 export const wayTo = ({ path, topic }: Want, content: RawContent, lab: Lab, here: Place, found: () => boolean, fresh: boolean): Place | null => {
   const [kind, id = '', part] = path.split('/'), { page, who } = here, there = page.view === 'home';
   const to = (next: Page): Place | null => (samePage(page, next) ? null : { page: next, who: '' }), has = (t: string) => hasPage(lab, { view: 'topic', id: t }), open = (t: string) => to({ view: 'topic', id: t });
-  // 구성원은 팝업을 연 채로 고친다. 사람이 닫은 뒤에는 카드에 나오지 않는 칸을 고칠 때만 다시 연다
+  // 구성원은 팝업을 연 채로 고친다. 사람이 닫은 뒤에는 명단에 나오지 않는 칸을 고칠 때만 다시 연다
   if (kind === 'member') {
     const next = part && peopleOf(lab).some((m) => m.id === id) && (fresh || who === id || part === 'links') ? id : '';
     return there && next === who ? null : { page: HOME, who: next };

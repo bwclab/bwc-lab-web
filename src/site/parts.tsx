@@ -18,9 +18,9 @@ export const Slot = ({ lang, label, ...at }: { lang: Lang; label: Pair } & Marks
 /** 부분의 제목 아래에 놓이는 짧은 글 */
 export const Under = ({ children, ...at }: { children: ReactNode } & Marks) => <p className="under" {...at}>{children}</p>;
 
-/** 왼쪽에 제목, 오른쪽에 내용. more: 제목 아래에 놓이는 것. first: 파란 카드 바로 아래의 부분(선이 없음) */
-export const Beside = ({ title, more, first, children }: { title: string; more?: ReactNode; first?: boolean; children: ReactNode }) => (
-  <div className={first ? 'part first' : 'part'} {...(first ? { 'data-stay': '' } : {})}>
+/** 왼쪽에 제목, 오른쪽에 내용. more: 제목 아래에 놓이는 것. first: 파란 카드 바로 아래의 부분(선이 없음). over: 제목을 위에 두고 내용이 페이지의 폭을 다 쓴다 */
+export const Beside = ({ title, more, first, over, children }: { title: string; more?: ReactNode; first?: boolean; over?: boolean; children: ReactNode }) => (
+  <div className={first ? 'part first' : over ? 'part over' : 'part'} {...(first ? { 'data-stay': '' } : {})}>
     <div className="left">
       <h2 data-in="">{title}</h2>
       {more}
@@ -30,10 +30,10 @@ export const Beside = ({ title, more, first, children }: { title: string; more?:
 );
 
 /** 메뉴의 한 부분. id: copy.ts의 NAV에 있는 것 */
-export const Part = ({ lang, id, more, children }: { lang: Lang; id: string; more?: ReactNode; children: ReactNode }) => (
+export const Part = ({ lang, id, more, over, children }: { lang: Lang; id: string; more?: ReactNode; over?: boolean; children: ReactNode }) => (
   <section id={id} data-part="" tabIndex={-1}>
     <div className="line" data-in="line" />
-    <Beside title={pick(lang, NAV.find((n) => n.id === id)!.name)} more={more}>{children}</Beside>
+    <Beside title={pick(lang, NAV.find((n) => n.id === id)!.name)} more={more} over={over}>{children}</Beside>
   </section>
 );
 

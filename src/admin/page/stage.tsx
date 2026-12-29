@@ -117,12 +117,12 @@ const picked = (): Partial<Chosen> => ({ kind: one('.sub[aria-selected="true"]')
 const go = ({ page, who, list }: Place) => {
   const { lang, page: now } = here();
   outline.owe(true);
-  if (samePage(now, page)) { outline.measure(); outline.owe(true); } // 팝업이 뜨기 전에 카드의 그 칸부터 보이게 한다
+  if (samePage(now, page)) { outline.measure(); outline.owe(true); } // 팝업이 뜨기 전에 명단의 그 칸부터 보이게 한다
   else { mount(paths.of(lang, page)); outline.halt(); }
   if (page.view === 'publications') pickList(list);
   meet(who);
   const card = who && document.getElementById('who-' + who);
-  if (card) { // 카드도 창에 다 들어오게 한다
+  if (card) { // 명단의 그 사람도 창에 다 들어오게 한다
     const { top, bottom, height } = card.getBoundingClientRect(), low = outline.edge() + 24;
     if (top < low || bottom > innerHeight - 24) { site!.walk.put(card, Math.max(low, (innerHeight - height) / 2)); outline.halt(); }
   }

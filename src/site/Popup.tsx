@@ -5,10 +5,10 @@ import { peopleOf } from '../lab/pages.ts';
 import type { Profile as Link } from '../lab/types.ts';
 import { WORDS } from './copy.ts';
 import { GLOBE, SHAPES } from './icons.ts';
-import { MemberPhoto, type One } from './Members.tsx';
-import { Mail, Table } from './parts.tsx';
+import { factsOf, MemberPhoto, type One } from './Members.tsx';
+import { Table } from './parts.tsx';
 import { paths } from './paths.ts';
-import { marks, parted, pick, whole, type View } from './view.tsx';
+import { marks, pick, type View } from './view.tsx';
 
 const Emblem = ({ mark }: { mark: string }) => {
   const shape = SHAPES[mark], [size, d] = shape ?? GLOBE;
@@ -34,10 +34,7 @@ const Site = ({ link, lang }: { link: Link } & Pick<One, 'lang'>) => {
 const Profile = ({ member: m, lang, edit, now }: One & { now?: boolean }) => {
   const at = (field = '') => marks(edit)(`member/${m.id}${field}`);
   const known = [
-    ...(m.department ? [{ name: WORDS.department, at: at('/department'), value: whole(pick(lang, m.department)) }] : []),
-    ...(m.degree ? [{ name: WORDS.degree, at: at('/degree'), value: pick(lang, m.degree) }] : []),
-    ...(m.affiliation ? [{ name: WORDS.affiliation, at: at('/affiliation'), value: parted(pick(lang, m.affiliation)) }] : []),
-    ...(m.email ? [{ name: WORDS.email, at: at('/email'), value: <Mail address={m.email} /> }] : []),
+    ...factsOf({ member: m, lang, edit }),
     ...(m.links.length ? [{ name: WORDS.links, at: at('/links'), value: <span className="sites">{m.links.map((l) => <Site key={l.to[0]} link={l} lang={lang} />)}</span> }] : []),
   ];
   return (

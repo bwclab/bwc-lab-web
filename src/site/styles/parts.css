@@ -6,6 +6,9 @@
 .bwc .part { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 40px; padding-top: 32px; }
 .bwc .part.first { margin-top: 56px; padding-top: 0; }
 .bwc .left { position: sticky; top: 102px; align-self: start; }
+/* over: 제목이 위에 있고 내용이 페이지의 폭을 다 쓴다 */
+.bwc .part.over { display: block; }
+.bwc .over .left { position: static; margin-bottom: 36px; }
 .bwc .left h2 { margin: 0; font-size: 34px; font-weight: 600; line-height: 1.25; letter-spacing: -0.026em; }
 .bwc .right { container-type: inline-size; min-width: 0; }
 .bwc .under { margin: 6px 0 0; color: var(--bwc-sub); }

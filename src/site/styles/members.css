@@ -1,55 +1,64 @@
-/* 구성원의 카드. 사람이 적은 명단은 한 줄에 함께 놓이고, 그 줄의 명단 이름과 사진은 높이를 맞춘다(subgrid). --n: 명단이 차지하는 칸 */
-.bwc .roster { padding: 34px 40px 40px; border-radius: 20px; background: var(--bwc-card); }
-.bwc .groups { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); column-gap: 20px; margin-bottom: -40px; }
-.bwc .group { display: grid; grid-row: span 2; grid-column: span var(--n); grid-template: subgrid / subgrid; margin-bottom: 40px; }
-.bwc .n1 { --n: 1; }
-.bwc .n2 { --n: 2; }
-.bwc .n3 { --n: 3; }
-.bwc .n4 { --n: 4; }
-.bwc .n5 { --n: 5; }
-.bwc .group h3 { grid-column: 1 / -1; align-self: end; margin: 0 0 16px; padding-bottom: 12px; border-bottom: 1px solid var(--bwc-rule); font-size: 17px; font-weight: 600; line-height: 26px; }
+/* 구성원의 명부. 과정마다 이름과 명단이 있고, 한 사람은 왼쪽에 사진, 오른쪽에 이름과 아는 것이 놓인다. --in: 한 줄에 놓이는 사람 수, --photo: 사진의 폭 */
+.bwc .roster { --in: 3; --apart: 24px; --photo: 120px; }
+.bwc .group + .group { margin-top: 44px; }
+.bwc .group h3 { margin: 0; padding-bottom: 12px; border-bottom: 1px solid var(--bwc-rule); font-size: 17px; font-weight: 600; line-height: 26px; }
 .bwc .group h3 > span { display: block; }
 .bwc .group h3 span span { font-weight: 400; white-space: nowrap; color: var(--bwc-sub); }
-.bwc .group ul { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-content: start; row-gap: 28px; margin: 0; padding: 0; list-style: none; }
-/* 사파리: 칸을 두 번 이어받으면 사진의 높이를 잘못 세어 줄 아래가 빈다. 명단 안에서 같은 폭으로 다시 나눈다. 조건은 사파리만 아는 속성이다 */
-@supports (hanging-punctuation: first) {
-  .bwc .group { grid-template-columns: minmax(0, 1fr); column-gap: inherit; }
-  .bwc .group ul { grid-template-columns: repeat(var(--n), minmax(0, 1fr)); column-gap: inherit; }
-}
+.bwc .group ul { display: grid; grid-template-columns: repeat(var(--in), minmax(0, 1fr)); column-gap: var(--apart); margin: 0; padding: 0; list-style: none; }
 
-.bwc .peer { position: relative; min-width: 0; }
+.bwc .peer { position: relative; display: grid; grid-template-columns: var(--photo) minmax(0, 1fr); align-items: start; gap: 20px; padding: 24px 0; }
+/* 줄과 줄 사이의 선은 줄의 첫 사람이 명단의 폭만큼 긋는다. 사람이 모자란 줄에서도 끝까지 이어진다 */
+.bwc .peer::before { position: absolute; top: 0; left: 0; width: 100cqi; height: 1px; background: var(--bwc-line); }
+.bwc .peer:nth-child(3n + 4)::before { content: ''; }
+.bwc .peer .into::after { inset: 12px -12px; border-radius: 16px; }
+.bwc .named { margin: 0; font-size: 20px; font-weight: 600; line-height: 28px; letter-spacing: -0.012em; text-wrap: balance; }
+.bwc .named .into { display: inline-block; color: inherit; }
+.bwc .peer .table { --wide: 44px; --gap: 12px; margin-top: 8px; }
+.bwc .peer .table:lang(en) { --wide: 84px; }
+.bwc .peer .fact { grid-template-columns: var(--wide) minmax(0, 1fr); gap: var(--gap); padding: 0; border: 0; font-size: 15px; line-height: 22px; }
+.bwc .peer .fact + .fact { margin-top: 4px; }
+.bwc .peer dt { font-weight: 400; color: var(--bwc-sub); }
+.bwc .peer dd a { position: relative; z-index: 1; }
+
 .bwc .tile { position: relative; container-type: inline-size; display: grid; place-items: center; overflow: hidden; aspect-ratio: 4 / 5; }
-.bwc .peer .tile { border-radius: 16px; background: var(--bwc-tile); }
+.bwc .peer .tile { border-radius: 12px; background: var(--bwc-card); }
 .bwc .tile img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 25%; }
 .bwc .tile, .bwc .tile img { transition: background-color .25s, transform .6s var(--ease); }
 .bwc .tile .empty { font-size: 15px; color: var(--bwc-sub); }
 .bwc .letters { font-size: clamp(15px, 13cqi, 40px); font-weight: 600; line-height: 1; letter-spacing: -0.02em; color: var(--bwc-blue); }
-.bwc .named { margin: 12px 0 0; font-size: 17px; font-weight: 600; line-height: 24px; }
-.bwc .named .into { display: inline-block; color: inherit; }
-.bwc .place, .bwc .post { margin: 3px 0 0; font-size: 15px; line-height: 22px; }
-.bwc .place { color: var(--bwc-sub); }
-.bwc .named, .bwc .place { text-wrap: balance; }
-.bwc .post a { position: relative; z-index: 1; }
+.bwc .peer .letters { font-size: 20px; }
 @media (hover: hover) {
   .bwc .peer:hover .tile { background: var(--bwc-well); }
   .bwc .peer:hover .tile img { transform: scale(1.04); }
   .bwc .peer:hover .into { color: var(--bwc-blue); }
 }
 
-@container (max-width: 859.98px) {
-  .bwc .groups { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .bwc .n5 { --n: 4; }
+@container (max-width: 1159.98px) {
+  .bwc .roster { --in: 2; }
+  .bwc .peer:nth-child(3n + 4)::before { content: none; }
+  .bwc .peer:nth-child(2n + 3)::before { content: ''; }
 }
-@container (max-width: 659.98px) {
-  .bwc .groups { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .bwc .n4, .bwc .n5 { --n: 3; }
+@container (max-width: 879.98px) {
+  .bwc .roster { --photo: 104px; }
+  .bwc .peer { gap: 16px; }
+}
+@container (max-width: 679.98px) {
+  .bwc .roster { --in: 1; }
+  .bwc .peer:nth-child(n + 2)::before { content: ''; }
 }
 @container (max-width: 479.98px) {
-  .bwc .roster { padding: 22px 20px 24px; }
-  .bwc .groups { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 14px; margin-bottom: -32px; }
-  .bwc .n3, .bwc .n4, .bwc .n5 { --n: 2; }
-  .bwc .group { margin-bottom: 32px; }
-  .bwc .group h3 { margin-bottom: 14px; padding-bottom: 8px; }
-  .bwc .group ul { row-gap: 22px; }
-  .bwc .named { margin-top: 10px; }
+  .bwc .roster { --photo: 96px; }
+  .bwc .group + .group { margin-top: 32px; }
+  .bwc .group h3 { padding-bottom: 8px; }
+  .bwc .peer { padding: 18px 0; }
+  .bwc .peer .into::after { inset: 8px -10px; }
+  .bwc .named { font-size: 18px; line-height: 26px; }
+  .bwc .peer .table { margin-top: 6px; }
+  .bwc .peer .letters { font-size: 18px; }
+}
+/* 아주 좁으면 영어의 긴 항목 이름은 값의 위로 간다 */
+@container (max-width: 339.98px) {
+  .bwc .roster { --photo: 80px; }
+  .bwc .peer { gap: 14px; }
+  .bwc .peer .fact:lang(en) { grid-template-columns: minmax(0, 1fr); gap: 0; }
 }
