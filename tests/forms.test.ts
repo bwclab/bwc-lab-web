@@ -102,12 +102,12 @@ test('연도는 네 자리를 다 적으면 저장할 수를 따른다', () => {
 test('구성원의 명단과 빠진 것', () => {
   const people = [
     { id: 'a', name: '홍길동', course: 'ms-phd' }, { id: 'b', name: { ko: '', en: 'Jane Doe' }, course: 'ms' },
-    { id: 'c', name: '', course: 'phd' }, { id: 'd', name: '성춘향', course: 'undergraduate' },
+    { id: 'c', name: '', course: 'phd' }, { id: 'd', name: '성춘향', course: 'undergraduate' }, { id: 'e', name: '이몽룡', course: 'alumni' },
   ];
   // 통합과정과 연계과정은 다른 과정의 명단에 선다. 이름을 아직 적지 않은 사람도 나온다
-  assert.deepEqual(crew(people).map((l) => [l.id, l.name, l.people.map((m) => m.id).join()]), [['phd', '박사과정', 'a,c'], ['ms', '석사과정', 'b'], ['undergraduate', '학부연구생', 'd']]);
+  assert.deepEqual(crew(people).map((l) => [l.id, l.name, l.people.map((m) => m.id).join()]), [['phd', '박사과정', 'a,c'], ['ms', '석사과정', 'b'], ['undergraduate', '학부연구생', 'd'], ['alumni', '졸업생', 'e']]);
   assert.deepEqual(crew([]), []);
-  assert.deepEqual(people.map(personName), ['홍길동', 'Jane Doe', '이름 없음', '성춘향']);
+  assert.deepEqual(people.map(personName), ['홍길동', 'Jane Doe', '이름 없음', '성춘향', '이몽룡']);
   assert.deepEqual(['phd', 'ms-phd', 'bs-ms', 'none', undefined].map(courseName), ['박사과정', '석박사통합과정', '학석사연계과정', '과정 없음', '과정 없음']);
   assert.equal(lacking({ id: 'a' }), '사진, 학과, 이메일');
   assert.equal(lacking({ id: 'a', photo: { src: 'images/a.png' }, department: { ko: '', en: '' }, email: 'member@example.org' }), '학과');

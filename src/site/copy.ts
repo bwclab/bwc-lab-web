@@ -109,6 +109,7 @@ export const COURSES: { id: string; in?: string; many?: Pair; one: Pair }[] = [
   { id: 'ms', many: ['Master’s students', '석사과정'], one: ['Master’s student', '석사과정'] },
   { id: 'bs-ms', in: 'ms', one: ['Joint BS/MS student', '학석사연계과정'] },
   { id: 'undergraduate', many: ['Undergraduate researchers', '학부연구생'], one: ['Undergraduate researcher', '학부연구생'] },
+  { id: 'alumni', many: ['Alumni', '졸업생'], one: ['Former member', '졸업생'] },
 ];
 
 /** 구성원의 링크가 가는 사이트. 링크도 이 순서로 놓인다. 맨 위는 여기에 없는 모든 주소. mark가 없는 사이트는 이름을 글자로 적는다 */

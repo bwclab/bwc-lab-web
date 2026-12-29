@@ -98,6 +98,13 @@ test('구성원은 과정의 순서대로, 사람이 있는 명단만', () => {
   assert.equal(listOf({ id: 'x', course: 'bs-ms' }), 'ms');
 });
 
+test('졸업생의 명단은 맨 끝에 서고, 과정을 모르는 사람은 학부연구생에 남는다', () => {
+  const { members } = lab({ members: [{ id: 'a', course: 'alumni', name: 'a' }, { id: 'b', course: 'gone', name: 'b' }, { id: 'c', name: 'c' }, { id: 'd', course: 'phd', name: 'd' }] });
+  assert.deepEqual(members.map((l) => [l.id, l.people.map((m) => m.id)]), [['phd', ['d']], ['undergraduate', ['b', 'c']], ['alumni', ['a']]]);
+  assert.deepEqual(members[2]?.name, ['Alumni', '졸업생']);
+  assert.deepEqual(members[1]?.people.map((m) => m.course[1]), ['학부연구생', '학부연구생']);
+});
+
 test('구성원의 링크는 사이트를 알아보고 정해진 순서로 놓인다', () => {
   const its = (list: unknown[]) => profiles(list).map((l) => [l.mark, l.name[0], l.spelled]);
   assert.deepEqual(its(['github.com/a', 'https://scholar.google.co.kr/citations?user=x', 'https://a.example.org', 'https://b.tistory.com/']), [

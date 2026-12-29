@@ -158,7 +158,8 @@ const letters = (name: unknown) => {
   const s = clean(name), last = s.split(/\s+/).pop() ?? '';
   return clean(/^[가-힣]{2,}$/.test(last) ? last.slice(-2) : [...s][0]?.toUpperCase());
 };
-const course = (m: RawMember) => COURSES.find((c) => c.id === m.course) || COURSES[COURSES.length - 1]!;
+/** 과정을 적지 않았거나 모르는 과정이면 학부연구생 */
+const course = (m: RawMember) => COURSES.find((c) => c.id === m.course) || COURSES.find((c) => c.id === 'undergraduate')!;
 export const listOf = (m: RawMember) => course(m).in || course(m).id;
 const member = (m: RawMember): Member | null => {
   const name = pair(m.name), en = pair(said(m.name, 'en')), ko = pair(typeof m.name === 'object' ? m.name?.ko : null);

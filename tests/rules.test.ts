@@ -30,6 +30,10 @@ test('기준에서 벗어난 곳을 알려 준다', () => {
   }
 });
 
+test('졸업생도 과정이다', () => {
+  assert.deepEqual(check({ ...empty, members: [{ id: 'm', course: 'alumni', name: '홍길동' }] }), []);
+});
+
 test('논문 제목은 250자까지 그대로 두고, 넘으면 알려 준다', () => {
   const said = (title: RawText) => check({ ...empty, papers: [{ id: 'p', title, kind: 'intl-journal', year: 2020 }] });
   const long = { English: (n: number) => 'x'.repeat(n), Korean: (n: number) => ({ en: 'Test', ko: '가'.repeat(n) }) };

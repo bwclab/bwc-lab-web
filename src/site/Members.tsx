@@ -30,10 +30,10 @@ const Peer = ({ member: m, lang, edit }: One) => {
 };
 
 export const Members = ({ lab: { members }, lang, edit }: View) => {
-  const count = members.reduce((n, l) => n + l.people.length, 0);
-  if (!count) return <Part lang={lang} id="members"><Nothing lang={lang} /></Part>;
+  if (!members.length) return <Part lang={lang} id="members"><Nothing lang={lang} /></Part>;
+  const count = members.reduce((n, l) => (l.id === 'alumni' ? n : n + l.people.length), 0); // 지금 있는 사람만 센다
   return (
-    <Part lang={lang} id="members" more={<Under>{pick(lang, WORDS.people(count))}</Under>}>
+    <Part lang={lang} id="members" more={count > 0 && <Under>{pick(lang, WORDS.people(count))}</Under>}>
       <div className="roster" data-in="" data-stay="">
         <div className="groups">
           {/* n<사람 수>: 사람이 적은 명단은 한 줄에 함께 놓인다 */}

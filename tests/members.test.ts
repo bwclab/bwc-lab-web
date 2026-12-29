@@ -1,10 +1,15 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import type { Editing } from '../src/admin/fields.tsx';
 import type { Lang, RawMember } from '../src/lab/types.ts';
 import { SITES } from '../src/site/copy.ts';
 import { GLOBE, SHAPES } from '../src/site/icons.ts';
 import { paths } from '../src/site/paths.ts';
 import { page } from './render.ts';
+
+const { Edit } = await import('../src/admin/fields.tsx'), { Members: Panel } = await import('../src/admin/forms/Members.tsx');
 
 const draw = (lang: Lang, members: RawMember[], who?: string, edit?: boolean) => page(lang, { members }, who ? { view: 'member', id: who } : undefined, edit);
 const all = (html: string, what: RegExp) => [...html.matchAll(what)].map((m) => m[1]!);
@@ -51,6 +56,28 @@ test('대화 상자의 이름은 그 사람의 이름이고, 과정은 그 언�
     assert.deepEqual(['a', 'b', 'c'].flatMap((id) => all(inside(html, id), /<p class="course">([^<]+)<\/p>/g)),
       lang === 'ko' ? ['박사과정', '석사과정', '박사후연구원'] : ['PhD student', 'Master’s student', 'Postdoctoral researcher']);
   }
+});
+
+test('제목 아래의 인원은 졸업생을 빼고 세고, 졸업생의 수는 그 명단의 이름 옆에 나온다', () => {
+  const left: RawMember[] = [{ id: 'x', name: '이몽룡', course: 'alumni' }, { id: 'y', name: '심청', course: 'alumni' }];
+  const under = (html: string) => all(html, /<section id="members".*?<p class="under">([^<]+)<\/p>.*?<section id="recruitment"/g);
+  const last = (html: string) => all(html, /<h3><span>([^<]+<span> \d+)<\/span>/g).at(-1);
+  for (const lang of LANGS) {
+    const ko = lang === 'ko', html = draw(lang, [...left, ...PEOPLE]), only = draw(lang, left);
+    assert.deepEqual(under(html), [ko ? '3명' : '3 members']);
+    for (const h of [html, only]) assert.equal(last(h), ko ? '졸업생<span> 2' : 'Alumni<span> 2');
+    assert.deepEqual(all(inside(html, 'x'), /<p class="course">([^<]+)<\/p>/g), [ko ? '졸업생' : 'Former member']);
+    // 졸업생만 있으면 인원이 없고 명단은 있다
+    const part = only.match(/<section id="members".*?<section id="recruitment"/)![0];
+    assert.doesNotMatch(part, /class="(under|none)"/);
+    assert.match(draw(lang, []).match(/<section id="members".*?<section id="recruitment"/)![0], /class="none"/);
+  }
+});
+
+test('수정 화면의 제목 옆 인원도 졸업생을 빼고 센다', () => {
+  const no = () => {}, left: RawMember = { id: 'x', name: '이몽룡', course: 'alumni' };
+  const count = (members: RawMember[]) => all(renderToStaticMarkup(createElement(Edit, { value: { content: { members } } as Editing }, createElement(Panel, { back: no, open: no, addMember: no }))), /<h2>구성원<small>([^<]+)<\/small>/g);
+  assert.deepEqual([count([...PEOPLE, left]), count([left])], [['3명'], ['0명']]);
 });
 
 test('수정 화면에서는 이름과 항목마다 그 사람의 경로가 붙는다', () => {

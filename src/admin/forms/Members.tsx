@@ -22,7 +22,7 @@ export const Members = ({ back, open, addMember }: { back(): void; open: Open; a
   };
   return (
     <>
-      <Head title="구성원" sub={`${members.length}명`} back={back} />
+      <Head title="구성원" sub={`${members.filter((m) => m.course !== 'alumni').length}명`} back={back} />
       <div className="act"><Add onClick={() => addMember(here)}>구성원 추가</Add></div>
       {crew(members).map(({ id, name, people }) => (
         <section key={id} data-field={`members/${id}`}>

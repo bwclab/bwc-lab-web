@@ -66,6 +66,7 @@ test('구성원의 설명은 과정, 학과, 온 이름', () => {
   const say = (some: object, more: Partial<RawContent> = {}) => both({ members: [{ id: 'm', name: 'M', course: 'phd', ...some }], ...more }, { view: 'member', id: 'm' });
   assert.deepEqual(say({ department: { en: 'Radio', ko: '전파학과' } }), ['PhD student, Radio, Radio Lab., Example University', '박사과정, 전파학과, 보기대학교 전파 연구실']);
   assert.deepEqual(say({}, { site: {} }), ['PhD student', '박사과정']);
+  assert.deepEqual(say({ course: 'alumni' }, { site: {} }), ['Former member', '졸업생']);
 });
 
 test('온 주소는 paths.of의 모양 그대로다', () => {
