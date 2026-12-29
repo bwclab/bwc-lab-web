@@ -46,10 +46,10 @@ CONTENT=bwc-lab-handoff/site/content npm run build
 ```
 npm run compare -- --scope "#home" --langs ko --themes light,dark --widths 390,1440
 npm run compare -- --without "#members"
-npm run compare -- --page members/m03 --without "#members" --widths 390x844,1440x900
+npm run compare -- --page members/m03 --without "#members, .tile" --widths 390x844,1440x900
 ```
 
-구성원 명단의 배치는 시안과 다릅니다(2026-12-29 사용자 요청: 제목이 위에 있고 명단이 페이지의 폭을 다 쓰며, 넓은 화면에서 한 줄에 세 명씩 사진 옆에 정보가 놓임). 그래서 스크롤 페이지 전체와 구성원의 팝업은 `--without "#members"`로 명단을 빼고 비교합니다.
+구성원 명단의 배치는 시안과 다릅니다(2026-12-29 사용자 요청: 제목이 위에 있고 명단이 페이지의 폭을 다 쓰며, 넓은 화면에서 한 줄에 세 명씩 사진 옆에 정보가 놓임). 사진이 없는 사람에게 나오는 기본 그림도 시안에는 없는 것입니다(시안은 이름의 글자). 그래서 스크롤 페이지 전체는 `--without "#members"`로, 구성원의 팝업은 `--without "#members, .tile"`로 그 부분을 빼고 비교합니다.
 
 구성원의 팝업은 창에 붙어 있으므로 페이지 전체가 아니라 창에 보이는 것을 비교합니다. 다른 페이지도 그렇게 하려면 `--window`를 붙입니다.
 

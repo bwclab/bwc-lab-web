@@ -82,11 +82,8 @@ test('길 이름과 번호, 이메일', () => {
   assert.deepEqual([contact.email, ...recruitment.apply.map((a) => a.email)], ['a@example.org', 'a@example.org', 'c@example.org']);
 });
 
-test('사진 대신 나오는 이름의 글자', () => {
+test('다른 언어의 이름은 두 이름을 다 적었을 때만 있다', () => {
   const person = (name: object) => lab({ members: [{ id: 'a', course: 'ms', name }] }).members[0]?.people[0];
-  assert.deepEqual(person({ en: 'Gildong Hong', ko: '홍길동' })?.letters, ['G', '길동']);
-  assert.deepEqual(person({ en: 'sample Person', ko: '' })?.letters, ['S', 'S']);
-  assert.deepEqual(person({ en: '', ko: '김보기' })?.letters, ['보기', '보기']);
   assert.deepEqual([person({ en: 'A', ko: '가' })?.also, person({ en: 'A' })?.also], [['가', 'A'], null]);
 });
 

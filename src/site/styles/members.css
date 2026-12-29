@@ -20,16 +20,14 @@
 .bwc .peer dt { font-weight: 400; color: var(--bwc-sub); }
 .bwc .peer dd a { position: relative; z-index: 1; }
 
-.bwc .tile { position: relative; container-type: inline-size; display: grid; place-items: center; overflow: hidden; aspect-ratio: 4 / 5; }
-.bwc .peer .tile { border-radius: 12px; background: var(--bwc-card); }
-.bwc .tile img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 25%; }
-.bwc .tile, .bwc .tile img { transition: background-color .25s, transform .6s var(--ease); }
+.bwc .tile { position: relative; display: grid; place-items: center; overflow: hidden; aspect-ratio: 4 / 5; background: var(--bwc-tile); }
+.bwc .peer .tile { border-radius: 12px; }
+.bwc .tile :is(img, .silhouette) { position: absolute; inset: 0; width: 100%; height: 100%; transition: transform .6s var(--ease); }
+.bwc .tile img { object-fit: cover; object-position: 50% 25%; }
+.bwc .silhouette { fill: var(--bwc-figure); }
 .bwc .tile .empty { font-size: 15px; color: var(--bwc-sub); }
-.bwc .letters { font-size: clamp(15px, 13cqi, 40px); font-weight: 600; line-height: 1; letter-spacing: -0.02em; color: var(--bwc-blue); }
-.bwc .peer .letters { font-size: 20px; }
 @media (hover: hover) {
-  .bwc .peer:hover .tile { background: var(--bwc-well); }
-  .bwc .peer:hover .tile img { transform: scale(1.04); }
+  .bwc .peer:hover .tile :is(img, .silhouette) { transform: scale(1.04); }
   .bwc .peer:hover .into { color: var(--bwc-blue); }
 }
 
@@ -54,7 +52,6 @@
   .bwc .peer .into::after { inset: 8px -10px; }
   .bwc .named { font-size: 18px; line-height: 26px; }
   .bwc .peer .table { margin-top: 6px; }
-  .bwc .peer .letters { font-size: 18px; }
 }
 /* 아주 좁으면 영어의 긴 항목 이름은 값의 위로 간다 */
 @container (max-width: 339.98px) {

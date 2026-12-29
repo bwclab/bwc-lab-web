@@ -203,8 +203,6 @@ export interface Member {
   name: Pair;
   /** 다른 언어의 이름. 같으면 없음 */
   also: Pair | null;
-  /** 사진 대신 나오는 글자 */
-  letters: Pair;
   photo: Picture | null;
   course: Pair;
   department: Pair | undefined;

@@ -7,11 +7,16 @@ import { marks, parted, pick, whole, type View } from './view.tsx';
 
 export type One = Pick<View, 'lang' | 'edit'> & { member: Member };
 
-/** 한 사람의 사진. 사진이 없으면 그 자리에 이름의 글자가 나온다. 바탕과 모서리는 놓인 곳이 정한다. now: 화면에 가까워질 때까지 기다리지 않고 바로 받는다 */
+/** 사진이 없을 때의 기본 그림: 머리와 어깨. 사진 자리와 같은 4:5 */
+const Silhouette = () => (
+  <svg className="silhouette" viewBox="0 0 120 150" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><circle cx="60" cy="61" r="25" /><path d="M9 150c0-29 22-48 51-48s51 19 51 48z" /></svg>
+);
+
+/** 한 사람의 사진. 사진이 없으면 그 자리에 기본 그림이 나온다. 모서리는 놓인 곳이 정한다. now: 화면에 가까워질 때까지 기다리지 않고 바로 받는다 */
 export const MemberPhoto = ({ member: m, lang, edit, now }: One & { now?: boolean }) => (
   <div className="tile" {...marks(edit)(`member/${m.id}/photo`)}>
     {m.photo === 'wanted' ? <span className="empty">{pick(lang, WORDS.photo)}</span>
-      : m.photo ? <img src={m.photo.src} alt="" loading={now ? undefined : 'lazy'} /> : <span className="letters" aria-hidden="true">{pick(lang, m.letters)}</span>}
+      : m.photo ? <img src={m.photo.src} alt="" loading={now ? undefined : 'lazy'} /> : <Silhouette />}
   </div>
 );
 

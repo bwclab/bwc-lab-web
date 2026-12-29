@@ -173,6 +173,16 @@ test('아이콘의 이름이 있는 사이트에는 모두 그 모양이 있다'
   assert.deepEqual(SITES.filter((s) => s.mark && s.mark !== 'home' && !SHAPES[s.mark]).map((s) => s.mark), []);
 });
 
+test('사진이 없는 사람에게는 명단과 팝업에 기본 그림이 나온다', () => {
+  const html = draw('ko', [{ id: 'a', name: '홍길동' }, { id: 'b', name: '성춘향', photo: { src: '/b.jpg' } }, { id: 'c', name: '심청', photo: 'wanted' }]);
+  for (const its of [card, inside]) {
+    const tile = (id: string) => its(html, id).match(/<div class="tile">(.*?)<\/div>/)![1]!;
+    assert.match(tile('a'), /^<svg class="silhouette" [^>]*aria-hidden="true">.+<\/svg>$/);
+    assert.match(tile('b'), /^<img [^>]*>$/);
+    assert.equal(tile('c'), '<span class="empty">사진</span>');
+  }
+});
+
 test('명단의 사진은 화면에 가까워질 때 받고, 처음부터 열린 팝업의 사진은 바로 받는다', () => {
   const photo = [{ id: 'a', name: 'A', photo: { src: '/a.jpg' } }], html = draw('en', photo, 'a');
   const lazy = (s: string) => all(s, /<img ([^>]*)>/g).map((x) => x.includes('loading="lazy"'));

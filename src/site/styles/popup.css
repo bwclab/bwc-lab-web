@@ -16,7 +16,7 @@ html:has(.bwc :is(.pop:modal, .pop:popover-open)) { background: var(--bwc-under)
 .bwc .panel { position: relative; width: min(860px, 100%); margin: auto; padding: 40px; border-radius: 28px; background: var(--bwc-raised); }
 
 .bwc .profile { display: grid; grid-template-columns: minmax(0, 320fr) minmax(0, 420fr); gap: 40px; }
-.bwc .profile .tile { border-radius: 20px; background: var(--bwc-card); }
+.bwc .profile .tile { border-radius: 20px; }
 .bwc .known { display: flex; flex-direction: column; justify-content: space-between; gap: 28px; min-width: 0; }
 .bwc .course { margin: 0; padding-right: 48px; font-size: 17px; line-height: 26px; color: var(--bwc-sub); }
 .bwc .whose { margin: 8px 0 0; font-size: 40px; font-weight: 600; line-height: 1.2; letter-spacing: -0.026em; text-wrap: balance; }

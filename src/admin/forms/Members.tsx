@@ -63,7 +63,7 @@ export const MemberForm = ({ member: m, back, remove }: { member: Content['membe
       )}
       <Figure
         path={`${at}/photo`} label={MEMBER.photo} it="사진" most={960} place={false} fits="세로로 긴 4:5 비율로 보입니다. 넘치는 부분은 잘립니다."
-        blank="사진이 없으면 그 자리에 이름의 글자가 나옵니다."
+        blank="사진이 없으면 그 자리에 기본 그림(사람 모양)이 나옵니다."
       />
       <Pair path={`${at}/department`} label={MEMBER.department} hint="이름 아래에 나옵니다." limit={MOST.department} />
       <Email path={`${at}/email`} />

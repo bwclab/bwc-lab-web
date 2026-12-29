@@ -153,11 +153,6 @@ export const profiles = (list: unknown[] | null | undefined): Profile[] => {
     return { mark, name: many ? [at, at] : one, spelled: many || !mark, to: [safe(u), safe(u)] };
   });
 };
-/** 사진 자리에 대신 나오는 글자. 한글 이름은 성을 뺀 이름(홍길동: 길동), 다른 이름은 첫 글자 */
-const letters = (name: unknown) => {
-  const s = clean(name), last = s.split(/\s+/).pop() ?? '';
-  return clean(/^[가-힣]{2,}$/.test(last) ? last.slice(-2) : [...s][0]?.toUpperCase());
-};
 /** 과정을 적지 않았거나 모르는 과정이면 학부연구생 */
 const course = (m: RawMember) => COURSES.find((c) => c.id === m.course) || COURSES.find((c) => c.id === 'undergraduate')!;
 export const listOf = (m: RawMember) => course(m).in || course(m).id;
@@ -165,7 +160,7 @@ export const isAlumni = (m: RawMember) => m.course === 'alumni';
 const member = (m: RawMember): Member | null => {
   const name = pair(m.name), en = pair(said(m.name, 'en')), ko = pair(typeof m.name === 'object' ? m.name?.ko : null);
   return name && {
-    id: m.id, name, also: en && ko && en[0] !== ko[0] ? [ko[0], en[0]] : null, letters: both(name, letters), photo: figure(m.photo), course: course(m).one,
+    id: m.id, name, also: en && ko && en[0] !== ko[0] ? [ko[0], en[0]] : null, photo: figure(m.photo), course: course(m).one,
     department: pair(m.department) || undefined, email: clean(m.email), links: profiles(m.links),
     degree: isAlumni(m) ? DEGREES.find((d) => d.id === m.degree)?.one : undefined, affiliation: (isAlumni(m) && pair(m.affiliation)) || undefined,
   };
