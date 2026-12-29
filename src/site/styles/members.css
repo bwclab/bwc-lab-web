@@ -1,4 +1,4 @@
-/* 구성원의 명부. 과정마다 이름과 명단이 있고, 한 사람은 왼쪽에 사진, 오른쪽에 이름과 아는 것이 놓인다. --in: 한 줄에 놓이는 사람 수, --photo: 사진의 폭 */
+/* 구성원의 명부. 시안의 카드와 다른 배치인 것은 사용자의 요청이다(2026-12-29). 과정마다 이름과 명단이 있고, 한 사람은 왼쪽에 사진, 오른쪽에 이름과 아는 것이 놓인다. --in: 한 줄에 놓이는 사람 수, --photo: 사진의 폭 */
 .bwc .roster { --in: 3; --apart: 24px; --photo: 120px; }
 .bwc .group + .group { margin-top: 44px; }
 .bwc .group h3 { margin: 0; padding-bottom: 12px; border-bottom: 1px solid var(--bwc-rule); font-size: 17px; font-weight: 600; line-height: 26px; }
