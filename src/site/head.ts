@@ -24,7 +24,10 @@ const told = (...all: string[]) => all.filter(Boolean).map((s, i, its) => (i ===
 const say = (lab: Lab, lang: Lang, page: Page): [name: string, description: string] => {
   const { professor: p, about } = lab;
   switch (page.view) {
-    case 'home': return ['', pick(lang, about.purpose ?? about.vision ?? ['', ''])];
+    case 'home': {
+      const why = about.purpose ?? about.vision, topics = lab.topics.map((t) => pick(lang, t.name)).join(', ');
+      return ['', why ? pick(lang, why) : topics && told(labName(lab.site, lang), `${pick(lang, WORDS.interests)}: ${topics}`)]; // 연구실 소개를 비웠으면 이름과 연구 주제
+    }
     case 'professor': {
       const interests = p.interests.map((a) => pick(lang, a)).join(', ');
       return [pick(lang, p.name ?? NAV.find((n) => n.id === 'professor')!.name), told(text(role({ lab, lang })), interests && `${pick(lang, WORDS.interests)}: ${interests}`)];

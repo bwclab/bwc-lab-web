@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { test } from 'node:test';
 import { files, load } from '../src/lab/load.ts';
-import { pagesOf, type Page } from '../src/lab/pages.ts';
+import { navOf, pagesOf, type Page } from '../src/lab/pages.ts';
 import type { Lab, RawContent } from '../src/lab/types.ts';
 import { pageAt, paths } from '../src/site/paths.ts';
 import { draw, labOf, page } from './render.ts';
@@ -29,7 +29,7 @@ test('사이트 안으로 가는 모든 링크에 페이지나 파일이 있고,
     const drawn = new Map(LANGS.flatMap((lang) => pagesOf(lab).map((p) => [paths.of(lang, p), draw(lab, lang, p)] as const)));
     for (const [from, html] of drawn) {
       const links = all(html, /<a [^>]*?href="([/#][^"]*)"/g);
-      assert.ok(links.length > 14, from); // 메뉴 둘과 언어 버튼
+      assert.ok(links.length > 2 * navOf(lab).length, from); // 메뉴 둘과 언어 버튼
       for (const link of links) {
         if (link.startsWith('/content/')) { assert.ok(there.has(decodeURIComponent(link)), `${from}: ${link}가 public/에 없다`); continue; } // 논문의 코드
         const [to, id] = link.split('#') as [string, string?], other = drawn.get(to.split('?')[0] || from);
@@ -41,7 +41,7 @@ test('사이트 안으로 가는 모든 링크에 페이지나 파일이 있고,
 });
 
 test('메뉴 줄: 세부 페이지가 속한 메뉴가 표시되고, 메뉴는 스크롤 페이지의 그 부분으로, 언어 버튼은 같은 페이지로 간다', () => {
-  const content = { ...some('x'), professor: { career: [{ what: 'x' }] } };
+  const content = { ...some('x'), about: { purpose: 'Why' }, professor: { career: [{ what: 'x' }] } };
   const [home, professor] = ['true', 'false'].map((first) => [first, first === 'true' ? 'false' : 'true', 'false', 'false', 'false', 'false', 'false']);
   for (const [p, marked, now, there] of [[topic('x'), home, '0', '/ko/research/x'], [{ view: 'professor' }, professor, '1', '/ko/professor'], [{ view: 'home' }, home, '0', '/ko']] as const) {
     const html = page('en', content, p), top = html.slice(html.indexOf('<header'), html.indexOf('</header>'));
@@ -54,7 +54,7 @@ test('메뉴 줄: 세부 페이지가 속한 메뉴가 표시되고, 메뉴는 �
 });
 
 test('돌아가는 링크: 지도교수는 그 부분으로. 주제는 그 카드로 가는 것이 보이고, 연구실 소개로 가는 것은 감춰져 있다', () => {
-  const back = (p: Page) => LANGS.map((lang) => [...page(lang, { ...some('x'), professor: { career: [{ what: 'x' }] } }, p).matchAll(/<a class="back" href="([^"]*)" aria-label="([^"]*)"(?: data-from="(\w+)")?( hidden="")?>.*?<\/svg>([^<]*)</g)].map((m) => m.slice(1)));
+  const back = (p: Page) => LANGS.map((lang) => [...page(lang, { ...some('x'), about: { purpose: 'Why' }, professor: { career: [{ what: 'x' }] } }, p).matchAll(/<a class="back" href="([^"]*)" aria-label="([^"]*)"(?: data-from="(\w+)")?( hidden="")?>.*?<\/svg>([^<]*)</g)].map((m) => m.slice(1)));
   assert.deepEqual(back({ view: 'professor' }), [[['/#professor', 'Back to Home', undefined, undefined, 'Home']], [['/ko#professor', '홈으로 돌아가기', undefined, undefined, '홈']]]);
   assert.deepEqual(back(topic('x')), [
     [['/#topic-x', 'Back to Research', 'home', undefined, 'Research'], ['/#about', 'Back to About', 'about', ' hidden=""', 'About']],

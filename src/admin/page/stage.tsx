@@ -79,7 +79,8 @@ const update = (was: Document) => {
   if (same(old, next)) return;
   if (!peopleOf(lab).some((m) => m.id === here().who)) meet('');
   const { who } = here(), body = site!.body!, chosen = one('.kinds') ? body.off() : undefined, pop = one('.pop'), map = one('.live'), profile = one('.pop .profile');
-  const edits = patch(one('.bwc')!, old, next, (n) => still(document.importNode(n, true)));
+  const menu = (e: Element) => e.querySelectorAll('.tab').length;
+  const edits = menu(old) === menu(next) ? patch(one('.bwc')!, old, next, (n) => still(document.importNode(n, true))) : null; // 메뉴가 늘거나 줄면 읽는 부분의 차례가 달라지므로 다시 띄운다
   if (edits) for (const edit of edits) edit();
   if (chosen) body.choose('', chosen);
   if (!edits) return mount();

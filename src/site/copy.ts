@@ -2,7 +2,7 @@
 // 모든 짝은 [영어, 한국어].
 import type { Pair } from '../lab/types.ts';
 
-/** 메뉴. 스크롤 페이지의 부분도 이 순서로 놓인다(영상만 메뉴에 없다). id는 그 부분의 주소(#professor)가 된다 */
+/** 메뉴. 스크롤 페이지의 부분도 이 순서로 놓인다(영상만 메뉴에 없다). id는 그 부분의 주소(#professor)가 된다. 연구실 소개는 글이 없으면 빠진다(lab/pages.ts의 navOf) */
 export const NAV: { id: string; name: Pair }[] = [
   { id: 'home', name: ['Home', '홈'] },
   { id: 'professor', name: ['Professor', '지도교수'] },

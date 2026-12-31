@@ -4,8 +4,8 @@
 .bwc .top[data-loose="yes"]::before { bottom: 0; border-color: var(--bwc-line); }
 
 /* ---- 탭 ---- */
-/* --n: 메뉴의 수. 100% / 7로 바로 적으면 빌드가 14.2857%로 줄여서 끝의 탭에서 어긋난다 */
-.bwc .tabs { --n: 7; position: relative; flex: 1 1 0; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); }
+/* --n: 메뉴의 수(Header.tsx). 100% / 7로 바로 적으면 빌드가 14.2857%로 줄여서 끝의 탭에서 어긋난다 */
+.bwc .tabs { position: relative; flex: 1 1 0; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); }
 .bwc .tab {
   position: relative; display: flex; align-items: center; justify-content: center; height: 62px;
   font-size: 16px; font-weight: 500; text-decoration: none; white-space: nowrap; color: var(--bwc-sub); transition: color .25s;

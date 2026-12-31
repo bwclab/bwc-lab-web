@@ -92,7 +92,8 @@ test('종류의 주소와 그 주소에서 읽은 종류, 돌아가는 링크, �
   assert.equal(kindIn('?a=b'), '');
   const html = page('ko', { papers: [{ title: 'A' }] }, HERE);
   assert.match(html, /class="back" href="\/ko#publications" aria-label="홈으로 돌아가기"/);
-  assert.match(html, /class="tabs" data-now="3".*href="\/ko#publications" aria-current="true"/);
+  assert.match(html, /class="tabs" data-now="2".*href="\/ko#publications" aria-current="true"/);
+  assert.match(page('ko', { papers: [{ title: 'A' }], about: { purpose: '목적' } }, HERE), /class="tabs" data-now="3".*href="\/ko#publications" aria-current="true"/); // 연구실 소개가 있으면 메뉴가 하나 많다
 });
 
 test('찾는 데 쓰는 표시는 전체 목록에만 있다', () => {

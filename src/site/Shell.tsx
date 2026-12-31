@@ -10,7 +10,7 @@ export const Shell = ({ children, page, ...view }: View & { page?: Page; childre
   <div className="bwc" lang={view.lang}>
     <div className="margins">
       <div className="floor">
-        <Header lang={view.lang} page={page} />
+        <Header lab={view.lab} lang={view.lang} page={page} />
         <main data-loose="no">{children}</main>
         <Footer {...view} />
       </div>

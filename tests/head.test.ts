@@ -34,10 +34,14 @@ test('탭의 제목은 스크롤 페이지가 Kwonhue, 나머지는 그 페이�
   assert.deepEqual([both({ site: {} }, { view: 'home' }, 'share'), both({ site: {}, members: [{ id: 'm', name: 'M' }] }, { view: 'member', id: 'm' }, 'share')], [['', ''], ['M', 'M']]);
 });
 
-test('스크롤 페이지의 설명은 설립 목적, 없으면 연구 비전', () => {
+test('스크롤 페이지의 설명은 설립 목적, 없으면 연구 비전, 그것도 없으면 연구실의 이름과 연구 주제', () => {
   assert.deepEqual(both({ about: { purpose: { en: 'Why', ko: '목적' }, vision: 'Where' } }, { view: 'home' }), ['Why', '목적']);
   assert.deepEqual(both({ about: { vision: 'Where\nto' } }, { view: 'home' }), ['Where to', 'Where to']);
   assert.deepEqual(both({}, { view: 'home' }), ['', '']);
+  const topics = [{ id: 'x', name: { en: 'Signals', ko: '신호' } }, { id: 'y', name: 'OTFS' }];
+  assert.deepEqual(both({ topics }, { view: 'home' }), ['Radio Lab., Example University. Research interests: Signals, OTFS', '보기대학교 전파 연구실. 연구 분야: 신호, OTFS']);
+  assert.deepEqual(both({ topics, site: {} }, { view: 'home' }), ['Research interests: Signals, OTFS', '연구 분야: 신호, OTFS']);
+  assert.deepEqual(both({ topics, about: { vision: 'Where' } }, { view: 'home' }), ['Where', 'Where']);
 });
 
 test('지도교수의 설명은 직위와 소속, 연구 분야', () => {
@@ -86,7 +90,7 @@ test('옮겨 다닐 때 고치는 제목과 주소는 그 페이지의 HTML에 �
 });
 
 test('없는 주소의 화면: 홈에 속하고, 메뉴와 돌아가는 링크는 스크롤 페이지로, 언어 버튼은 다른 언어의 홈으로 간다', async () => {
-  const { renderToStaticMarkup } = await import('react-dom/server'), { createElement } = await import('react'), lab = labOf({ site });
+  const { renderToStaticMarkup } = await import('react-dom/server'), { createElement } = await import('react'), lab = labOf({ site, about: { purpose: 'Why' } });
   for (const [lang, home, there, name] of [['en', '/', '/ko', 'Page not found'], ['ko', '/ko', '/', '페이지를 찾을 수 없습니다']] as const) {
     const html = renderToStaticMarkup(createElement(LostPage, { lab, lang })), all = (what: RegExp) => [...html.matchAll(what)].map((m) => m[1]);
     const parts = [home, ...['professor', 'about', 'publications', 'members', 'recruitment', 'contact'].map((k) => `${home}#${k}`)];

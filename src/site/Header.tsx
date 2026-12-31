@@ -1,8 +1,9 @@
-// 메뉴 줄: 탭 7개, 언어 버튼, 테마 토글, 좁은 화면의 메뉴 버튼과 펼친 메뉴.
+// 메뉴 줄: 메뉴의 수만큼의 탭(lab/pages.ts의 navOf), 언어 버튼, 테마 토글, 좁은 화면의 메뉴 버튼과 펼친 메뉴.
 // 상태는 속성에만 있고(data-loose, data-now, aria-current, aria-checked, aria-expanded) behavior/가 바꾼다. 여기서는 처음 모습을 그린다.
-import type { Page } from '../lab/pages.ts';
-import type { Lang } from '../lab/types.ts';
-import { NAV, WORDS } from './copy.ts';
+import type { CSSProperties } from 'react';
+import { navOf, type Page } from '../lab/pages.ts';
+import type { Lab, Lang } from '../lab/types.ts';
+import { WORDS } from './copy.ts';
 import { paths } from './paths.ts';
 import { other, pick } from './view.tsx';
 
@@ -32,16 +33,16 @@ const Lamp = ({ lang }: { lang: Lang }) => (
 const PART = { home: 'home', topic: 'home', professor: 'professor', publications: 'publications' };
 
 /** page: 없는 주소의 화면이면 없다. 홈에 속하고, 언어 버튼은 다른 언어의 홈으로 간다(pages/404.astro가 지금 주소의 것으로 고친다) */
-export const Header = ({ lang, page }: { lang: Lang; page?: Page }) => {
+export const Header = ({ lab, lang, page }: { lab: Lab; lang: Lang; page?: Page }) => {
   const at = !page || page.view === 'member' ? { view: 'home' as const } : page; // 메뉴와 언어 버튼은 팝업을 닫은 뒤에 쓰므로 구성원의 주소에서도 스크롤 페이지의 것이다
-  const part = NAV.findIndex((n) => n.id === PART[at.view]), current = (i: number) => (i === part ? 'true' : 'false');
+  const nav = navOf(lab), part = nav.findIndex((n) => n.id === PART[at.view]), current = (i: number) => (i === part ? 'true' : 'false');
   const to = (id: string) => (page && at.view === 'home' ? '#' + id : paths.part(lang, id));
   return (
     <header className="top" data-loose="no">
-      <nav className="tabs" data-now={part} aria-label="Main">
+      <nav className="tabs" data-now={part} aria-label="Main" style={{ '--n': nav.length } as CSSProperties}>
         <span className="ghost" aria-hidden="true" />
         <span className="mark" aria-hidden="true"><i /></span>
-        {NAV.map(({ id, name }, i) => <a className="tab" key={id} href={to(id)} aria-current={current(i)}>{pick(lang, name)}</a>)}
+        {nav.map(({ id, name }, i) => <a className="tab" key={id} href={to(id)} aria-current={current(i)}>{pick(lang, name)}</a>)}
       </nav>
       <a className="swap" href={paths.of(other(lang), at)} hrefLang={other(lang)} lang={other(lang)}>{pick(lang, WORDS.swap)}</a>
       <Lamp lang={lang} />
@@ -50,7 +51,7 @@ export const Header = ({ lang, page }: { lang: Lang; page?: Page }) => {
         <Icon name="open" d="M2 7h18M2 15h18" />
       </button>
       <nav className="menu" aria-label="Main" hidden>
-        {NAV.map(({ id, name }, i) => <a key={id} href={to(id)} aria-current={current(i)}>{pick(lang, name)}</a>)}
+        {nav.map(({ id, name }, i) => <a key={id} href={to(id)} aria-current={current(i)}>{pick(lang, name)}</a>)}
       </nav>
     </header>
   );

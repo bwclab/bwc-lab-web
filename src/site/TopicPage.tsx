@@ -1,5 +1,6 @@
 // 연구 주제의 세부 페이지: 파란 카드에 이름과 다른 주제로 가는 탭이 있고, 그 아래에 세부 연구 주제, 연구 배경, 연구 방법, 개념도, 공개 코드, 관련 논문,
 // 옆 주제로 가는 링크가 이어진다. 빈 것은 빠지고, 글이나 개념도 가운데 하나만 있으면 한 단으로 놓인다(lone).
+import { hasAbout } from '../lab/pages.ts';
 import { range } from '../lab/papers.ts';
 import { hasPage, papersOf } from '../lab/topics.ts';
 import type { Topic } from '../lab/types.ts';
@@ -33,7 +34,7 @@ export const TopicPage = ({ lab, lang, edit, id }: View & { id: string }) => {
         tabs={topics.map((o) => <a className="sub" key={o.id} id={'tab-' + o.id} href={paths.topic(lang, o.id)} aria-current={o === t ? 'page' : undefined}>{pick(lang, o.name)}</a>)}
       >
         <Back lang={lang} to={paths.part(lang, 'topic-' + id)} name={WORDS.research} say={WORDS.backToResearch} from="home" />
-        <Back lang={lang} to={paths.part(lang, about.id)} name={about.name} say={WORDS.backToAbout} from={about.id} hidden />
+        {hasAbout(lab) && <Back lang={lang} to={paths.part(lang, about.id)} name={about.name} say={WORDS.backToAbout} from={about.id} hidden />}
         <div className="head rise">
           <div>
             <h1 className="title" {...mark('name')}>{name}</h1>

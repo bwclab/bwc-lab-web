@@ -42,13 +42,26 @@ test('구성원과 주제의 링크. 세부 페이지가 없는 주제는 글자
   }
 });
 
-test('영상은 연구실 소개와 연구 실적의 사이에 있고 메뉴의 부분이 아니다. 하나도 없으면 아무것도 나오지 않는다', () => {
+test('연구실 소개는 글이 하나라도 있을 때만 있고, 메뉴와 스크롤 페이지의 부분은 늘 같은 차례다', () => {
+  const ALL = ['home', 'professor', 'about', 'publications', 'members', 'recruitment', 'contact'], url = 'https://youtu.be/aB3_-xYz901', topics = [{ id: 'x', name: 'X', method: 'How' }];
+  const some = [{ purpose: '목적' }, { vision: { en: 'Where', ko: '' } }, { goals: [{ what: '목표' }] }, { directions: [{ what: '방향' }] }], none = [undefined, {}, { purpose: { en: '', ko: ' ' }, vision: null, goals: [], directions: [{ what: '' }] }, { demos: [{ what: 'V', url }] }];
+  for (const [lang, at] of LANGS) for (const [list, has] of [[some, true], [none, false]] as const) for (const about of list) for (const edit of [false, true]) {
+    const html = page(lang, { about, topics }, { view: 'home' }, edit), parts = has ? ALL : ALL.filter((id) => id !== 'about');
+    assert.deepEqual(all(html, /<(?:div|section) id="([a-z]+)" data-part=""/g), parts);
+    for (const menu of [/class="tab" href="#(\w+)"/g, /<a href="#(\w+)" aria-current/g]) assert.deepEqual(all(html, menu), parts);
+    assert.deepEqual(all(html, /class="tabs"[^>]*style="--n:(\d)"/g), [String(parts.length)]);
+    const topic = page(lang, { about, topics }, { view: 'topic', id: 'x' }, edit);
+    assert.deepEqual(all(topic, /class="tab" href="([^"]*)"/g), parts.map((id) => (id === 'home' ? at || '/' : `${at || '/'}#${id}`)));
+    assert.equal(all(topic, /data-from="(\w+)"/g).join(), has ? 'home,about' : 'home');
+  }
+});
+
+test('영상은 연구 실적의 바로 뒤에 있고 메뉴의 부분이 아니다. 하나도 없으면 아무것도 나오지 않는다', () => {
   const url = 'https://youtu.be/aB3_-xYz901?t=90', about = { exercises: [{ what: { en: 'Lab', ko: '실습' }, text: '설명', url }], demos: [{ what: 'gone' }, { what: { en: '<b>One', ko: '<b>하나' }, url }, { what: 'A/B-C/D', url }] };
   for (const [i, [lang]] of LANGS.entries()) {
     const html = page(lang, { about }), its = html.match(/<section id="videos".*?<\/section>/)![0];
-    assert.deepEqual(all(html, /<(?:div|section) id="([a-z]+)"(?: data-part=""| data-stay="")/g).slice(1, 5), ['professor', 'about', 'videos', 'publications']);
+    assert.deepEqual(all(html, /<(?:div|section) id="([a-z]+)"(?: data-part=""| data-stay="")/g).slice(1, 5), ['professor', 'publications', 'videos', 'members']);
     assert.ok(!its.includes('data-part') && !its.includes('data-edit') && !its.includes('target='));
-    assert.equal(all(html, /class="tab" href="([^"]*)"/g).length, 7);
     assert.ok(!html.includes('href="#videos"'));
     assert.deepEqual(all(its, /<h[23][^>]*>([^<]*)</g), [['Videos', 'Research demonstrations', 'Textbook labs'], ['영상', '연구 시연', '교재 실습']][i]);
     assert.deepEqual(all(its, /<img src="([^"]*)" alt="" loading="lazy"/g), Array(3).fill('https://i.ytimg.com/vi/aB3_-xYz901/hqdefault.jpg'));

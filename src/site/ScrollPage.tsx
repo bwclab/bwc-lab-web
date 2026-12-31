@@ -1,4 +1,4 @@
-// 스크롤 페이지: 메뉴의 모든 부분이 메뉴의 순서(copy.ts의 NAV)대로 위에서 아래로 이어진다. 영상은 메뉴에 없고 연구실 소개의 뒤에 온다.
+// 스크롤 페이지: 메뉴의 모든 부분이 메뉴의 순서(copy.ts의 NAV)대로 위에서 아래로 이어진다. 연구실 소개는 글이 없으면 빠진다. 영상은 메뉴에 없고 연구 실적의 뒤에 온다.
 import { About } from './About.tsx';
 import { Contact } from './Contact.tsx';
 import { Cover } from './Cover.tsx';
@@ -21,8 +21,8 @@ export const ScrollPage = ({ who, ...view }: View & { who?: string }) => (
     </div>
     <Professor {...view} />
     <About {...view} />
-    <Videos {...view} />
     <Publications {...view} />
+    <Videos {...view} />
     <Members {...view} />
     <Recruitment {...view} />
     <Contact {...view} />
