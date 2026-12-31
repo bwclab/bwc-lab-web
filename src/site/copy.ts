@@ -81,7 +81,6 @@ export const WORDS = {
   codes: (n: number): Pair => [`${n} code release${n === 1 ? '' : 's'}`, `공개 코드 ${n}건`],
   whole: (n: number): Pair => [`All ${n} papers`, `논문 ${n}편 전체 보기`],
   count: (n: number): Pair => [`${n} paper${n === 1 ? '' : 's'}`, `논문 ${n}편`],
-  people: (n: number): Pair => [`${n} member${n === 1 ? '' : 's'}`, `${n}명`],
   /** 연도 아래에 나오는 그 해의 논문 수 */
   inYear: (n: number): Pair => [`${n} paper${n === 1 ? '' : 's'}`, `${n}편`],
   /** 논문의 "코드" 링크를 읽어 주는 이름 */
@@ -104,11 +103,17 @@ export const DEEDS: { id: string; one: Pair }[] = [
   { id: 'other', one: ['Other', '기타'] },
 ];
 
+/** 구성원의 두 묶음. 큰 제목이 되고 그 아래에 과정마다의 명단이 놓인다. former: 연구실을 떠난 사람 */
+export const ERAS: { former: boolean; name: Pair }[] = [
+  { former: false, name: ['Current members', '현재 구성원'] },
+  { former: true, name: ['Former members', '이전 구성원'] },
+];
+
 /**
  * 구성원의 과정. many는 명단의 이름이고 명단은 이 순서로 놓인다. one은 한 사람 옆에 나온다.
- * 명단이 따로 없는 과정의 사람은 다른 과정(in)의 명단에 들어간다.
+ * 명단이 따로 없는 과정의 사람은 다른 과정(in)의 명단에 들어간다. former: 이전 구성원의 과정
  */
-export const COURSES: { id: string; in?: string; many?: Pair; one: Pair }[] = [
+export const COURSES: { id: string; in?: string; former?: true; many?: Pair; one: Pair }[] = [
   { id: 'research-professor', many: ['Research assistant professors', '연구교수'], one: ['Research assistant professor', '연구교수'] },
   { id: 'postdoc', many: ['Postdoctoral researchers', '박사후연구원'], one: ['Postdoctoral researcher', '박사후연구원'] },
   { id: 'phd', many: ['PhD students', '박사과정'], one: ['PhD student', '박사과정'] },
@@ -116,7 +121,9 @@ export const COURSES: { id: string; in?: string; many?: Pair; one: Pair }[] = [
   { id: 'ms', many: ['Master’s students', '석사과정'], one: ['Master’s student', '석사과정'] },
   { id: 'bs-ms', in: 'ms', one: ['Joint BS/MS student', '학석사연계과정'] },
   { id: 'undergraduate', many: ['Undergraduate researchers', '학부연구생'], one: ['Undergraduate researcher', '학부연구생'] },
-  { id: 'alumni', many: ['Alumni', '졸업생'], one: ['Former member', '졸업생'] },
+  { id: 'former-research-professor', former: true, many: ['Research assistant professors', '연구교수'], one: ['Former research assistant professor', '전 연구교수'] },
+  { id: 'former-postdoc', former: true, many: ['Postdoctoral researchers', '박사후연구원'], one: ['Former postdoctoral researcher', '전 박사후연구원'] },
+  { id: 'alumni', former: true, many: ['Alumni', '졸업생'], one: ['Former member', '졸업생'] },
 ];
 
 /** 졸업생이 연구실에서 받은 학위 */

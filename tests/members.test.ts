@@ -58,29 +58,32 @@ test('대화 상자의 이름은 그 사람의 이름이고, 과정은 그 언�
   }
 });
 
-test('제목 아래의 인원은 졸업생을 빼고 세고, 졸업생의 수는 그 명단의 이름 옆에 나온다', () => {
-  const left: RawMember[] = [{ id: 'x', name: '이몽룡', course: 'alumni' }, { id: 'y', name: '심청', course: 'alumni' }];
-  const under = (html: string) => all(html, /<section id="members".*?<p class="under">([^<]+)<\/p>.*?<section id="recruitment"/g);
-  const last = (html: string) => all(html, /<h3><span>([^<]+<span> \d+)<\/span>/g).at(-1);
+test('현재 구성원과 이전 구성원의 큰 제목 아래에 과정마다의 명단이 놓이고, 이름 옆에 인원이 나온다', () => {
+  const left: RawMember[] = [{ id: 'x', name: '이몽룡', course: 'alumni' }, { id: 'y', name: '심청', course: 'alumni' }, { id: 'z', name: 'Jane Doe', course: 'former-postdoc' }, { id: 'w', name: 'John Doe', course: 'former-research-professor' }];
+  const part = (html: string) => html.match(/<section id="members".*?<section id="recruitment"/)![0];
+  /** 큰 제목마다 [제목, 명단들] */
+  const eras = (html: string) => part(html).split('<section class="era">').slice(1).map((era) => [...era.matchAll(/<h([34])[^>]*><span>([^<]+)<span>( \d+)<\/span><\/span><\/h\1>/g)].map((m) => `h${m[1]} ${m[2]}${m[3]}`));
+  const now = { en: ['h3 Current members 3', 'h4 Postdoctoral researchers 1', 'h4 PhD students 1', 'h4 Master’s students 1'], ko: ['h3 현재 구성원 3', 'h4 박사후연구원 1', 'h4 박사과정 1', 'h4 석사과정 1'] };
+  const gone = { en: ['h3 Former members 4', 'h4 Research assistant professors 1', 'h4 Postdoctoral researchers 1', 'h4 Alumni 2'], ko: ['h3 이전 구성원 4', 'h4 연구교수 1', 'h4 박사후연구원 1', 'h4 졸업생 2'] };
   for (const lang of LANGS) {
-    const ko = lang === 'ko', html = draw(lang, [...left, ...PEOPLE]), only = draw(lang, left);
-    assert.deepEqual(under(html), [ko ? '3명' : '3 members']);
-    for (const h of [html, only]) assert.equal(last(h), ko ? '졸업생<span> 2' : 'Alumni<span> 2');
-    assert.deepEqual(all(inside(html, 'x'), /<p class="course">([^<]+)<\/p>/g), [ko ? '졸업생' : 'Former member']);
-    // 졸업생만 있으면 인원이 없고 명단은 있다
-    const part = only.match(/<section id="members".*?<section id="recruitment"/)![0];
-    assert.doesNotMatch(part, /class="(under|none)"/);
-    assert.match(draw(lang, []).match(/<section id="members".*?<section id="recruitment"/)![0], /class="none"/);
+    const html = draw(lang, [...left, ...PEOPLE]);
+    assert.deepEqual(eras(html), [now[lang], gone[lang]]);
+    // 사람이 있는 쪽만 나온다
+    assert.deepEqual([eras(draw(lang, PEOPLE)), eras(draw(lang, left))], [[now[lang]], [gone[lang]]]);
+    assert.doesNotMatch(part(html), /class="(under|none)"/);
+    assert.match(part(draw(lang, [])), /class="none"/);
+    // 팝업에는 큰 제목이 없으므로 이전 구성원임을 함께 적는다
+    assert.deepEqual(['x', 'z', 'w'].flatMap((id) => all(inside(html, id), /<p class="course">([^<]+)<\/p>/g)), lang === 'ko' ? ['졸업생', '전 박사후연구원', '전 연구교수'] : ['Former member', 'Former postdoctoral researcher', 'Former research assistant professor']);
   }
 });
 
 /** 수정 화면의 오른쪽 */
 const no = () => {}, panel = (members: RawMember[], its: ReturnType<typeof createElement>) => renderToStaticMarkup(createElement(Edit, { value: { content: { members }, photos: {} } as Editing }, its));
 
-test('수정 화면의 제목 옆 인원도 졸업생을 빼고 센다', () => {
-  const left: RawMember = { id: 'x', name: '이몽룡', course: 'alumni' };
+test('수정 화면의 제목 옆 인원은 이전 구성원을 빼고 센다', () => {
+  const left: RawMember = { id: 'x', name: '이몽룡', course: 'alumni' }, away: RawMember = { id: 'z', name: 'Jane Doe', course: 'former-postdoc' };
   const count = (members: RawMember[]) => all(panel(members, createElement(Panel, { back: no, open: no, addMember: no })), /<h2>구성원<small>([^<]+)<\/small>/g);
-  assert.deepEqual([count([...PEOPLE, left]), count([left])], [['3명'], ['0명']]);
+  assert.deepEqual([count([...PEOPLE, left, away]), count([left, away])], [['3명'], ['0명']]);
 });
 
 /** 명단에서 그 사람의 자리 */
@@ -123,16 +126,22 @@ test('수정 화면에서 명단의 이름과 항목을 누르면 그 칸이 열
   assert.deepEqual(all(inside(html, 'x'), /<dd data-edit="member\/x\/(\w+)"/g), ['degree', 'affiliation']);
 });
 
+test('졸업하지 않고 떠난 사람은 소속만 더 나오고, 명단에 구분은 없다', () => {
+  const html = draw('ko', [{ id: 'z', name: 'Jane Doe', course: 'former-postdoc', department: '컴퓨터학부', degree: 'phd', affiliation: '보기대학교' }]);
+  assert.deepEqual([rows(card(html, 'z')), rows(inside(html, 'z'))], Array(2).fill(['학과 컴퓨터학부', '소속 보기대학교']));
+});
+
 test('긴 소속은 좁은 칸에서 괄호 앞과 붙임표에서 나뉜다', () => {
   const html = draw('ko', [{ id: 'x', name: '이몽룡', course: 'alumni', affiliation: '(주)보기-이노와이어리스(Example-Innowireless)' }]);
   assert.equal(html.split('>(주)보기-이노와이어리스<wbr/>(Example-Innowireless)<').length, 3); // 명단과 팝업
 });
 
-test('학위와 소속의 칸은 졸업생에게만 있다', () => {
+test('학위의 칸은 졸업생에게만, 소속의 칸은 이전 구성원에게만 있다', () => {
   const form = (some: Partial<RawMember>) => { const m = { id: 'a', order: 1, name: '홍길동', ...some }; return panel([m], createElement(MemberForm, { member: m, back: no, remove: no })); };
   const fields = (html: string) => all(html, /data-field="member\/a\/(\w+)"/g), chosen = (html: string) => all(html.match(/data-field="member\/a\/degree".*?<\/fieldset>/)![0], /<label class="on">.*?>([^<>]+)<\/label>/g);
   assert.deepEqual(fields(form({ course: 'ms', degree: 'ms', affiliation: '보기전자' })), ['name', 'course', 'photo', 'department', 'email', 'links']);
   assert.deepEqual(fields(form({ course: 'alumni' })), ['name', 'course', 'degree', 'affiliation', 'photo', 'department', 'email', 'links']);
+  for (const course of ['former-research-professor', 'former-postdoc']) assert.deepEqual(fields(form({ course })), ['name', 'course', 'affiliation', 'photo', 'department', 'email', 'links']);
   assert.deepEqual([undefined, '', 'bs', 'ms', 'phd'].map((degree) => chosen(form({ course: 'alumni', degree }))), [['적지 않음'], ['적지 않음'], ['학사'], ['석사'], ['박사']]);
 });
 

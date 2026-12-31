@@ -129,11 +129,20 @@ test('졸업생의 명단은 맨 끝에 서고, 과정을 모르는 사람은 �
   assert.deepEqual(members[1]?.people.map((m) => m.course[1]), ['학부연구생', '학부연구생']);
 });
 
-test('학위와 소속은 졸업생에게만 있고, 모르는 학위는 빠진다', () => {
+test('이전 구성원의 명단은 현재 구성원의 뒤에 서고, 같은 직위도 명단이 따로 있다', () => {
+  const { members } = lab({ members: ['alumni', 'former-postdoc', 'postdoc', 'former-research-professor', 'research-professor', 'undergraduate'].map((course) => ({ id: course, course, name: course })) });
+  assert.deepEqual(members.map((l) => [l.id, l.former, l.name[1]]), [
+    ['research-professor', false, '연구교수'], ['postdoc', false, '박사후연구원'], ['undergraduate', false, '학부연구생'],
+    ['former-research-professor', true, '연구교수'], ['former-postdoc', true, '박사후연구원'], ['alumni', true, '졸업생'],
+  ]);
+});
+
+test('학위는 졸업생에게만, 소속은 이전 구성원에게만 있고, 모르는 학위는 빠진다', () => {
   const its = (some: object) => { const [m] = lab({ members: [{ id: 'a', name: 'a', course: 'alumni', ...some }] }).members[0]!.people; return [m?.degree, m?.affiliation]; };
   assert.deepEqual(its({ degree: 'ms', affiliation: { en: 'Example Co.', ko: '보기전자' } }), [['MS', '석사'], ['Example Co.', '보기전자']]);
   assert.deepEqual(its({ degree: 'phd', affiliation: { en: '', ko: ' 보기전자 ' } }), [['PhD', '박사'], ['보기전자', '보기전자']]);
   for (const none of [{}, { degree: '', affiliation: { en: '', ko: '' } }, { degree: null, affiliation: null }, { degree: 'gone' }, { course: 'phd', degree: 'ms', affiliation: '보기전자' }]) assert.deepEqual(its(none), [undefined, undefined]);
+  assert.deepEqual(its({ course: 'former-postdoc', degree: 'phd', affiliation: '보기전자' }), [undefined, ['보기전자', '보기전자']]);
 });
 
 test('구성원의 링크는 사이트를 알아보고 정해진 순서로 놓인다', () => {

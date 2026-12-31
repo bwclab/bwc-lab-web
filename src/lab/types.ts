@@ -120,8 +120,9 @@ export interface RawMember {
   course?: Maybe<string>;
   photo?: RawPicture;
   department?: RawText;
-  /** 학위와 소속은 졸업생에게만 나온다 */
+  /** 졸업생에게만 나온다 */
   degree?: Maybe<string>;
+  /** 이전 구성원에게만 나온다 */
   affiliation?: RawText;
   email?: Maybe<string>;
   links?: Maybe<unknown[]>;
@@ -233,14 +234,17 @@ export interface Member {
   photo: Picture | null;
   course: Pair;
   department: Pair | undefined;
-  /** 졸업생의 학위와 소속 */
+  /** 졸업생의 학위 */
   degree: Pair | undefined;
+  /** 이전 구성원의 소속 */
   affiliation: Pair | undefined;
   email: string;
   links: Profile[];
 }
 export interface MemberList {
   id: string;
+  /** 이전 구성원의 명단 */
+  former: boolean;
   name: Pair;
   people: Member[];
 }

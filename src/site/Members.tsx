@@ -1,7 +1,7 @@
-// 구성원: 페이지의 폭을 다 쓰는 명부에 과정마다 명단이 있다. 한 사람을 누르면 그 사람의 팝업(Popup.tsx)이 열린다.
+// 구성원: 페이지의 폭을 다 쓰는 명부. 현재 구성원과 이전 구성원으로 나뉘고, 그 안에 과정마다 명단이 있다. 한 사람을 누르면 그 사람의 팝업(Popup.tsx)이 열린다.
 import type { Member } from '../lab/types.ts';
-import { WORDS } from './copy.ts';
-import { Mail, Nothing, Part, Table, Under } from './parts.tsx';
+import { ERAS, WORDS } from './copy.ts';
+import { Mail, Nothing, Part, Table } from './parts.tsx';
 import { paths } from './paths.ts';
 import { marks, parted, pick, whole, type View } from './view.tsx';
 
@@ -32,9 +32,9 @@ export const factsOf = ({ member: m, lang, edit }: One) => {
 };
 
 /** 왼쪽에 사진, 오른쪽에 이름과 아는 것 */
-const Peer = ({ member: m, lang, edit, alumni }: One & { alumni: boolean }) => {
+const Peer = ({ member: m, lang, edit, former }: One & { former: boolean }) => {
   const at = (field = '') => marks(edit)(`member/${m.id}${field}`);
-  const facts = [...(alumni ? [] : [{ name: WORDS.course, at: at('/course'), value: pick(lang, m.course) }]), ...factsOf({ member: m, lang, edit })];
+  const facts = [...(former ? [] : [{ name: WORDS.course, at: at('/course'), value: pick(lang, m.course) }]), ...factsOf({ member: m, lang, edit })];
   return (
     <li className="peer" id={'who-' + m.id} {...at()}>
       <MemberPhoto member={m} lang={lang} edit={edit} />
@@ -46,16 +46,24 @@ const Peer = ({ member: m, lang, edit, alumni }: One & { alumni: boolean }) => {
   );
 };
 
+/** 제목과 그 옆의 인원 */
+const Counted = ({ name, n }: { name: string; n: number }) => <span>{name}<span>{` ${n}`}</span></span>;
+
 export const Members = ({ lab: { members }, lang, edit }: View) => {
-  if (!members.length) return <Part lang={lang} id="members" over><Nothing lang={lang} /></Part>;
-  const count = members.reduce((n, l) => (l.id === 'alumni' ? n : n + l.people.length), 0); // 지금 있는 사람만 센다
+  const eras = ERAS.map((era) => ({ ...era, lists: members.filter((l) => l.former === era.former) })).filter((era) => era.lists.length);
+  if (!eras.length) return <Part lang={lang} id="members" over><Nothing lang={lang} /></Part>;
   return (
-    <Part lang={lang} id="members" over more={count > 0 && <Under>{pick(lang, WORDS.people(count))}</Under>}>
+    <Part lang={lang} id="members" over>
       <div className="roster">
-        {members.map((l) => (
-          <section className="group" key={l.id} data-in="" data-stay="" {...marks(edit)('members/' + l.id)}>
-            <h3><span>{pick(lang, l.name)}<span>{` ${l.people.length}`}</span></span></h3>
-            <ul>{l.people.map((m) => <Peer key={m.id} member={m} lang={lang} edit={edit} alumni={l.id === 'alumni'} />)}</ul>
+        {eras.map(({ former, name, lists }) => (
+          <section className="era" key={name[0]}>
+            <h3 data-in=""><Counted name={pick(lang, name)} n={lists.reduce((n, l) => n + l.people.length, 0)} /></h3>
+            {lists.map((l) => (
+              <section className="group" key={l.id} data-in="" data-stay="" {...marks(edit)('members/' + l.id)}>
+                <h4><Counted name={pick(lang, l.name)} n={l.people.length} /></h4>
+                <ul>{l.people.map((m) => <Peer key={m.id} member={m} lang={lang} edit={edit} former={former} />)}</ul>
+              </section>
+            ))}
           </section>
         ))}
       </div>

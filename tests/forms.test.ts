@@ -122,10 +122,13 @@ test('구성원의 명단과 빠진 것', () => {
   assert.deepEqual(crew(people).map((l) => [l.id, l.name, l.people.map((m) => m.id).join()]), [['phd', '박사과정', 'a,c'], ['ms', '석사과정', 'b'], ['undergraduate', '학부연구생', 'd'], ['alumni', '졸업생', 'e']]);
   assert.deepEqual(crew([]), []);
   assert.deepEqual(people.map(personName), ['홍길동', 'Jane Doe', '이름 없음', '성춘향', '이몽룡']);
-  assert.deepEqual(['phd', 'ms-phd', 'bs-ms', 'none', undefined].map(courseName), ['박사과정', '석박사통합과정', '학석사연계과정', '과정 없음', '과정 없음']);
+  assert.deepEqual(['phd', 'ms-phd', 'bs-ms', 'postdoc', 'former-postdoc', 'none', undefined].map(courseName), ['박사과정', '석박사통합과정', '학석사연계과정', '박사후연구원', '전 박사후연구원', '과정 없음', '과정 없음']);
+  // 큰 제목이 없는 수정 화면의 명단은 이름으로 현재와 이전을 가린다
+  assert.deepEqual(crew([{ id: 'a', course: 'former-postdoc' }, { id: 'b', course: 'postdoc' }]).map((l) => [l.name, l.people.map((m) => m.id).join()]), [['박사후연구원', 'b'], ['전 박사후연구원', 'a']]);
   assert.equal(lacking({ id: 'a' }), '사진, 학과, 이메일');
   assert.equal(lacking({ id: 'a', photo: { src: 'images/a.png' }, department: { ko: '', en: '' }, email: 'member@example.org' }), '학과');
   assert.equal(lacking({ id: 'a', photo: { src: 'images/a.png' }, department: '정보통신공학과', email: 'member@example.org' }), '');
   assert.equal(lacking({ id: 'a', course: 'alumni' }), '사진, 학과, 학위, 소속, 이메일');
+  assert.equal(lacking({ id: 'a', course: 'former-postdoc' }), '사진, 학과, 소속, 이메일');
   assert.equal(lacking({ id: 'a', course: 'alumni', degree: 'ms', affiliation: { ko: '', en: '' } }), '사진, 학과, 소속, 이메일');
 });

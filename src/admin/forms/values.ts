@@ -1,5 +1,5 @@
 // 입력 칸에 보일 값과 적은 글을 읽는 계산. 화면과 상관없는 것만 있다.
-import { entries, isAlumni, listOf, pair } from '../../lab/prepare.ts';
+import { entries, isAlumni, isFormer, listOf, pair } from '../../lab/prepare.ts';
 import { FILE, onMap, urlIn, videoOf, WEB } from '../../lab/rules.ts';
 import type { RawAbout, RawContact, RawMember, RawPaper, RawPlace, RawText, RawVideo } from '../../lab/types.ts';
 import { library } from '../../site/behavior/library.js';
@@ -77,12 +77,12 @@ export const when = (iso: string) => new Date(iso).toLocaleString('ko-KR', { mon
 export const personName = (m: RawMember) => nameOf(m.name) || '이름 없음';
 export const courseName = (id: RawMember['course']) => {
   const its = COURSES.find((c) => c.id === id);
-  return its ? (its.many ?? its.one)[1] : '과정 없음';
+  return its ? its.one[1] : '과정 없음';
 };
-/** 화면에 나오는 명단마다의 사람들. 사람이 있는 명단만 */
+/** 화면에 나오는 명단마다의 사람들. 사람이 있는 명단만. 현재와 이전의 큰 제목이 없으므로 명단의 이름으로 가린다(전 연구교수) */
 export const crew = <M extends RawMember>(members: M[]) =>
-  COURSES.flatMap(({ id, many }) => (many ? [{ id, name: many[1], people: members.filter((m) => listOf(m) === id) }] : [])).filter((l) => l.people.length);
+  COURSES.flatMap(({ id, many }) => (many ? [{ id, name: courseName(id), people: members.filter((m) => listOf(m) === id) }] : [])).filter((l) => l.people.length);
 /** 아직 적지 않은 것의 이름 */
 export const lacking = (m: RawMember) =>
-  (['photo', 'department', ...(isAlumni(m) ? ['degree', 'affiliation'] as const : []), 'email'] as const)
+  (['photo', 'department', ...(isAlumni(m) ? ['degree'] as const : []), ...(isFormer(m) ? ['affiliation'] as const : []), 'email'] as const)
     .filter((k) => (k === 'department' || k === 'affiliation' ? !nameOf(m[k]) : !m[k])).map((k) => MEMBER[k]).join(', ');

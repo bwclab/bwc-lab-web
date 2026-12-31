@@ -1,5 +1,5 @@
 // 구성원의 명단과 한 사람의 칸
-import { isAlumni } from '../../lab/prepare.ts';
+import { isAlumni, isFormer } from '../../lab/prepare.ts';
 import { LIMITS } from '../../lab/rules.ts';
 import { COURSES, DEGREES } from '../../site/copy.ts';
 import type { Content } from '../types.ts';
@@ -24,7 +24,7 @@ export const Members = ({ back, open, addMember }: { back(): void; open: Open; a
   };
   return (
     <>
-      <Head title="구성원" sub={`${members.filter((m) => !isAlumni(m)).length}명`} back={back} />
+      <Head title="구성원" sub={`${members.filter((m) => !isFormer(m)).length}명`} back={back} />
       <div className="act"><Add onClick={() => addMember(here)}>구성원 추가</Add></div>
       {crew(members).map(({ id, name, people }) => (
         <section key={id} data-field={`members/${id}`}>
@@ -53,14 +53,12 @@ export const MemberForm = ({ member: m, back, remove }: { member: Content['membe
         onChange={(v) => { set(`${at}/course`, v); show(`${at}/course`); }}
       />
       {isAlumni(m) && (
-        <>
-          <Chips
-            path={`${at}/degree`} label={MEMBER.degree} hint="연구실에서 받은 최종 학위" options={DEGREE_OPTIONS} value={m.degree ?? ''}
-            onChange={(v) => { set(`${at}/degree`, v); show(`${at}/degree`); }}
-          />
-          <Pair path={`${at}/affiliation`} label={MEMBER.affiliation} hint="졸업 후 직장이나 학교" limit={MOST.affiliation} />
-        </>
+        <Chips
+          path={`${at}/degree`} label={MEMBER.degree} hint="연구실에서 받은 최종 학위" options={DEGREE_OPTIONS} value={m.degree ?? ''}
+          onChange={(v) => { set(`${at}/degree`, v); show(`${at}/degree`); }}
+        />
       )}
+      {isFormer(m) && <Pair path={`${at}/affiliation`} label={MEMBER.affiliation} hint={isAlumni(m) ? '졸업 후 직장이나 학교' : '지금 직장이나 학교'} limit={MOST.affiliation} />}
       <Figure path={`${at}/photo`} label={MEMBER.photo} it="사진" most={960} place={false} hint="4:5 비율로 잘림" />
       <Pair path={`${at}/department`} label={MEMBER.department} limit={MOST.department} />
       <Email path={`${at}/email`} />

@@ -166,17 +166,19 @@ export const profiles = (list: unknown[] | null | undefined): Profile[] => {
 const course = (m: RawMember) => COURSES.find((c) => c.id === m.course) || COURSES.find((c) => c.id === 'undergraduate')!;
 export const listOf = (m: RawMember) => course(m).in || course(m).id;
 export const isAlumni = (m: RawMember) => m.course === 'alumni';
+/** 연구실을 떠난 사람: 졸업생과 전 연구교수, 전 박사후연구원 */
+export const isFormer = (m: RawMember) => Boolean(course(m).former);
 const member = (m: RawMember): Member | null => {
   const name = pair(m.name), en = pair(said(m.name, 'en')), ko = pair(typeof m.name === 'object' ? m.name?.ko : null);
   return name && {
     id: m.id, name, also: en && ko && en[0] !== ko[0] ? [ko[0], en[0]] : null, photo: figure(m.photo), course: course(m).one,
     department: pair(m.department) || undefined, email: clean(m.email), links: profiles(m.links),
-    degree: isAlumni(m) ? DEGREES.find((d) => d.id === m.degree)?.one : undefined, affiliation: (isAlumni(m) && pair(m.affiliation)) || undefined,
+    degree: isAlumni(m) ? DEGREES.find((d) => d.id === m.degree)?.one : undefined, affiliation: (isFormer(m) && pair(m.affiliation)) || undefined,
   };
 };
 /** 과정마다 명단 하나. 사람이 있는 과정만, 명단 안에서는 적힌 순서대로 */
 const lists = (members: RawMember[]): MemberList[] =>
-  COURSES.flatMap(({ id, many }) => (many ? [{ id, name: many, people: members.filter((m) => listOf(m) === id).map(member).filter(some) }] : [])).filter((l) => l.people.length);
+  COURSES.flatMap(({ id, former = false, many }) => (many ? [{ id, former, name: many, people: members.filter((m) => listOf(m) === id).map(member).filter(some) }] : [])).filter((l) => l.people.length);
 
 // ---- 전체 ----
 const about = (a: RawAbout | null | undefined, topics: { id: string; name: Pair }[]): Lab['about'] => ({
