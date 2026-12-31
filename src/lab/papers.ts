@@ -38,6 +38,6 @@ export interface Book extends Line {
   label: string;
 }
 const BOOK = DEEDS.find((d) => d.id === 'book')!.one;
-/** 지도교수의 주요 활동 가운데 저서. 따로 적지 않고 그 목록에서 고른다. 최근 것부터 */
+/** 지도교수의 주요 활동 가운데 저서. 따로 적지 않고 그 목록에서 고른다. 연도와 상관없이 나중에 적은 것부터 */
 export const booksOf = ({ activities }: Professor): Book[] =>
-  activities.filter((a) => a.kind === BOOK).map((a) => ({ ...a, year: Number(a.when[0]) || 0, label: a.link.replace(/^https?:\/\/((dx\.)?doi\.org\/|(www\.)?([^/]+).*)/, '$4') }));
+  activities.filter((a) => a.kind === BOOK).sort((a, b) => b.i - a.i).map((a) => ({ ...a, year: Number(a.when[0]) || 0, label: a.link.replace(/^https?:\/\/((dx\.)?doi\.org\/|(www\.)?([^/]+).*)/, '$4') }));

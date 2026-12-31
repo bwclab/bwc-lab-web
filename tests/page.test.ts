@@ -20,13 +20,13 @@ test('논문 종류의 링크는 그 종류의 목록으로, 전체 보기는 �
   }
 });
 
-test('저서는 지도교수의 주요 활동에서 골라 논문의 아래에 최근 것부터 나온다. 논문이 없어도 나오고, 저서가 없으면 아무것도 나오지 않는다', () => {
+test('저서는 지도교수의 주요 활동에서 골라 논문의 아래에 나중에 적은 것부터 나온다. 논문이 없어도 나오고, 저서가 없으면 아무것도 나오지 않는다', () => {
   const url = 'https://doi.org/10.1000/1', professor = { activities: [{ kind: 'book', what: { en: 'Old', ko: '예전 책' }, year: 2011 }, { kind: 'award', what: 'Prize', year: 2020 }, { kind: 'book', what: { en: 'New', ko: '새 책' }, where: 'Press', year: 2022, url }, { kind: 'book', what: '책', url: 'http://www.example.org/a?b=1' }] };
   for (const [i, [lang]] of LANGS.entries()) {
     const of = (some: object) => { const html = page(lang, some); return html.slice(html.indexOf('<section id="publications"'), html.indexOf('<section id="members"')); }, both = of({ professor, papers: [{ title: 'T', year: 2024 }] }), books = both.slice(both.indexOf('id="books"'));
     assert.ok(both.indexOf('id="to-all"') < both.indexOf('id="books"') && !books.includes('data-edit') && !books.includes('Prize'));
-    assert.deepEqual(all(books, /class="name"[^>]*>([^<]+)</g), [['New', 'Old', '책'], ['새 책', '예전 책', '책']][i]);
-    assert.deepEqual(all(books, /<div class="side">(.*?)<\/div>/g), [`<span>2022</span><a class="doi" href="${url}" tabindex="-1">10.1000/1</a>`, '<span>2011</span>', '<a class="doi" href="http://www.example.org/a?b=1" tabindex="-1">example.org</a>']);
+    assert.deepEqual(all(books, /class="name"[^>]*>([^<]+)</g), [['책', 'New', 'Old'], ['책', '새 책', '예전 책']][i]);
+    assert.deepEqual(all(books, /<div class="side">(.*?)<\/div>/g), ['<a class="doi" href="http://www.example.org/a?b=1" tabindex="-1">example.org</a>', `<span>2022</span><a class="doi" href="${url}" tabindex="-1">10.1000/1</a>`, '<span>2011</span>']);
     const under = [['1 paper, 2024', '3 books, 2011–2022'], ['논문 1편, 2024', '저서 3권, 2011–2022']][i]!, count = /<p class="under">([^<]*)</g;
     assert.deepEqual(all(both, count), under);
     assert.deepEqual(all(of({ professor }), count), under.slice(1));
