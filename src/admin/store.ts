@@ -32,7 +32,7 @@ const clean = (v: unknown): unknown => {
 
 /** refused: 저장소가 권한이 없다고 할 때마다 부른다. 로그인에게 다시 묻게 한다 */
 export const createStore = (remote: Remote, refused: () => void = () => {}) => {
-  let state: State = { status: remote.memory ? 'memory' : 'loading', content: null, live: null, undo: 0, photos: {}, publishing: false, site: 'unknown', said: '', arrived: 0 };
+  let state: State = { status: remote.memory ? 'memory' : 'loading', content: null, live: null, auto: null, undo: 0, photos: {}, publishing: false, site: 'unknown', said: '', arrived: 0 };
   let late = false, failed = false, closed = false, uploads = 0; // uploads: 올리고 있는 그림의 수
   const heard = new Set<() => void>();
 
@@ -110,13 +110,15 @@ export const createStore = (remote: Remote, refused: () => void = () => {}) => {
     return state.content && news.length ? patch(state.content, news) : state.content;
   };
 
+  /** 새 논문 자동 추가를 켜거나 끄기 시작한 때와 끝난 때마다 는다. 그사이에 읽기 시작한 것은 바꾸기 전의 설정일 수 있다 */
+  let flips = 0;
   /** 버전과 초안을 읽어 한 번에 바꾼다. 버전을 먼저 읽는다: 그것을 반영한 사람이 고친 글이 초안에 빠져 있으면 내 변경처럼 보인다. found: 이미 읽은 버전 */
   const take = async (found?: Version) => {
-    const version = found ?? await remote.version(newest), drafts = closed ? [] : await remote.read();
+    const version = found ?? await remote.version(newest), before = flips, [drafts, auto] = closed ? [[], null] : await Promise.all([remote.read(), remote.auto()]);
     if (closed) return;
     const content = learn(drafts) ?? patch(EMPTY, [...known].map(([path, { data }]) => [path, data]));
     const live = version ? meet(version) : state.live, isNew = live !== state.live;
-    tell({ content, live });
+    tell({ content, live, auto: flips === before ? auto : state.auto });
     if (isNew) look();
   };
   let reading = false, stale = false, missed = 0, wait: ReturnType<typeof setTimeout> | undefined;
@@ -359,6 +361,10 @@ export const createStore = (remote: Remote, refused: () => void = () => {}) => {
       return done;
     }),
     remake() { alone(async () => { await build(); return 'done'; }); },
+    turn(on) {
+      flips++;
+      return remote.turn(on).finally(() => { flips++; }).then((auto) => tell({ auto }), told);
+    },
     history: () => remote.history().then((all) => { if ((all[0]?.id ?? 0) > newest) read(); return all; }, told),
     past: (id) => remote.past(id).catch(told),
     async upload(file, most = 2400) {

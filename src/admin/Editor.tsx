@@ -4,6 +4,7 @@ import type { RawContent } from '../lab/types.ts';
 import { add, byId, changes, drop, get, LINE, nameOf, put, recall, summary, type Item, type Kind } from './edit.ts';
 import { Edit, Icon, type Editing } from './fields.tsx';
 import { AboutForm } from './forms/About.tsx';
+import { AutoPapers } from './forms/Auto.tsx';
 import { ContactForm } from './forms/Contact.tsx';
 import { List } from './forms/List.tsx';
 import { MemberForm, Members } from './forms/Members.tsx';
@@ -81,7 +82,7 @@ export const Editor = ({ store, email, leaving, leave }: { store: Store; email: 
     if (isSingle(kind)) open({ name: kind }, path);
     else if (kind === 'topic') open({ name: 'topic', id }, path);
     else if (kind === 'member') open({ name: 'member', id, from: { name: 'members', back: true } }, path);
-    else open({ name: 'paper', id, from: view.name === 'paper' ? view.from : view.name === 'topic' ? { ...view, back: true } : { name: 'papers', back: true } }, path);
+    else open({ name: 'paper', id, from: view.name === 'paper' ? view.from : view.name === 'topic' || view.name === 'auto' ? { ...view, back: true } : { name: 'papers', back: true } }, path);
     setLine(at ?? null);
     setAim({ path });
   }, [store, open]);
@@ -177,10 +178,11 @@ export const Editor = ({ store, email, leaving, leave }: { store: Store; email: 
       case 'recruitment': return <RecruitmentForm back={toList} />;
       case 'contact': return <ContactForm back={toList} />;
       case 'papers': return <Papers find={find} setFind={setFind} back={toList} open={open} addPaper={addPaper} />;
+      case 'auto': return <AutoPapers state={state} back={toList} open={open} />;
       case 'members': return <Members back={toList} open={open} addMember={addMember} />;
       case 'publish': return <Publish diff={diff} state={state} failed={failed} done={view.done === live} back={toList} go={publish} visit={() => keep(() => setMode('visit'))} />;
       case 'history': return <History state={state} back={toList} load={load} />;
-      default: return <List open={open} openPapers={() => { open({ name: 'papers' }); page.current?.papers(); }} addTopic={addTopic} addPaper={addPaper} addMember={addMember} at={live?.at} email={email} leaving={leaving} leave={leave} />;
+      default: return <List open={open} openPapers={(name) => { open({ name }); page.current?.papers(); }} addTopic={addTopic} addPaper={addPaper} addMember={addMember} state={state} email={email} leaving={leaving} leave={leave} />;
     }
   };
   /** 창의 모습이 바뀌어도 읽고 있던 곳이 그 자리에 있게 한다 */

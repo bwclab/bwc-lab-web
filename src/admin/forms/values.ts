@@ -47,6 +47,11 @@ export const finder = (papers: RawPaper[], topicsOf: (p: { topics?: string[] | n
 export const paperName = (p: RawPaper) => nameOf(p.title) || NAMELESS;
 /** 이름 아래에 나올 학술지와 연도 */
 export const source = (p: RawPaper) => [nameOf(p.venue), p.year].filter(Boolean).join(', ');
+/** 자동으로 추가한 논문. 최근 것부터. left: 아직 방문자 화면(live)에 없다 */
+export const autos = <P extends RawPaper>(papers: P[], live: RawPaper[] = []) => {
+  const out = new Set(live.map((p) => p.id));
+  return papers.flatMap((p) => (p.auto ? [{ paper: p, at: p.auto, left: !out.has(p.id) }] : [])).reverse().sort((a, b) => b.at.localeCompare(a.at));
+};
 export const amount = (papers: RawPaper[]) => {
   const codes = papers.filter((p) => p.kind === 'code').length;
   return `${papers.length - codes}편${codes ? `, 코드 ${codes}개` : ''}`;
@@ -71,6 +76,7 @@ export const clipRow = ({ what, text, url }: RawVideo): [name: string, more: str
 };
 
 // ---- 반영한 때
+export const day = (iso: string) => new Date(iso).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric' });
 export const when = (iso: string) => new Date(iso).toLocaleString('ko-KR', { month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 
 // ---- 구성원

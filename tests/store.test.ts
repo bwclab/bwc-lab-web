@@ -8,7 +8,7 @@ import { steady } from '../src/admin/fetch.ts';
 import { memory } from '../src/admin/memory.ts';
 import { type Ears, type Item, Refused, type Remote, type Saved, supabase, type Version } from '../src/admin/remote.ts';
 import { createStore } from '../src/admin/store.ts';
-import type { Published } from '../src/admin/types.ts';
+import type { Auto, Published } from '../src/admin/types.ts';
 
 const FIRST: Item[] = [
   ['site/main', { name: '연구실' }], ['site/professor', { name: '교수' }], ['site/about', {}], ['site/contact', { phone: '1' }],
@@ -54,6 +54,8 @@ const server = (first = FIRST) => {
     lost: false,
     /** 적고 나서 대답하지 못한다 */
     mute: false,
+    /** 새 논문 자동 추가의 설정 */
+    auto: { on: false, at: null } as Auto,
   };
   for (const [path, data] of first) its.write(path, data);
   const remote: Remote = {
@@ -94,6 +96,8 @@ const server = (first = FIRST) => {
     },
     async build() { its.builds++; await its.hold; if (its.unbuilt) throw its.unbuilt; },
     async site() { its.looks++; if (its.out === undefined) throw new Error('404'); return { id: its.out, now: Date.now() + its.ahead }; },
+    async auto() { const { auto } = its; await its.slow; return auto; },
+    async turn(on) { await its.before; if (its.broken) throw its.broken; return (its.auto = { ...its.auto, on }); },
     history: async () => its.versions.toReversed().map(({ id, at }) => ({ id, at, name: '', note: '' })),
     past: async (id) => { if (its.broken) throw its.broken; return its.versions.find((v) => v.id === id)!.content; },
     async upload(name, blob) { await its.before; if (its.broken) throw its.broken; photos.set(name, blob); },
@@ -1508,6 +1512,41 @@ test('기록을 받지 못하면 던지고, 권한이 없다는 것은 로그인
   assert.equal(told, 1);
 });
 
+test('새 논문 자동 추가의 설정은 초안과 함께 읽는다. 켜고 끈 것은 대답이 온 다음에 바뀌고, 하지 못했으면 던지고 그대로다', async () => {
+  let told = 0;
+  const at = '2026-12-30T20:05:00+00:00', its = server(), wait = gate();
+  its.auto = { on: false, at };
+  const { store } = await open(its, () => { told++; });
+  assert.deepEqual(store.get().auto, { on: false, at });
+  its.before = wait.shut;
+  const done = store.turn(true);
+  await flush();
+  assert.equal(store.get().auto?.on, false);
+  await wait.open();
+  await done;
+  assert.deepEqual([store.get().auto, its.auto.on], [{ on: true, at }, true]);
+  // 다른 사람이 끈 것은 다시 읽을 때 안다
+  its.auto = { on: false, at };
+  its.stale();
+  await flush();
+  assert.equal(store.get().auto?.on, false);
+  for (const [error, n] of [[new Error('cut'), 0], [new Refused('x'), 1]] as const) {
+    its.broken = error;
+    await assert.rejects(store.turn(true), error);
+    assert.deepEqual([store.get().auto?.on, told], [false, n]);
+  }
+});
+
+test('켜고 끄기 전에 읽기 시작한 설정은 버린다', async () => {
+  const its = server(), slow = gate(), { store } = await open(its);
+  its.slow = slow.shut;
+  its.stale(); // 꺼져 있는 것을 읽었고 대답이 늦다
+  await flush();
+  await store.turn(true);
+  await slow.open();
+  assert.equal(store.get().auto?.on, true);
+});
+
 test('권한이 없어 올리지 못한 그림은 남은 것에서 뺀 다음에 알린다', async () => {
   const told: [string, number][] = [], its = server(), { store, status } = await open(its, () => told.push([status(), guards]));
   canvas(300, 200);
@@ -1541,6 +1580,18 @@ test('버전은 글과 내용만 보내고, 기록은 10개를 이름과 함께 
   const asked = sent.find((x) => x.url.searchParams.has('limit'))!.url.searchParams;
   assert.deepEqual([asked.get('select'), asked.get('order'), asked.get('limit')], ['id,at,by,note', 'id.desc', '10']);
   assert.deepEqual([await remote.past(6), sent.at(-1)!.url.searchParams.get('id')], [{ site: {} }, 'eq.6']);
+});
+
+test('자동 추가의 설정은 한 줄을 읽고, 켰는지만 고친다. 줄이 오지 않으면 권한이 없는 것이다', async () => {
+  let answer: [number, unknown] = [200, [{ enabled: false, checked_at: null }]];
+  const { sent, remote } = through(() => answer), last = () => { const { method, url, rows } = sent.at(-1)!; return [method, url.pathname, url.searchParams.get('select'), url.searchParams.get('id'), rows]; };
+  assert.deepEqual([await remote.auto(), last()], [{ on: false, at: null }, ['GET', '/rest/v1/auto', 'enabled,checked_at', null, []]]);
+  answer = [200, [{ enabled: true, checked_at: 'x' }]];
+  assert.deepEqual([await remote.turn(true), last()], [{ on: true, at: 'x' }, ['PATCH', '/rest/v1/auto', 'enabled,checked_at', 'eq.1', { enabled: true }]]);
+  for (const [status, body, refused] of [[200, [], true], [401, { code: 'PGRST303', message: 'x' }, true], [403, { code: '42501', message: 'x' }, true], [500, { message: 'x' }, false]] as const) {
+    answer = [status, body];
+    for (const does of [() => remote.auto(), () => remote.turn(false)]) await assert.rejects(does(), (e) => e instanceof Refused === refused, String(status));
+  }
 });
 
 test('기록의 이름은 명단에서 이메일로 찾고, 명단을 받지 못하면 기록도 받지 못한 것이다', async () => {

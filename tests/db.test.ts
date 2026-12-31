@@ -77,6 +77,16 @@ const TABLES: [sql: string, editor: number | string, outsider: number | string][
   ['truncate public.versions', DENIED, DENIED],
   ["select nextval('public.versions_id_seq')", DENIED, DENIED],
   [`select private.only_editors('{}')`, DENIED, DENIED],
+  ['select * from public.auto', 1, 0],
+  ['update public.auto set enabled = true where id = 1', 1, 0],
+  ["update public.auto set checked_at = '2000-01-01' where id = 1", DENIED, DENIED],
+  ['update public.auto set enabled = true, id = 1 where id = 1', DENIED, DENIED],
+  ['insert into public.auto (enabled) values (true)', DENIED, DENIED],
+  ['delete from public.auto', DENIED, DENIED],
+  ['truncate public.auto', DENIED, DENIED],
+  // 찾은 논문은 로그인하지 않은 함수(api/papers.ts)가 비밀값으로 알린다. 비밀값의 해시는 아무도 읽지 못한다
+  [`select public.report('x', '[]')`, DENIED, DENIED],
+  ['select * from private.reporters', DENIED, DENIED],
 ];
 /** 사진과 채널의 표에는 Supabase가 모두에게 권한을 주므로 정책이 막는다. 로그인하지 않은 사람도 권한이 없는 사람과 같다 */
 const SERVICES: typeof TABLES = [
@@ -148,20 +158,22 @@ test('명단에서 빼면 같은 로그인으로도 바로 막힌다', async () 
 
 /** 소유자가 아닌 역할이 가진 권한의 전부. [무엇, 역할, 할 수 있는 일] */
 const RIGHTS = [
+  ['auto', 'authenticated', 'SELECT'], ['auto.enabled', 'authenticated', 'UPDATE'],
   ['drafts', 'authenticated', 'INSERT'], ['drafts', 'authenticated', 'SELECT'], ['drafts', 'authenticated', 'UPDATE'],
   ['editor()', 'authenticated', 'EXECUTE'],
   ['editors', 'authenticated', 'SELECT'],
   ['live()', 'anon', 'EXECUTE'], ['live_photos()', 'anon', 'EXECUTE'],
   ['only_editors()', 'supabase_auth_admin', 'EXECUTE'],
   ['private', 'authenticated', 'USAGE'], ['private', 'supabase_auth_admin', 'USAGE'],
+  ['report()', 'anon', 'EXECUTE'],
   ['versions', 'authenticated', 'SELECT'],
   ['versions.content', 'authenticated', 'INSERT'], ['versions.note', 'authenticated', 'INSERT'],
 ];
 test('역할마다 가진 권한은 적어 둔 것뿐이다. 새 표를 자동으로 드러내는 프로젝트에서도, 아닌 곳에서도', async () => {
   const rights = async (its: PGlite) => (await its.query<{ what: string; who: string; can: string }>(`
     select what, case a.grantee when 0 then 'public' else a.grantee::regrole::text end as who, a.privilege_type as can from (
-      select relname::text as what, relowner as owner, coalesce(relacl, acldefault(case relkind when 'S' then 's' else 'r' end::"char", relowner)) as acl from pg_class where relnamespace = 'public'::regnamespace and relkind in ('r', 'v', 'm', 'S')
-      union all select c.relname || '.' || t.attname, c.relowner, t.attacl from pg_attribute t join pg_class c on c.oid = t.attrelid where c.relnamespace = 'public'::regnamespace
+      select relname::text as what, relowner as owner, coalesce(relacl, acldefault(case relkind when 'S' then 's' else 'r' end::"char", relowner)) as acl from pg_class where relnamespace in ('public'::regnamespace, 'private'::regnamespace) and relkind in ('r', 'v', 'm', 'S')
+      union all select c.relname || '.' || t.attname, c.relowner, t.attacl from pg_attribute t join pg_class c on c.oid = t.attrelid where c.relnamespace in ('public'::regnamespace, 'private'::regnamespace)
       union all select proname || '()', proowner, coalesce(proacl, acldefault('f', proowner)) from pg_proc where pronamespace in ('public'::regnamespace, 'private'::regnamespace)
       union all select nspname::text, nspowner, coalesce(nspacl, acldefault('n', nspowner)) from pg_namespace where nspname = 'private'
     ) its cross join aclexplode(acl) a where a.grantee <> owner order by what collate "C", who, can`)).rows.map(({ what, who, can }) => [what, who, can]);

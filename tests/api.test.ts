@@ -90,10 +90,10 @@ test('wake: 번호만 몇 번 묻고, 대답이 오면 200, 아니면 502', asyn
 });
 
 test('함수는 하나씩 따로 묶이므로 저장소의 다른 파일을 부르지 않는다. 방문자 화면의 주소와 머리글에는 손대지 않는다', () => {
-  assert.deepEqual(fs.readdirSync('api').sort(), ['publish.ts', 'wake.ts']);
+  assert.deepEqual(fs.readdirSync('api').sort(), ['papers.ts', 'publish.ts', 'wake.ts']);
   for (const f of fs.readdirSync('api')) assert.doesNotMatch(fs.readFileSync(`api/${f}`, 'utf8'), /^\s*import |\bimport\(|\bfrom '/m, f);
   const { $schema, regions, crons, headers, ...rest } = JSON.parse(fs.readFileSync('vercel.json', 'utf8'));
-  assert.deepEqual([regions, crons.map((c: { path: string }) => c.path), headers.map((h: { source: string }) => h.source), rest], [['icn1'], ['/api/wake'], ['/photos/(.*)', '/admin(/.*)?'], {}]);
+  assert.deepEqual([regions, crons.map((c: { path: string }) => c.path), headers.map((h: { source: string }) => h.source), rest], [['icn1'], ['/api/wake', '/api/papers'], ['/photos/(.*)', '/admin(/.*)?'], {}]);
 });
 
 test('예약은 날마다 한 번이고, 올린 SVG를 주소로 바로 열어도 스크립트가 돌지 않는다', () => {

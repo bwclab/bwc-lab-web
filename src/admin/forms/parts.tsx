@@ -5,7 +5,7 @@ import { Icon, useEdit } from '../fields.tsx';
 import type { State } from '../types.ts';
 
 /** 하나뿐인 화면 */
-export type Single = 'list' | 'site' | 'professor' | 'about' | 'recruitment' | 'contact' | 'papers' | 'members' | 'publish' | 'history';
+export type Single = 'list' | 'site' | 'professor' | 'about' | 'recruitment' | 'contact' | 'papers' | 'auto' | 'members' | 'publish' | 'history';
 /** 패널에 보이는 화면. id: 그 항목, back: 뒤로 온 것이라 떠날 때의 자리에 선다, from: 뒤로 갈 곳, done: 이 화면에 있는 동안 사이트에 나온 것(State.live) */
 export type View = { back?: boolean; from?: View; done?: State['live'] } & ({ name: Single; id?: undefined } | { name: Kind; id: string });
 /** 화면을 연다. path: 페이지에서 보일 곳 */

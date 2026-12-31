@@ -23,12 +23,16 @@ export interface Change { path?: string; text: string; back(content: Content): C
  * long: 너무 긴 글이 있어 저장하지 못함, memory: 저장하지 않는 창(저장소를 연결하지 않고 개발용으로 띄웠을 때)
  */
 export type Status = 'loading' | 'late' | 'saved' | 'saving' | 'error' | 'long' | 'memory';
+/** 새 논문 자동 추가. on: 찾은 것을 바로 사이트에 반영한다. 꺼 두면 찾아서 넣어만 둔다. at: 마지막으로 찾아본 때(ISO). 아직이면 null */
+export interface Auto { on: boolean; at: string | null }
 export interface State {
   status: Status;
   /** 다 불러오기 전에는 null */
   content: Content | null;
   /** 방문자 화면의 내용. at: 반영한 때(ISO). 처음 내용이면 null */
   live: { content: RawContent; at: string | null } | null;
+  /** 아직 읽지 못했으면 null */
+  auto: Auto | null;
   /** 되돌릴 수 있는 횟수 */
   undo: number;
   /** 올린 그림을 이 창에서 열 주소. 내용에 적힌 것(photos/…)으로 찾는다. 아직 받지 못한 것은 없다 */
@@ -65,6 +69,8 @@ export interface Store {
   publish(note: string): Promise<Published>;
   /** 마지막으로 반영한 것으로 사이트를 다시 만들라고 한 번 더 알린다 */
   remake(): void;
+  /** 새 논문 자동 추가를 켜고 끈다. 하지 못했으면 던지고 그대로다 */
+  turn(on: boolean): Promise<void>;
   /** 반영한 기록. 최근 것부터 10개 */
   history(): Promise<Past[]>;
   /** 그때 반영한 내용 */

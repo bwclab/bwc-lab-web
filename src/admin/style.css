@@ -143,6 +143,16 @@ legend + .chips { padding-top: 10px; }
 .papers .row b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .none { margin-top: 20px; }
 .more { width: 100%; margin-top: 24px; }
+/* 켜고 끄는 단추. 모양은 방문자 화면의 테마 토글을 따른다 */
+.switch { display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%; min-height: 76px; padding: 14px 18px 15px; border-radius: 16px; background: var(--well); text-align: left; transition: background-color .2s; }
+.switch:hover { background: var(--hover); }
+.switch b { display: block; font-size: 17px; font-weight: 600; line-height: 1.4; }
+.switch small { display: block; margin-top: 1px; font-size: 15px; line-height: 1.4; color: var(--sub); }
+.switch i { flex: none; width: 48px; height: 28px; padding: 3px; border-radius: 14px; background: #77839A; transition: background-color .2s; }
+.switch i::before { content: ''; display: block; width: 22px; height: 22px; border-radius: 11px; background: #FFFFFF; transition: transform .4s var(--ease); }
+.switch[aria-checked=true] i { background: var(--blue); }
+.switch[aria-checked=true] i::before { transform: translateX(20px); }
+.checked { margin-top: 14px; }
 /* 한 줄씩 펼치는 목록 */
 .folds { margin-top: 6px; clear: both; }
 .folds:empty { margin: 0; }

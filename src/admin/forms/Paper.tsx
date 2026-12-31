@@ -6,7 +6,7 @@ import type { Content } from '../types.ts';
 import { nameOf } from '../edit.ts';
 import { Chips, Group, idOf, Line, One, Pair, useEdit, Year } from '../fields.tsx';
 import { Head, Remove } from './parts.tsx';
-import { isCode, linkIn, notVideo, wrongLink } from './values.ts';
+import { day, isCode, linkIn, notVideo, wrongLink } from './values.ts';
 
 const MOST = LIMITS.papers;
 const SORTS = [...KINDS.map((k) => [k.id, k.many[1]] as const), ['code', '코드'] as const];
@@ -26,7 +26,7 @@ export const PaperForm = ({ paper: p, back, remove }: { paper: Content['papers']
   const topics = content.topics.map((t) => [t.id, nameOf(t.name)] as const);
   return (
     <>
-      <Head title={named ? (code ? '코드' : '논문') : '새 논문'} back={back} />
+      <Head title={named ? (code ? '코드' : '논문') : '새 논문'} sub={p.auto ? `${day(p.auto)} 자동 추가` : ''} back={back} />
       <div data-field={at} onFocus={() => show(at)}>
         <Chips path={`${at}/kind`} label="종류" hint={code && !topics.some(([id]) => p.topics?.includes(id)) ? '코드는 연구 주제를 골라야 표시' : ''} options={SORTS} value={p.kind ?? ''} onChange={(kind) => { change({ kind }); show(at); }} />
         {words('title', '제목', '필수')}

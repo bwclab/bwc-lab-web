@@ -113,6 +113,8 @@ export interface RawPaper {
   /** 논문의 내용을 보여 주는 유튜브 영상의 주소 */
   video?: Maybe<string>;
   topics?: Maybe<string[]>;
+  /** 자동으로 추가한 때(ISO). 사람이 더한 논문에는 없다 */
+  auto?: Maybe<string>;
 }
 export interface RawMember {
   id: string;

@@ -3,7 +3,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import type { RawContent } from '../lab/types.ts';
 import { type Draft, readDrafts } from './drafts.ts';
 import { steady } from './fetch.ts';
-import type { Past } from './types.ts';
+import type { Auto, Past } from './types.ts';
 
 /** 항목 하나와 그 자리(drafts.path). null이면 지운 것이다 */
 export type Item = readonly [path: string, data: object | null];
@@ -31,6 +31,9 @@ export interface Remote {
   build(): Promise<void>;
   /** 지금 사이트에 나온 버전의 번호와 그때 서버의 시계(ms) */
   site(): Promise<{ id: number; now: number }>;
+  /** 새 논문 자동 추가의 설정. turn은 켜고 끄고, 바뀐 설정을 돌려준다 */
+  auto(): Promise<Auto>;
+  turn(on: boolean): Promise<Auto>;
   /** 최근 것부터 10개. 내용은 없다 */
   history(): Promise<Past[]>;
   past(id: number): Promise<RawContent>;
@@ -79,6 +82,13 @@ const tickets = () => {
       try { keep(its); } catch { mine = its; }
     },
   };
+};
+
+/** 설정은 늘 한 줄이다. 줄이 오지 않으면 읽을 권한이 없는 것이다 */
+const autoOf = ({ data, error, status }: { data: { enabled: boolean; checked_at: string | null } | null; error: Wrong | null; status: number }): Auto => {
+  if (error) throw wrong(error, status);
+  if (!data) throw new Refused('auto');
+  return { on: data.enabled, at: data.checked_at };
 };
 
 export const supabase = (db: SupabaseClient): Remote => {
@@ -143,6 +153,8 @@ export const supabase = (db: SupabaseClient): Remote => {
       if (!Number.isInteger(its)) throw new Error(`version ${answer.status}`);
       return { id: Number(its), now: Date.parse(answer.headers.get('date') ?? '') || Date.now() };
     },
+    auto: async () => autoOf(await db.from('auto').select('enabled, checked_at').maybeSingle().retry(false)),
+    turn: async (on) => autoOf(await db.from('auto').update({ enabled: on }).eq('id', 1).select('enabled, checked_at').maybeSingle().retry(false)),
     async history() {
       const [versions, editors] = await Promise.all([
         db.from('versions').select('id, at, by, note').order('id', { ascending: false }).limit(10).retry(false).overrideTypes<(Omit<Version, 'content'> & { note: string })[], { merge: false }>(),
