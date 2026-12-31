@@ -1,6 +1,6 @@
-// 논문 목록의 계산. 논문(lab.papers)은 prepare가 이미 최신 연도부터 놓았고, 연도가 없는 논문(게재 예정, year 0)이 맨 앞이다.
-import { KINDS } from '../site/copy.ts';
-import type { Paper } from './types.ts';
+// 논문과 책 목록의 계산. 논문(lab.papers)은 prepare가 이미 최신 연도부터 놓았고, 연도가 없는 논문(게재 예정, year 0)이 맨 앞이다.
+import { DEEDS, KINDS } from '../site/copy.ts';
+import type { Line, Paper, Professor } from './types.ts';
 
 export interface Year {
   /** 0: 게재 예정 */
@@ -24,9 +24,20 @@ export const byYear = (papers: Paper[], first = Infinity): Year[] => {
   return years;
 };
 /** 가장 이른 연도부터 가장 늦은 연도까지: "1996–2026". 연도가 하나면 그 연도, 없으면 '' */
-export const range = (papers: Paper[]) => {
+export const range = (papers: { year: number }[]) => {
   const all = papers.map((p) => p.year).filter(Boolean);
   return all.length ? [...new Set([Math.min(...all), Math.max(...all)])].join('–') : '';
 };
 /** 논문이 있는 종류와 그 수 */
 export const kindsOf = (papers: Paper[]) => KINDS.map((k) => ({ ...k, count: papers.filter((p) => p.kind === k.id).length })).filter((k) => k.count);
+
+export interface Book extends Line {
+  /** 0: 연도를 적지 않음 */
+  year: number;
+  /** 링크 옆에 적는 것: DOI, 아니면 사이트 이름 */
+  label: string;
+}
+const BOOK = DEEDS.find((d) => d.id === 'book')!.one;
+/** 지도교수의 주요 활동 가운데 저서. 따로 적지 않고 그 목록에서 고른다. 최근 것부터 */
+export const booksOf = ({ activities }: Professor): Book[] =>
+  activities.filter((a) => a.kind === BOOK).map((a) => ({ ...a, year: Number(a.when[0]) || 0, label: a.link.replace(/^https?:\/\/((dx\.)?doi\.org\/|(www\.)?([^/]+).*)/, '$4') }));

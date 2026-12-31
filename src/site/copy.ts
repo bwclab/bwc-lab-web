@@ -34,6 +34,7 @@ export const WORDS = {
     others: ['Other research topics', '다른 연구 주제'],
     kinds: ['Kinds of papers', '논문 종류'],
     press: ['In press', '게재 예정'],
+    books: ['Books', '저서'],
     photo: ['Photo', '사진'],
     purpose: ['Purpose', '설립 목적'],
     vision: ['Vision', '연구 비전'],
@@ -81,6 +82,7 @@ export const WORDS = {
   codes: (n: number): Pair => [`${n} code release${n === 1 ? '' : 's'}`, `공개 코드 ${n}건`],
   whole: (n: number): Pair => [`All ${n} papers`, `논문 ${n}편 전체 보기`],
   count: (n: number): Pair => [`${n} paper${n === 1 ? '' : 's'}`, `논문 ${n}편`],
+  bookCount: (n: number): Pair => [`${n} book${n === 1 ? '' : 's'}`, `저서 ${n}권`],
   /** 연도 아래에 나오는 그 해의 논문 수 */
   inYear: (n: number): Pair => [`${n} paper${n === 1 ? '' : 's'}`, `${n}편`],
   /** 논문의 "코드" 링크를 읽어 주는 이름 */
