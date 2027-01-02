@@ -3,6 +3,7 @@
 import type { Page } from '../../lab/pages.ts';
 import { kindIn, pageAt, paths } from '../paths.ts';
 import { choose } from './choose.ts';
+import { counter, viewOf } from './count.ts';
 import type { follow } from './follow.js';
 import { heading } from './heading.ts';
 import { watch } from './held.ts';
@@ -96,6 +97,14 @@ export const ways = (page: HTMLElement, walk: ReturnType<typeof follow>, store: 
     const id = who();
     heading(doc, lang(), id ? { view: 'member', id } : pageOf(here), page.querySelector(id ? '.pop .whose' : '.page h1')?.textContent ?? '');
   };
+  // ---- 방문 통계. 새 화면이 나온 것이 분명할 때 부른다. 수정 화면에는 va가 없다 ----
+  const counts = counter(), first = sightOf(location);
+  if (first) counts(paths.of(first.lang, first.page), first.path); // 처음 연 것은 이미 센다
+  const count = () => {
+    const id = who(), under = id ? paths.home(lang()) : pathOf(here), path = id ? paths.member(lang(), id) : under;
+    if (!counts(path, under)) return;
+    try { view.va?.('pageview', viewOf(path)); } catch { /* 통계를 막거나 바꿔 놓은 브라우저. 여기서 끊기면 주소가 고쳐지지 않는다 */ }
+  };
 
   // ---- travel.js가 부르는 것 ----
   let busy = false, late = false; // busy: 새 페이지가 아직 나오지 않았다(다음 장면에서 나온다). late: 그사이에 뒤로 갔다
@@ -116,7 +125,7 @@ export const ways = (page: HTMLElement, walk: ReturnType<typeof follow>, store: 
     done();
     busy = leaving = false; turned = true;
     spots.here(!late);
-    if (late) view.setTimeout(() => arrived());
+    if (late) view.setTimeout(() => arrived()); else count();
   };
   const pageOf = (s: Sight) => (!s.view ? { view: 'home' } : s.view === 'topic' ? { view: 'topic', id: s.id! } : { view: s.view }) as Page;
   const pathOf = (s: Sight) => paths.of(lang(), pageOf(s));
@@ -230,14 +239,14 @@ export const ways = (page: HTMLElement, walk: ReturnType<typeof follow>, store: 
       translated(store.at(pathOf(here))!, store.at(path)!, (ok) => { if (ok) { localize(); if (!late) head(); } else open(); }, () => {
         const more = twice;
         busy = speaking = twice = false;
-        if (late) arrived(); else if (more) link.click();
+        if (late) arrived(); else if (more) link.click(); else count();
       });
     }, open);
   };
   let leaving = false; // 뒤로 가서 닫는 중에 또 닫으면 더 뒤로 가 버린다
   const away = () => {
     if (!who() || leaving) return;
-    if (spots.behind()) return crew!.show('');
+    if (spots.behind()) { crew!.show(''); return count(); }
     const pressed = history.state?.bwc?.who === who(); // 아니면 구성원의 주소로 바로 연 것이라 앞의 항목이 없다
     leaving = true;
     view.setTimeout(() => { leaving = false; }, PATIENCE);
@@ -273,6 +282,7 @@ export const ways = (page: HTMLElement, walk: ReturnType<typeof follow>, store: 
     const { sight } = to, same = sight.view === here.view && sight.door === door() && (sight.who ?? '') === who();
     if (same && (revived || !sight.view || !was || !state)) { // 주소의 # 뒤만 바뀌었다
       head();
+      count();
       if (!revived && !sight.who) stand();
       return spots.here();
     }
