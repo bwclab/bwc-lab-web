@@ -1,4 +1,5 @@
 ---
+import Analytics from '@vercel/analytics/astro';
 import '../site/styles/index.css';
 import type { Page } from '../lab/pages.ts';
 import type { Lang } from '../lab/types.ts';
@@ -106,5 +107,7 @@ const to = (l: Lang) => addressOf(Astro.site!, l, about!.page);
       import { start } from '../site/behavior/start.ts';
       start(document.querySelector<HTMLElement>('.bwc')!);
     </script>
+    {/* <head>에 두면 브라우저가 이 요소에서 <head>를 닫아, 뒤의 스크립트와 스타일이 <body>로 밀린다 */}
+    <Analytics />
   </body>
 </html>
