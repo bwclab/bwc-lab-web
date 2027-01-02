@@ -1,11 +1,11 @@
 ---
+import Analytics from '@vercel/analytics/astro';
 import '../site/styles/index.css';
 import type { Page } from '../lab/pages.ts';
 import type { Lang } from '../lab/types.ts';
 import font from '../site/fonts/bwc-sans.woff2?url';
 import type { Head } from '../site/head.ts';
 import { addressOf } from '../site/title.ts';
-import Analytics from '@vercel/analytics/astro';
 
 interface Props {
   lang: Lang;
@@ -60,7 +60,6 @@ const to = (l: Lang) => addressOf(Astro.site!, l, about!.page);
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <slot name="head" />
-    <Analytics />
     {/* 화면이 그려지기 전에: 동작이 없는 모습(data-plain)을 떼고, 떠오르며 나타날 것을 동작이 준비될 때까지 가려 두고(base.css의 data-wait), 고른 테마를 붙인다.
         data-wait는 start가 할 일을 마치면 ready가 되고, 떠오르게 할 것이 정해지면 떨어진다. 그 전에 오류가 나거나 3초가 지나면(HTML이 끊기면 아무 일도 오지 않는다) 동작이 없는 모습으로 돌아간다.
         3초는 첫 장면(CSS와 본문이 온 뒤)부터 센다. 오류가 나도 바로 바꾸지 않고 다음 장면에서 바꾼다: 새로 고칠 때 브라우저가 되돌리는 자리가 펼친 메뉴만큼 밀리기 때문이다.
@@ -108,5 +107,7 @@ const to = (l: Lang) => addressOf(Astro.site!, l, about!.page);
       import { start } from '../site/behavior/start.ts';
       start(document.querySelector<HTMLElement>('.bwc')!);
     </script>
+    {/* <head>에 두면 브라우저가 이 요소에서 <head>를 닫아, 뒤의 스크립트와 스타일이 <body>로 밀린다 */}
+    <Analytics />
   </body>
 </html>
